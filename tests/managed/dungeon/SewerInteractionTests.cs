@@ -50,6 +50,47 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         }
     }
 
+    [Theory]
+    [InlineData(0, SewerFeeling.Chasm)]
+    [InlineData(1, SewerFeeling.Normal)]
+    [InlineData(3, SewerFeeling.Grass)]
+    [InlineData(9, SewerFeeling.Dark)]
+    [InlineData(13, SewerFeeling.Water)]
+    [InlineData(18, SewerFeeling.Large)]
+    [InlineData(26, SewerFeeling.Secrets)]
+    [InlineData(36, SewerFeeling.Traps)]
+    public async Task FloorArrivalPreservesFeelingInHistoryAndOnResume(int seed, SewerFeeling expected)
+    {
+        await Enter(seed, 2);
+        var view = Dungeon.BuildViewSnapshot();
+        Assert.Equal(expected, view.Feeling);
+        var arrival = new AdventureMessage(AdventureAction.Descend, Amount: 2, Extra: (int)expected);
+        Assert.Contains(arrival, view.LogMessages);
+        await Resume();
+        var resumed = Dungeon.BuildViewSnapshot();
+        Assert.Equal(expected, resumed.Feeling);
+        Assert.Equal(0, resumed.LogSequence);
+        Assert.Equal(view.LogMessages.ToArray(), resumed.LogMessages.ToArray());
+    }
+
+    [Fact]
+    public async Task FloorArrivalUsesTheDestinationWhenBacktracking()
+    {
+        await Enter(9, 3);
+        Hero.Cell = Floor.EntranceCell;
+        await Act(HeroIntent.Ascend());
+        var returning = new AdventureMessage(AdventureAction.Return, Amount: 2, Extra: (int)SewerFeeling.Dark);
+        Assert.Contains(returning, Dungeon.CaptureMessages());
+        Hero.Cell = Floor.EntranceCell;
+        await Act(HeroIntent.Ascend());
+        var view = Dungeon.BuildViewSnapshot();
+        Assert.Equal(SewerFeeling.Normal, view.Feeling);
+        Assert.Equal(SewerFeeling.Dark, view.FeelingAt(2));
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        Assert.Equal(2, Dungeon.CaptureMessages().Count(m => m == returning));
+    }
+
     private int Beside(int cell)
     {
         return Enumerable.Range(0, Floor.Size.Length).First(c => Floor.Size.AreAdjacent(c, cell) &&

@@ -522,6 +522,9 @@ public sealed class DungeonModel
             VisibleGas(floor.StenchGas), LogMessages: CaptureMessages(), LogSequence: _logSequence)
         {
             SimulationNow = simulationNow,
+            FloorFeelings = [.. _floors.Values
+                .Where(f => f.FloorId.Branch == 0 && f.Generation is { Feeling: not SewerFeeling.Normal })
+                .Select(f => (f.Depth, f.Generation!.Feeling))],
             DistantWellCell = floor.DistantWellCell is { } well && Known(well) && floor.Terrain[well] == TerrainType.Chasm
                 ? well : null,
             KnownRoomFeatures = floor.FloorId is { Depth: 5, Branch: 0 } ? SewerFeatures() : default

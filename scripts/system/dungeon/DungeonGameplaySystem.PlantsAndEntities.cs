@@ -513,7 +513,6 @@ public sealed partial class DungeonGameplaySystem
                 dungeon.AppendLog(runId, "这个 _金宝箱_ 上了锁，需要本层的 _金钥匙_ 才能打开。");
                 return false;
             }
-            dungeon.AppendLog(runId, "你用本层的 _金钥匙_ 解开了金宝箱的锁。");
         }
         if (heap.Kind == GroundHeapKind.CrystalChest)
         {
@@ -524,7 +523,6 @@ public sealed partial class DungeonGameplaySystem
                 dungeon.AppendLog(runId, $"这个 _水晶宝箱_ 需要本层的 _水晶钥匙_ 才能开启{hintSuffix}。");
                 return false;
             }
-            dungeon.AppendLog(runId, "你用本层的 _水晶钥匙_ 开启了水晶宝箱。");
         }
 
         OpenHeapContents(runId, dungeon, floor, hero, actors, simulation, heap, rng, feedback);

@@ -3,6 +3,7 @@
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.persistence;
 using MyShatteredPixelDungeon.scripts.presentation;
+using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.items;
 using static MyShatteredPixelDungeon.scripts.presentation.MessageTone;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
@@ -30,8 +31,29 @@ internal static class AdventureText
             if (hud && detail?.Action is AdventureAction.HistoryOnly or AdventureAction.Miss or AdventureAction.Hit
                 or AdventureAction.Surprise or AdventureAction.Throw or AdventureAction.ThrowMiss
                 or AdventureAction.Dodge or AdventureAction.Wounded) continue;
-            yield return detail == null ? new(text, NewLine: true) : Format(detail, text);
+            if (detail is { Action: AdventureAction.Descend or AdventureAction.Return or AdventureAction.Resurrected })
+            {
+                foreach (var line in Arrival(detail)) yield return line;
+            }
+            else yield return detail == null ? new(text, NewLine: true) : Format(detail, text);
         }
+    }
+
+    internal static string FeelingDescription(SewerFeeling feeling) =>
+        T($"levels.level$feeling.{feeling.ToString().ToLowerInvariant()}_desc");
+
+    internal static IEnumerable<AdventureLine> Arrival(AdventureMessage message)
+    {
+        string verb = message.Action switch
+        {
+            AdventureAction.Descend => "descend",
+            AdventureAction.Resurrected => "resurrect",
+            _ => "return"
+        };
+        yield return new(T("scenes.gamescene." + verb).Replace("%d", message.Amount.ToString()), Highlight, true);
+        var feeling = (SewerFeeling)message.Extra;
+        if (feeling != SewerFeeling.Normal && Enum.IsDefined(feeling))
+            yield return new(FeelingDescription(feeling), Warning, true);
     }
 
     public static string PickedUp(string name)
@@ -95,7 +117,6 @@ internal static class AdventureText
             "Sentry" => T("levels.rooms.special.sentryroom$sentry.name"),
             _ => Table("actors").GetValueOrDefault("actors.mobs." + name.ToLowerInvariant() + ".name", name)
         };
-        string Floor(string verb) => T("scenes.gamescene." + verb).Replace("%d", n.ToString());
         string Guide() => T("items.journal." + (name switch
         {
             ItemDefinitionId.Guidebook => "guidebook",
@@ -157,8 +178,6 @@ internal static class AdventureText
                 ItemDefinitionId.ElixirFeatherFall => new(T("items.potions.elixirs.elixiroffeatherfall.light"), Positive),
                 _ => new(fallback)
             },
-            AdventureAction.Descend => new(Floor("descend"), Highlight, true),
-            AdventureAction.Return => new(Floor("return"), Highlight, true),
             AdventureAction.PickUp or AdventureAction.Key => new(PickedUp(Item(name))),
             AdventureAction.Gold => new(PickedUp(T("items.gold.name"))),
             AdventureAction.Dew => new(T("items.waterskin.collected")),
@@ -199,7 +218,6 @@ internal static class AdventureText
             AdventureAction.GooSlam => new(Local(fallback, $"黏咕的猛擊造成了 {n} 點傷害！",
                 $"Goo slams you for {n} damage!"), Negative),
             AdventureAction.GhostReward => new(Local(fallback, T("actors.mobs.npcs.ghost.find_me"), T("actors.mobs.npcs.ghost.find_me")), Highlight),
-            AdventureAction.Resurrected => new(Floor("resurrect"), Positive, true),
             AdventureAction.Revive => new(T("actors.hero.hero.revive"), Positive, true),
             AdventureAction.Ankh => new(Local(fallback, "十字架正在生效，請選擇至多兩件保留的物品。",
                 "Your ankh activates. Choose up to two items to keep."), Highlight, true),

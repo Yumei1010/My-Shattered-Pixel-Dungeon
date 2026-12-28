@@ -38,7 +38,7 @@ public partial class DungeonPage : Control
     private readonly SpdHeroDefinition _hero = SpdSessionNavigation.SelectedHero;
     private readonly List<AdventureLine> _localHints = [];
     private long _clearedThrough;
-    private int _returnDepth;
+    private AdventureMessage? _resumeArrival;
 
     private SpdDungeonCanvas _dungeonCanvas = null!;
     private AudioStreamPlayer _musicPlayer = null!;
@@ -931,7 +931,8 @@ public partial class DungeonPage : Control
         if (isFirstProjection || previous!.RunId != snap.RunId)
         {
             _clearedThrough = 0;
-            _returnDepth = _enteredFromFreshRun || snap.Hero.Tutorial || snap.IsGameOver ? 0 : snap.Depth;
+            _resumeArrival = _enteredFromFreshRun || snap.Hero.Tutorial || snap.IsGameOver ? null
+                : new(AdventureAction.Return, Amount: snap.Depth, Extra: (int)snap.Feeling);
         }
         var floorChanged = previous is not null && (previous.FloorId != snap.FloorId || previous.RunId != snap.RunId);
         _snapshotApplyCount++;
@@ -1053,7 +1054,7 @@ public partial class DungeonPage : Control
     private void ClearHudMessages()
     {
         _clearedThrough = _latestSnapshot?.LogSequence ?? 0;
-        _returnDepth = 0;
+        _resumeArrival = null;
         _localHints.Clear();
         RefreshHudText();
     }
@@ -1063,9 +1064,8 @@ public partial class DungeonPage : Control
     {
         if (_latestSnapshot is not { } snap) yield break;
         long added = snap.LogSequence - _clearedThrough;
-        if (_returnDepth > 0 && added <= snap.RecentLogs.Length)
-            yield return new(MenuWidgets.T("scenes.gamescene.return").Replace("%d", _returnDepth.ToString()),
-                MessageTone.Highlight, true);
+        if (_resumeArrival != null && added <= snap.RecentLogs.Length)
+            foreach (var line in AdventureText.Arrival(_resumeArrival)) yield return line;
         int start = snap.RecentLogs.Length - (int)Math.Clamp(added, 0, snap.RecentLogs.Length);
         foreach (var line in AdventureText.Read(snap, start, hud: true)) yield return line;
     }

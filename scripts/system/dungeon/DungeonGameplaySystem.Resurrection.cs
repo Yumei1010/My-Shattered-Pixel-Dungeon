@@ -144,7 +144,8 @@ public sealed partial class DungeonGameplaySystem
             RebuildActorScheduleForCurrentFloor(runId, simulation, actors, dungeon);
         }
         dungeon.AppendLog(runId, sealedFloor ? "你在重置的竞技场复活了。背包遗落在本层。"
-            : "你在本层复活了。回到倒下的位置找回背包。", new(AdventureAction.Resurrected, Amount: floor.Depth));
+            : "你在本层复活了。回到倒下的位置找回背包。", new(AdventureAction.Resurrected,
+                Amount: floor.Depth, Extra: (int)(floor.Generation?.Feeling ?? SewerFeeling.Normal)));
         dungeon.TouchMutation(runId);
         return (true, 0, false, null, null);
     }

@@ -583,6 +583,16 @@ public sealed record DungeonViewSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<AdventureMessage?> LogMessages = default,
     [property: JsonIgnore] long LogSequence = 0)
 {
+    [JsonIgnore] public ImmutableArray<(int Depth, SewerFeeling Feeling)> FloorFeelings { get; init; }
+    [JsonIgnore] public SewerFeeling Feeling => FloorId.Branch == 0 ? FeelingAt(Depth) : SewerFeeling.Normal;
+
+    public SewerFeeling FeelingAt(int depth)
+    {
+        foreach (var entry in FloorFeelings.AsSpan())
+            if (entry.Depth == depth) return entry.Feeling;
+        return SewerFeeling.Normal;
+    }
+
     [JsonIgnore] public float SimulationNow { get; init; }
     [JsonIgnore] public int? DistantWellCell { get; init; }
     [JsonIgnore] public ImmutableArray<RoomFeatureSnapshot> KnownRoomFeatures { get; init; }

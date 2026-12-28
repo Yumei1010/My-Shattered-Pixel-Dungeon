@@ -952,7 +952,6 @@ public sealed partial class DungeonGameplaySystem(
             {
                 floor.SetTerrain(targetCell, TerrainType.Door);
                 TrimExcessKeys(floor, hero);
-                dungeon.AppendLog(runId, "你用本层的 _铁钥匙_ 解锁了房门。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell, 0, "门已解锁"));
                 dungeon.TouchMutation(runId);
                 return (true, 1.0f, false, null, null);
@@ -965,7 +964,6 @@ public sealed partial class DungeonGameplaySystem(
             {
                 floor.SetTerrain(targetCell, TerrainType.Empty);
                 TrimExcessKeys(floor, hero);
-                dungeon.AppendLog(runId, "你用本层的 _水晶钥匙_ 开启了水晶门。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell, 0, "水晶门开"));
                 dungeon.TouchMutation(runId);
                 return (true, 1.0f, false, null, null);
@@ -977,7 +975,6 @@ public sealed partial class DungeonGameplaySystem(
             if (!floor.IsLocked && (!floor.IsBossFloor || floor.BossDefeated) && hero.KeyRing.TryConsumeKey(floor.Depth, KeyKind.Worn))
             {
                 floor.SetTerrain(targetCell, TerrainType.UnlockedExit);
-                dungeon.AppendLog(runId, "你用 _磨损钥匙_ 打开了出口通道。");
                 feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.DoorOpened, targetCell, targetCell, 0, "出口解锁"));
                 dungeon.TouchMutation(runId);
                 return (true, 1.0f, false, null, null);
@@ -2040,21 +2037,19 @@ public sealed partial class DungeonGameplaySystem(
             pending.Clear();
             RecomputeHeroFov(targetFloor, hero);
         }
-        if (falling)
+        // GameScene 用是否下行到最深层区分“降入”和“回到”。历史记录保留到达时的楼层特征。
+        bool descend = arrivingFromAbove && !dungeon.CaptureFloors().Any(f => f.Depth > targetDepth);
+        string arrivalText = falling ? $"你坠入了下水道第 {targetDepth} 层。"
+            : teleport ? $"失控的魔力把你送回了 _下水道第 {targetDepth} 层_。"
+            : descend ? $"你顺着楼梯深入了 _下水道第 {targetDepth} 层_。"
+            : $"你沿楼梯返回了 _下水道第 {targetDepth} 层_。";
+        dungeon.AppendLog(runId, arrivalText, new(descend ? AdventureAction.Descend : AdventureAction.Return,
+            Amount: targetDepth, Extra: (int)(targetFloor.Generation?.Feeling ?? SewerFeeling.Normal)));
+        if (falling && hero.IsAlive)
         {
-            dungeon.AppendLog(runId, $"你坠入了下水道第 {targetDepth} 层。",
-                new(creating ? AdventureAction.Descend : AdventureAction.Return, Amount: targetDepth));
-            if (hero.IsAlive)
-            {
-                ApplyFall(runId, dungeon, hero, actors, simulation, rng, feedback);
-                RecomputeHeroFov(targetFloor, hero);
-            }
+            ApplyFall(runId, dungeon, hero, actors, simulation, rng, feedback);
+            RecomputeHeroFov(targetFloor, hero);
         }
-        else if (teleport) dungeon.AppendLog(runId, $"失控的魔力把你送回了 _下水道第 {targetDepth} 层_。");
-        else dungeon.AppendLog(runId, arrivingFromAbove
-            ? $"你顺着楼梯深入了 _下水道第 {targetDepth} 层_。"
-            : $"你沿楼梯返回了 _下水道第 {targetDepth} 层_。",
-            new(arrivingFromAbove ? AdventureAction.Descend : AdventureAction.Return, Amount: targetDepth));
         if (targetDepth == 5 && arrivingFromAbove && !targetFloor.BossDefeated)
             dungeon.AppendLog(runId, "空气中弥漫着刺鼻的淤泥恶臭……下水道之王 _粘咕_ 就潜伏在深处！");
         feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.FloorChanged, hero.Cell, hero.Cell, targetDepth, $"第 {targetDepth} 层")
@@ -3210,8 +3205,6 @@ public sealed partial class DungeonGameplaySystem(
                 if (!hero.KeyRing.AddKey(floor.Depth, keyKind, item.Quantity)) continue;
                 TrimExcessKeys(floor, hero);
                 var keyName = ItemCatalog.Get(item.DefinitionId).NameZh;
-                dungeon.AppendLog(runId, $"拾取了本层的 _{keyName}_（已挂入钥匙环，不占背包）。",
-                    new(AdventureAction.Key, keyName, item.Quantity));
                 PickedUp(item, item.Quantity, keyName);
                 floor.Items.RemoveAt(i);
                 continue;
