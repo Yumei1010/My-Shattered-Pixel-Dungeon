@@ -131,6 +131,35 @@ public sealed partial class AlchemyTests
     }
 
     [Fact]
+    public async Task LiquidMetalQuickSlotSurvivesPartialRepairAndReloadUntilExhausted()
+    {
+        int id = Give(LiquidMetal, 7).ItemId;
+        int stone = Held(ThrowingStone).ItemId;
+        Held(ThrowingStone).Durability = 50;
+        await Act(HeroIntent.BindQuickSlot(4, id));
+        Assert.Equal(0, Time);
+        var hero = Dungeon.BuildViewSnapshot().Hero;
+        var metal = Assert.Single(hero.Backpack, i => i.ItemId == id);
+        Assert.True(metal.QuickSlottable && metal.RequiresTargetToUse);
+        var slot = hero.QuickSlots[4];
+        Assert.Equal(id, slot.ItemId);
+        Assert.True(slot.Available && slot.RequiresItemTarget && !slot.RequiresAim);
+
+        await Act(HeroIntent.UseItem(id, stone));
+        Assert.Equal(100, Held(ThrowingStone).Durability);
+        await Resume();
+        Assert.Equal(2, Held(LiquidMetal).Quantity);
+        slot = Dungeon.BuildViewSnapshot().Hero.QuickSlots[4];
+        Assert.Equal(id, slot.ItemId);
+        Assert.Equal("2", slot.BadgeText);
+
+        Held(ThrowingStone).Durability = 50;
+        await Act(HeroIntent.UseItem(id, stone));
+        Assert.Null(Held(LiquidMetal));
+        Assert.Equal(QuickSlotBindingKind.Empty, Bag.QuickSlots.GetSlot(4).Kind);
+    }
+
+    [Fact]
     public async Task Review_LiquidMetalShattersOnOrdinaryFloor()
     {
         int cell = Hero.Cell + 1;

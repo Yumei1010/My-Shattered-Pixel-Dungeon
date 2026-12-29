@@ -53,7 +53,7 @@ public static class AlchemyItems
         or SummonElementalFrost or SummonElementalShock;
 
     private static ItemDefinition Make(string id, string name, string effect, ItemCategory category, ItemSpriteRect rect) =>
-        new(id, name, name, effect, category, true, false, true, 0, rect);
+        new(id, name, name, effect, category, true, false, true, 0, rect, QuickSlottable: id == LiquidMetal);
 
     internal static IEnumerable<ItemDefinition> Definitions =>
     [

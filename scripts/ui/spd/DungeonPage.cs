@@ -931,6 +931,8 @@ public partial class DungeonPage : Control
                     EnterAimingMode(item, HeroIntentKind.LightThrow);
                 else if (item.DefinitionId == ItemDefinitionId.Stylus)
                     OpenStylus(item);
+                else if (item.DefinitionId == ItemDefinitionId.LiquidMetal)
+                    OpenConversion(item);
                 else if (hero.HeroClassId == "duelist" && item.DefinitionId == ItemDefinitionId.Rapier)
                     BeginLunge(hero, item);
                 else if (item.Category == ItemCategory.Weapon || PotionHasChoice(item))

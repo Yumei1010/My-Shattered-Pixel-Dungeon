@@ -21,18 +21,21 @@ func _run() -> void:
 		"pages": ok = await _pages()
 		"holster": ok = await _holster()
 		"holster-reload": ok = await _reopen_holster()
+		"liquid-metal", "liquid-metal-reload": ok = await _liquid_metal(scenario.ends_with("-reload"))
 		"quick-bag": ok = await _quick_bag()
 		"hold", "filled", "same-bind": ok = await _bind()
 		"legacy", "edge": ok = await _edge()
 		"cancel": ok = await _cancel()
 		_: _fail("Missing inventory scenario")
 	if not ok: return
-	if not await _check_state(page, 1 if scenario.begins_with("holster") else 0, 1037): return
-	await _capture("reloaded" if scenario == "holster-reload" else "done")
-	if scenario == "holster":
+	var turn := 1 if scenario.begins_with("holster") or scenario == "liquid-metal-reload" else 0
+	if not await _check_state(page, turn, 1037): return
+	await _capture("reloaded" if scenario.ends_with("-reload") else "done")
+	if scenario == "holster" or scenario.begins_with("liquid-metal"):
 		await _click_control(_btn("PauseMenuButton"))
 		await _click_control(_btn("SaveAndReturnButton"))
 		if not await _wait_for_scene_name("TitlePage", 360): return
+	if scenario == "holster":
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dest.path_join("slot_1.json")))
 		var hero: Dictionary = data.dungeon.hero
 		var stones: Array = hero.backpack.filter(func(i): return i.itemId == 17)
@@ -187,6 +190,30 @@ func _reopen_holster() -> bool:
 	await _capture("holster-reload")
 	await _key(KEY_ESCAPE)
 	return _check(not page.find_child("QuickBag", true, false), "Close resumed holster")
+
+
+func _liquid_metal(reloaded: bool) -> bool:
+	var metal := _btn("Items3")
+	var slot := _btn("QuickSlotButton_4")
+	if not reloaded:
+		await _key(KEY_4)
+		if not _check(_checking_selection() and not metal.disabled, "Liquid metal is selectable"): return false
+		await _click_control(metal)
+		if not await _check_state(page, 0, 1037): return false
+	if not _check(slot.get_node("Badge").text == "10" and not prompt.visible, "Liquid metal shortcut"): return false
+	await _click_control(slot)
+	await _capture("repair-reload" if reloaded else "repair")
+	var stone := _btn("Items2")
+	if not _check(_checking_selection() and prompt.text == "选择一个投掷武器" and not stone.disabled
+			and metal.disabled and _btn("Items1").disabled and not page.get("IsAimingMode"), "Repair targets"): return false
+	if reloaded:
+		await _click_control(stone)
+		if not await _check_state(page, 1, 1037): return false
+	else:
+		await _key(KEY_ESCAPE)
+	var count := "5" if reloaded else "10"
+	return _check(not prompt.visible and slot.get_node("Badge").text == count
+			and metal.get_node("Badge").text == count, "Liquid metal inventory and shortcut agree")
 
 
 func _quick_bag() -> bool:

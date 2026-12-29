@@ -619,6 +619,12 @@ public sealed class DungeonModel
             ? default : [.. gas.Keys.Where(cell => visible[cell]).Order()];
     }
 
+    private static bool RequiresItemTarget(ItemDefinition def, bool typeKnown) =>
+        def.Id is ItemDefinitionId.Alchemize or ItemDefinitionId.CurseInfusion or ItemDefinitionId.ArcaneResin
+            or ItemDefinitionId.LiquidMetal or ItemDefinitionId.Recycle or ItemDefinitionId.MagicalInfusion or ItemDefinitionId.Stylus
+        || RunestoneRules.Inventory(def.Id)
+        || def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
+
     private ItemSnapshot BuildItemSnapshot(ItemInstance item, HeroState hero, bool isEquipped)
     {
         var belongings = hero.Belongings;
@@ -761,10 +767,6 @@ public sealed class DungeonModel
             EquipmentAugment.Defense => " · 防御强化",
             _ => string.Empty
         };
-        var requiresTarget = def.Id is ItemDefinitionId.Alchemize or ItemDefinitionId.CurseInfusion or ItemDefinitionId.ArcaneResin
-                             or ItemDefinitionId.LiquidMetal or ItemDefinitionId.Recycle or ItemDefinitionId.MagicalInfusion
-                             || RunestoneRules.Inventory(def.Id) || def.Id == ItemDefinitionId.Stylus
-                             || (def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget);
         var defaultThrow = def.Category == ItemCategory.Brew && def.Id != ItemDefinitionId.UnstableBrew || def.Id == ItemDefinitionId.CeremonialCandle || ConsumableRules.Aim(def) && def.Id != ItemDefinitionId.ShatteredPot || RunestoneRules.Thrown(def) || def.Category is ItemCategory.MissileWeapon or ItemCategory.Seed || FoodRules.DefaultThrow(def.Id)
                            || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
         var throwable = def.Category is ItemCategory.Brew or ItemCategory.Elixir or ItemCategory.Remains or ItemCategory.Crown
@@ -805,7 +807,7 @@ public sealed class DungeonModel
             statSummary,
             item.CanUpgrade,
             def.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Ring or ItemCategory.Artifact,
-            requiresTarget,
+            RequiresItemTarget(def, typeKnown),
             throwable,
             spriteRect,
             typeKnown,
@@ -885,7 +887,6 @@ public sealed class DungeonModel
                     var requiresAim = isWand || def.Id == ItemDefinitionId.CeremonialCandle || ConsumableRules.Aim(def) && def.Id != ItemDefinitionId.ShatteredPot || RunestoneRules.Thrown(def) || FoodRules.DefaultThrow(def.Id)
                                       || def.Category is ItemCategory.MissileWeapon or ItemCategory.SpiritBow or ItemCategory.Seed
                                       || (def.Category == ItemCategory.Potion && typeKnown && def.HarmfulPotion);
-                    var requiresItemTarget = def.Id == ItemDefinitionId.Stylus || RunestoneRules.Inventory(def.Id) || def.Category == ItemCategory.Scroll && typeKnown && def.ScrollRequiresItemTarget;
                     var aimFlags = isWand
                         ? WandAndRingRules.GetWandCollisionFlags(item.CastWandId!, knownCursed || WeaponModifierRules.IsCurse(item.VisibleModifier))
                         : BallisticaFlags.Projectile;
@@ -900,7 +901,7 @@ public sealed class DungeonModel
                         available,
                         idTable.ResolveSpriteRect(item),
                         requiresAim,
-                        requiresItemTarget,
+                        RequiresItemTarget(def, typeKnown),
                         isWand,
                         aimFlags));
                     break;
