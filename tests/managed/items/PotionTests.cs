@@ -176,6 +176,49 @@ public sealed class PotionTests : EquipmentCommandFixture
     }
 
     [Theory]
+    [InlineData(49, 39)]
+    [InlineData(11, 1)]
+    [InlineData(10, 0)]
+    [InlineData(1, 0)]
+    public async Task FeatherFallSpendsTenTurnsPerLandingAndPersists(int remaining, int expected)
+    {
+        await Act(HeroIntent.UseItem(Give(ElixirFeatherFall).ItemId));
+        var feather = BuffRules.GetBuff(Hero.Buffs, BuffKind.FeatherFall);
+        Assert.NotNull(feather);
+        Assert.Equal(49f, feather.Remaining);
+        feather.Remaining = remaining;
+
+        var before = (Hero.Hp, Time, Dungeon.TurnCount);
+        await Jump(2);
+        AssertFeather(expected);
+        await Resume();
+        AssertFeather(expected);
+        if (expected > 0)
+        {
+            await Jump(3);
+            AssertFeather(Math.Max(0, expected - 10));
+        }
+
+        async Task Jump(int nextDepth)
+        {
+            int gap = Hero.Cell + 1;
+            Floor.SetTerrain(gap, TerrainType.Chasm);
+            await Act(HeroIntent.Jump(Floor.Depth, Hero.Cell, gap));
+            Assert.Equal(nextDepth, Floor.Depth);
+            Assert.Equal(before, (Hero.Hp, Time, Dungeon.TurnCount));
+            Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Cripple));
+            Assert.False(BuffRules.HasBuff(Hero.Buffs, BuffKind.Bleeding));
+        }
+
+        void AssertFeather(int turns)
+        {
+            var buff = BuffRules.GetBuff(Hero.Buffs, BuffKind.FeatherFall);
+            if (turns == 0) Assert.Null(buff);
+            else Assert.Equal((float)turns, buff?.Remaining ?? 0f);
+        }
+    }
+
+    [Theory]
     [MemberData(nameof(Potions))]
     public async Task P303_ThrowVisibleBottleAndResume(string id)
     {

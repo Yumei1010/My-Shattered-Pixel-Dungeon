@@ -2080,6 +2080,12 @@ public sealed partial class DungeonGameplaySystem(
                 else if (PlantCatalog.TryFromSeedDefinitionId(item.DefinitionId, out var kind))
                     LandSeed(runId, dungeon, targetFloor, hero, actors, simulation, item.ToItemInstance(),
                         kind, item.Cell, rng, feedback);
+                else if (item.DefinitionId == ItemDefinitionId.Honeypot)
+                {
+                    var pot = item.ToItemInstance();
+                    ShatterHoney(runId, dungeon, targetFloor, hero, actors, simulation, pot, item.Cell, false, rng);
+                    targetFloor.Items.Add(GroundItemState.FromItemInstance(pot, item.Cell));
+                }
                 else
                     targetFloor.Items.Add(item);
             }

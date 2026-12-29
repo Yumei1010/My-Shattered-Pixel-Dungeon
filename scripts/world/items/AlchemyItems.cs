@@ -67,7 +67,7 @@ public static class AlchemyItems
         Make(ElixirAquaticRejuvenation, "水灵秘药", "站在水中时逐渐治疗，储量为生命上限的 1.5 倍。", ItemCategory.Elixir, new(144, 400, 12, 14)),
         Make(ElixirArcaneArmor, "抗魔秘药", "减免魔法伤害，每 80 回合衰减一级。", ItemCategory.Elixir, new(224, 400, 12, 14)),
         Make(ElixirDragonsBlood, "龙血秘药", "50 回合内免疫燃烧，攻击有机会点燃敌人。", ItemCategory.Elixir, new(176, 400, 12, 14)),
-        Make(ElixirFeatherFall, "羽落秘药", "50 回合内抵消一次坠落伤害。", ItemCategory.Elixir, new(240, 400, 12, 14)),
+        Make(ElixirFeatherFall, "羽落秘药", "羽落持续 50 回合。每次免除坠落伤害时，剩余时间额外缩短 10 回合。", ItemCategory.Elixir, new(240, 400, 12, 14)),
         Make(ElixirHoneyedHealing, "圣愈蜜药", "治疗并缓解饥饿，也可投向其他生物。", ItemCategory.Elixir, new(128, 400, 12, 14)),
         Make(ElixirIcyTouch, "晶触秘药", "50 回合内免疫寒冷，攻击使敌人冻伤。", ItemCategory.Elixir, new(208, 400, 12, 14)),
         Make(ElixirMight, "根骨秘药", "永久提高一点力量，额外生命上限随升级衰减。", ItemCategory.Elixir, new(160, 400, 12, 14)),

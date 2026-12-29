@@ -325,6 +325,48 @@ public sealed class BombAndUtilityTests : EquipmentCommandFixture
         Assert.Contains(Floor.Items, i => i.Cell == Hero.Cell && i.DefinitionId == Dewdrop);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FallingHoneypotSpawnsOneGuardAcrossReloadAndRevisit(bool visited)
+    {
+        if (visited)
+        {
+            Hero.Cell = Floor.ExitCell;
+            await Act(HeroIntent.Descend());
+            Assert.Equal(2, Floor.Depth);
+            await Act(HeroIntent.Ascend());
+        }
+
+        int gap = Nearby();
+        Floor.SetTerrain(gap, TerrainType.Chasm);
+        int pot = Give(Honeypot).ItemId;
+        await Act(HeroIntent.Throw(pot, gap));
+        Assert.Equal(pot, Assert.Single(Floor.FallingItems).ItemId);
+        await Resume();
+        Hero.Cell = Floor.ExitCell;
+        await Act(HeroIntent.Descend());
+        var guard = Guard();
+        await Resume();
+        Assert.Equal(guard, Guard());
+        Hero.Cell = Floor.EntranceCell;
+        await Act(HeroIntent.Ascend());
+        Assert.Equal(1, Floor.Depth);
+        Assert.Empty(Floor.FallingItems);
+        await Act(HeroIntent.Descend());
+        Assert.Equal(guard, Guard());
+
+        (int, int) Guard()
+        {
+            Assert.Equal(2, Floor.Depth);
+            var remains = Assert.Single(Floor.Items, i => i.ItemId == pot);
+            Assert.Equal(ShatteredPot, remains.DefinitionId);
+            var bee = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Bee && m.PotCell == remains.Cell);
+            Assert.True(bee.IsAlive);
+            return (bee.ActorId.Value, remains.Cell);
+        }
+    }
+
     [Fact]
     public async Task P303_PotPickupThrowAndBrokenAnchorValidation()
     {

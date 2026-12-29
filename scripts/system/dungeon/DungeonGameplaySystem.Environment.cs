@@ -384,9 +384,10 @@ public sealed partial class DungeonGameplaySystem
     private void ApplyFall(RunId runId, DungeonModel dungeon, HeroState hero, ActorModel actors,
         SimulationModel simulation, IRandomStream rng, List<DungeonFeedbackEvent> feedback)
     {
-        if (BuffRules.HasBuff(hero.Buffs, BuffKind.FeatherFall))
+        if (BuffRules.GetBuff(hero.Buffs, BuffKind.FeatherFall) is { } feather)
         {
-            BuffRules.RemoveBuff(hero.Buffs, BuffKind.FeatherFall);
+            feather.Remaining -= 10f;
+            if (feather.IsExpired) hero.Buffs.Remove(feather);
             return;
         }
         // Chasm.heroLand 在落地时立即占格，不能等下一次按键才踩草。
