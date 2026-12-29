@@ -113,11 +113,15 @@ func _run() -> void:
 			if not await _shot("hit"): return
 			if DisplayServer.get_name() != "headless":
 				var center := Vector2i(canvas.CellCenter(1039))
-				if _surprise_pixels(center) < 40:
+				var hit := _surprise_pixels(center)
+				if hit < 40:
 					_fail("Missing surprise mark over the struck rat")
 					return
 				await create_timer(1.1).timeout
-				if _surprise_pixels(center) >= 40:
+				if not await _shot("faded"): return
+				var faded := _surprise_pixels(center)
+				print("P507 surprise pixels hit=", hit, " faded=", faded)
+				if faded != 0:
 					_fail("Surprise mark did not fade")
 					return
 			if not await _check_state(page, 1, 1037): return
@@ -131,8 +135,10 @@ func _surprise_pixels(center: Vector2i) -> int:
 	RenderingServer.force_draw(false)
 	var frame := root.get_texture().get_image()
 	var yellow := 0
-	for y in range(-37, 16):
-		for x in range(-16, 16):
+	# At 2x zoom the 6x9 impact sprite stretches vertically over the hit tile.
+	# Sample its stem and dot, below the moving rat's separate alert icon.
+	for y in range(-22, 8):
+		for x in range(-8, 8):
 			var color := frame.get_pixelv(center + Vector2i(x, y))
 			if color.r8 > 180 and color.g8 > 170 and color.b8 < 65: yellow += 1
 	return yellow
