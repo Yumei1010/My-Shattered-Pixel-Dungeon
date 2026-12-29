@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P1-07](submissions/P6-01-boss.md) 的 A、B 和返层测试 `13fb8012` [独立复验通过](../acceptance/reports/P6-01-boss.md)。产品 `1d4a28e0` 拒绝第五层等面积错行、额外楼梯和移动楼梯。保留早期幽灵缺失的迁移差异，其余历史和平台证据待补。
+
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P1-06](submissions/P6-01-placement.md) 的 A、B 及隔离测试 `98a9e3e9` [独立复核通过](../acceptance/reports/P6-01-placement.md)。产品 `3dc49768` 修复幽灵接任务时对现存植株和原始桥区的判定。320 层初始放置保持一致，17,418 个候选格复验通过。其余历史和平台证据待补。
 
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P1-05](submissions/P6-01-paint.md) 的 A、B 和 V 测试 `a084455f` [独立复核通过](../acceptance/reports/P6-01-paint.md)。41 组区域图、四向水晶房、迷宫、地形局部更新与失败重试均通过。另修正标题冒烟采样时序 `98e73f78`。产品保持 `23cc4da3`，其余历史和平台证据待补。

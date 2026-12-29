@@ -2,6 +2,15 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `63a48f47` 接手，产品更新至 `1d4a28e0`，无待接手的未提交文件。
+
+- 第 4 项 [P1-07 第五层生成与存读](submissions/P6-01-boss.md) 的 A、B 和返层测试 `13fb8012` 已[独立复核](../acceptance/reports/P6-01-boss.md)。boss_a 复核原版生成与返层测试，boss_b 退回并复验第五层错行、额外楼梯和楼梯错位。boss_v 实施测试和产品修订，Dot 主任务补损坏档用例并集成。
+- `334b0cb8` 四份合成槽可续玩。更早的 `7f0eb5c` 没有悲伤幽灵，四份样本在指定起点就无法跨期加载。详见[兼容边界](../acceptance/reports/P6-01-boss.md#旧档兼容边界)。保留此差异，未放宽任务校验，未签收早期开发版迁移。
+- 接手先核北京时间、工作区、并发、远端及共同历史。Linux 可继续 [FAST-002 业务一致性与存读](../work-packages/phases/p2.md#fast-002)，前置 [FAST-001](../acceptance/reports/FAST-001.md) 已独立通过。按[历史报告](../acceptance/reports/FAST-002.md)复核 `fc2a9ea`、`36c5ada` 和当前产品，核对串行查询、TURN-01 至 09、首写故障、SAVE-01 至 04 及种子 112233 的六个调度反例。
+- 有 Windows 环境时优先补 FAST-003 正式包和 P3-10 同环境差分。其余历史独立复验与 P5 双端原始材料待补。P6-02、P6-03、P6-04 和 P7 尚未开放。
+
+### 前次交接 · 一区实体与任务放置
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `a137928d` 接手，产品更新至 `3dc49768`。无待接手的未提交文件。
 
 - 第 4 项 [P1-06 一区实体与任务放置](submissions/P6-01-placement.md) 的 A、B 和隔离测试 `98a9e3e9` 已[独立复核](../acceptance/reports/P6-01-placement.md)。placement_a 和 placement_b 发现幽灵可能把任务怪放到植物房的植株或原始桥区上。placement_v 实施修订，Dot 主任务补选格、存读回归并集成，两名复核者在指定提交重放通过。320 层受控初始放置结果逐字节相同。接任务时跳过违规格可能改变后续抽取，已生成的任务怪保留原位。
@@ -690,6 +699,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P1-07 第五层生成与存读 | [交付](submissions/P6-01-boss.md) · [独立复核](../acceptance/reports/P6-01-boss.md) |
 | P6-01-B · P1-06 一区放置、重入与幽灵任务选格 | [交付](submissions/P6-01-placement.md) · [独立复核](../acceptance/reports/P6-01-placement.md) |
 | P6-01-B 历史补核 | [P1-05 受控绘制、地形缓存与标题冒烟修订](submissions/P6-01-paint.md) |
 | P6-01-B 历史补核 | [P1-04 房间布局、重试和重放工具](submissions/P6-01-layout.md) |
