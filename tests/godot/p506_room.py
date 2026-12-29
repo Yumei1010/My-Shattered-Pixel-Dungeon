@@ -37,8 +37,8 @@ for case in (("godot/saves",) if "--interactive" in sys.argv else cases):
         coin = next(i for i in level["items"] if i["cell"] == start + 2)
         coin.update(cell=start + 1, definitionId="gold", quantity=28)
     if case == "hold":
-        # 视野内的敌人让每次长休只结算一步，便于检查回声和松键。
-        next(m for m in level["mobs"] if m["kindId"] == "rat")["cell"] = start + 7
+        # 保持初始视野内无敌人，才能检查松键后继续长休、按 Esc 才中断。
+        assert not any(level["visible"][m["cell"]] for m in level["mobs"])
     if case == "rest-full":
         dungeon["hero"]["hungerLevel"] = 446
     if case == "rest-recover":
