@@ -45,6 +45,56 @@ public sealed partial class SewerEncounterTests
     }
 
     [Fact]
+    public async Task P107_BossFloorSurvivesReloadUpstairsWithKeyStillOnGround()
+    {
+        var goo = await Arena();
+        goo.Hp = 1;
+        goo.DrMax = 0;
+        goo.SawHeroLastTurn = false;
+        await Act(HeroIntent.Step(-1, 0));
+        Assert.True(Floor.BossDefeated);
+        var key = Assert.Single(Floor.Items, i => i.DefinitionId == WornKey);
+        Assert.Equal(goo.Cell, key.Cell);
+        var arena = Floor;
+        var nextId = Dungeon.NextItemId;
+        var loot = Floor.Items.Select(i => (i.ItemId, i.DefinitionId, i.Cell, i.Quantity)).ToArray();
+
+        // 不拾钥匙，保存时第五层只在已访问的楼层列表中。
+        Hero.Cell = Floor.EntranceCell;
+        await Act(HeroIntent.Ascend());
+        Assert.Equal(4, Floor.Depth);
+        await Resume();
+        Assert.Equal(4, Floor.Depth);
+        Assert.True(Dungeon.TryGetFloor(5, out var restored));
+        Assert.NotSame(arena, restored);
+        await Act(HeroIntent.Descend());
+        Assert.Same(restored, Floor);
+        Assert.Equal((arena.FloorSeed, arena.Size, arena.EntranceCell, arena.ExitCell),
+            (Floor.FloorSeed, Floor.Size, Floor.EntranceCell, Floor.ExitCell));
+        Assert.Equal(Floor.EntranceCell, Hero.Cell);
+        Assert.Equal(arena.Terrain, Floor.Terrain);
+        Assert.Equal(arena.TileVariance, Floor.TileVariance);
+        Assert.Equal(TerrainType.Entrance, Floor.Terrain[Floor.EntranceCell]);
+        Assert.Equal(TerrainType.LockedExit, Floor.Terrain[Floor.ExitCell]);
+        Assert.True(Floor.BossDefeated);
+        Assert.False(Floor.IsLocked);
+        var slain = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Goo);
+        Assert.Equal(goo.ActorId, slain.ActorId);
+        Assert.False(slain.IsAlive);
+        Assert.False(Actors.TryGetEntry(goo.ActorId, out _));
+        Assert.Equal(nextId, Dungeon.NextItemId);
+        Assert.Equal(loot, Floor.Items.Select(i => (i.ItemId, i.DefinitionId, i.Cell, i.Quantity)));
+
+        Hero.Cell = key.Cell;
+        await Act(HeroIntent.PickUp(key.Cell, key.ItemId));
+        Assert.Equal(1, Hero.KeyRing.GetCount(5, KeyKind.Worn));
+        Hero.Cell = Floor.ExitCell + Floor.Size.Width;
+        await Act(HeroIntent.Step(0, -1));
+        Assert.Equal(TerrainType.UnlockedExit, Floor.Terrain[Floor.ExitCell]);
+        Assert.Equal(0L, Floor.WornKeyCount(Hero.KeyRing));
+    }
+
+    [Fact]
     public async Task P510_KillingThrowLandsOnTopOfTheBossKey()
     {
         var goo = await Arena();
