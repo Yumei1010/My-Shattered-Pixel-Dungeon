@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `a137928d` 接手，产品更新至 `3dc49768`。无待接手的未提交文件。
+
+- 第 4 项 [P1-06 一区实体与任务放置](submissions/P6-01-placement.md) 的 A、B 和隔离测试 `98a9e3e9` 已[独立复核](../acceptance/reports/P6-01-placement.md)。placement_a 和 placement_b 发现幽灵可能把任务怪放到植物房的植株或原始桥区上。placement_v 实施修订，Dot 主任务补选格、存读回归并集成，两名复核者在指定提交重放通过。320 层受控初始放置结果逐字节相同。接任务时跳过违规格可能改变后续抽取，已生成的任务怪保留原位。
+- 继续前核对北京时间、并发、工作区、远端及共同历史。Linux 可接 [P1-07 第五层生成与存读](../work-packages/phases/p1.md#p1-07)，前置 [P1-05](../acceptance/reports/P6-01-paint.md) 已补核。按[历史报告](../acceptance/reports/P1-07.md)核对 `7f0eb5c` 及当前候选，重放 JVM 种子 1000–1127 的四种竞技场，核对新局到第五层、封层和战后存读，以及把 32×34 改成 34×32、保留 1,088 格的损坏副本应被拒绝。FAST-002 可另行独立复核。
+- 有 Windows 环境时优先补 FAST-003 正式包和 P3-10 历史 Temurin 21.0.13.1 的 45 层差分、34 组反例。其余历史复验和 P5 双端实证仍待补。P6-02、P6-03、P6-04 和 P7 尚未开放。
+
+### 前次交接 · 受控绘制与地形派生
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `14535e1f` 接手，产品保持 `23cc4da3`，无待接手的未提交文件。
 
 - 第 4 项 [P1-05 受控绘制与静态地形](submissions/P6-01-paint.md) 的 A、B 和新增测试 `a084455f` 已[独立复核](../acceptance/reports/P6-01-paint.md)。p105_grid_v 实施测试，Dot 主任务集成，p105_paint_check、p105_grid_check 分别核对绘制和地形。四图 4,000 次变更可在仓库重放。另按 p105_paint_check 退回修正[标题动画终态检查](submissions/P6-01-paint.md#附带返工--标题页冒烟) `98e73f78`。未改游戏或存档。
@@ -682,6 +690,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P1-06 一区放置、重入与幽灵任务选格 | [交付](submissions/P6-01-placement.md) · [独立复核](../acceptance/reports/P6-01-placement.md) |
 | P6-01-B 历史补核 | [P1-05 受控绘制、地形缓存与标题冒烟修订](submissions/P6-01-paint.md) |
 | P6-01-B 历史补核 | [P1-04 房间布局、重试和重放工具](submissions/P6-01-layout.md) |
 | P6-01-B 历史补核 | [P1-03 楼层重放工具与 P2-01 战士规格 R2](submissions/P6-01-creation-warrior.md) |
