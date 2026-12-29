@@ -457,6 +457,18 @@ func _language(reloaded: bool) -> bool:
 	return true
 
 
+func _slot_numbers(rows: Control) -> bool:
+	for row in rows.get_children():
+		for id in ["Depth", "Level"]:
+			var number := _control(id, row) as Label
+			var font := number.get_theme_font("font") as FontFile if number else null
+			if not font or font.fixed_size != 8 or number.get_theme_font_size("font_size") != 8 \
+					or number.get_theme_constant("outline_size") != 0 or number.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
+				_fail("Expected pixel digits without a second outline on %s/%s" % [row.name, id])
+				return false
+	return true
+
+
 func _sorting(reloaded: bool) -> bool:
 	var rows := _control("Slots")
 	if _control("NewAdventureButton") or not rows or rows.get_child_count() != 6 or not _control("SortButton"):
@@ -467,6 +479,7 @@ func _sorting(reloaded: bool) -> bool:
 			if rows.get_child(i).name != "SavedRun_slot_%d" % (6 - i):
 				_fail("Initial level ordering")
 				return false
+		if not _slot_numbers(rows): return false
 		await _shot("levels")
 		if not await _tap("SortButton"): return false
 	# 慢机器跨过整分钟时，仍按用例实际保存时间断言。
@@ -484,6 +497,7 @@ func _sorting(reloaded: bool) -> bool:
 		if (_control("DepthIcon", row).modulate.g > 1) != (id == 3):
 			_fail("Missing or misplaced custom seed marker")
 			return false
+	if not _slot_numbers(rows): return false
 	await _shot("recent-reload" if reloaded else "recent")
 	if not reloaded: return true
 	if not await _tap("SavedRun_slot_5") or not await _tap("DeleteSavedRunButton"): return false
@@ -509,6 +523,7 @@ func _check_save_fonts() -> bool:
 	if not await _until("SettingsMenu", false): return false
 	for action in ["PlayButton", "SortButton", "SavedRun_slot_1", "DeleteSavedRunButton"]:
 		if not await _tap(action): return false
+		if action == "SortButton" and not _slot_numbers(_control("Slots")): return false
 	if not await _until("ConfirmButton"): return false
 	for id in ["StartTitle", "HeroName", "SavedAt", "SortButton", "ClassLevel", "HealthTitle", "Prompt", "ConfirmButton"]:
 		var field := _control(id)

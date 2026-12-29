@@ -113,7 +113,10 @@ public partial class TitlePage
             var row = template.Instantiate<Button>();
             row.Name = "SavedRun_" + slot.SlotId;
             rows.AddChild(row);
-            StyleSaveText(row);
+            // 存档名和时间跟随字体偏好，楼层与等级始终使用自带描边的位图数字。
+            StyleSaveText(row.GetNode<Control>("Summary/Names"));
+            SpdTypography.ApplyBitmap(row.GetNode<Label>("%Depth"));
+            SpdTypography.ApplyBitmap(row.GetNode<Label>("%Level"));
             if (slot.Summary is { } summary)
             {
                 var hero = SpdHeroCatalog.All.First(h => h.Id == summary.HeroClassId);
