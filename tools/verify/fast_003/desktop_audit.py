@@ -165,7 +165,10 @@ def check_process(raw, route, start, stop, commands, identity, fresh, revision, 
     require(len(blocks) == len(expected) + 1 and "SubmitHeroIntent" not in blocks[0]
             and " row=" not in blocks[0],
             f"{marker}: commands outside replay")
+    entry = "EnterDungeon" if start == 1 else "LoadSavedRun"
+    require(f"Completed command: {entry}Command." in blocks[0], f"{marker}: input before entry")
     offset = start - 1 + (sum(start > i for i in (339, 340)) if seed == 295 else 0)
+    command_count = 0
     for index, ((number, key), block) in enumerate(zip(expected, blocks[1:])):
         i = int(number)
         count = 2 if seed == 295 and i in (339, 340) else 1
@@ -195,17 +198,26 @@ def check_process(raw, route, start, stop, commands, identity, fresh, revision, 
         require(block.count("Starting SubmitHeroIntent:") ==
                 block.count("Dispatching command: SubmitHeroIntentCommand.") == len(intents),
                 f"{label}: wrong number of starts")
+        stages = ("Dispatching command: SubmitHeroIntentCommand.", "Dispatching SubmitHeroIntentCommand.",
+                  "Starting SubmitHeroIntent:", "Completed SubmitHeroIntent:", "Completed command: SubmitHeroIntentCommand.")
+        position = 0
+        for stage in list(stages) * len(intents) + lines:
+            at = block.find(stage, position)
+            require(at >= 0, f"{label}: out of order at {stage}")
+            position = at + len(stage)
+        command_count += len(results)
         for intent, (request, status, before, after) in zip(intents, results):
             require(f"Starting SubmitHeroIntent:{intent}. RequestId={request}; ActionId=; RunId={identity}; "
                     f"Lifecycle=Active; BeforeRevision={before}." in block, f"{label}: wrong request start")
-            require(request not in seen and int(before) == revision and int(after) == revision + (status == "Accepted"),
+            require(int(request, 16) and request not in seen and int(before) == revision
+                    and int(after) == revision + (status == "Accepted"),
                     f"{label}: duplicate request or discontinuous revision")
             seen.add(request)
             revision = int(after)
         if key == "E" or seed == 138 and i == 32:
             session.save(identity, revision)
     session.finish(identity, revision)
-    return revision
+    return revision, command_count
 
 
 def audit(folder, route, refs, traces, runs, seen):
@@ -218,13 +230,14 @@ def audit(folder, route, refs, traces, runs, seen):
         fresh = state(folder / "restart-0.json", refs, seed, 0, 0)
         require(fresh not in runs, "Restart reused a run")
         runs.add(fresh)
-    start, revision = 1, 2
+    start, revision, count = 1, 2, 0
     table = keys(seed)
     for loads, stop in enumerate(stops):
         log = folder / f"{start}.log"
         require(log.with_suffix(".exit").read_text().strip() == "0", f"{log}: process failed")
-        revision = check_process(log.read_text(encoding="utf-8-sig"), route, start, stop, traces[seed],
-                                 identity, fresh, revision + (loads > 0), seen)
+        revision, commands = check_process(log.read_text(encoding="utf-8-sig"), route, start, stop, traces[seed],
+                                           identity, fresh, revision + (loads > 0), seen)
+        count += commands
         for step in range(start, stop + 1):
             if table[step - 1] == "E":
                 state(folder / f"{step}.json", refs, seed, step, loads, identity)
@@ -233,3 +246,4 @@ def audit(folder, route, refs, traces, runs, seen):
         require(json.loads(save.read_bytes())["run"]["stateRevision"] == revision, f"{save}: revision differs")
         start = stop + 1
     require((folder / "saves/slot_1.json").read_bytes() == save.read_bytes(), f"{route}: final slot changed")
+    return count

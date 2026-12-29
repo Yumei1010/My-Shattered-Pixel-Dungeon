@@ -56,7 +56,8 @@ def check(trx, source, temp):
     edit("reference.trx", 'outcome="Completed"', 'outcome="Failed"', "Unsuccessful TRX")
     edit("reference.trx", 'failed="0"', 'failed="1"', "Incomplete reference tests")
     edit("reference.trx", "FAST003-DESKTOP seed=295 step=122 ", "missing ", "Wrong desktop checkpoints")
-    edit("reference.trx", "seed=295 step=122 ", "seed=295 step=31 ", "duplicate or wrong seed")
+    edit("reference.trx", "FAST003-DESKTOP seed=295 step=122 ",
+         "FAST003-DESKTOP seed=295 step=31 ", "duplicate or wrong seed")
     edit("reference.trx", "FAST003-ACTIONS seed=51 intents=", "missing ", "action trace")
     log = "straight/1.log"
     edit("straight/1.exit", "0", "1", "process failed")
@@ -97,6 +98,29 @@ def check(trx, source, temp):
     edit("return/1.log", "ReasonCode=invalid_target", "ReasonCode=none", "Conflicting ReasonCode")
     reject("fall/saved-12.json", lambda s: replace_line(s, '"runId":', "-", "--"), "malformed RunId")
     edit("fall/saved-12.json", '"savedAtUtc": "', '"savedAtUtc": "X', "malformed savedAtUtc")
+    initial = (temp / "ghost/1.log").read_text()
+    resumed = (temp / "ghost/69.log").read_text()
+
+    def request(raw, cmd):
+        return re.search(rf"Dispatching {cmd}Command\. [^\n]*?RequestId=(\w+)", raw)[1]
+
+    def swap(raw, first, second):
+        lines = raw.splitlines(keepends=True)
+        i, j = (next(k for k, line in enumerate(lines) if marker in line) for marker in (first, second))
+        lines[i], lines[j] = lines[j], lines[i]
+        return "".join(lines)
+
+    old = request(initial, "SaveActiveRun")
+    load, hero = request(resumed, "LoadSavedRun"), request(resumed, "SubmitHeroIntent")
+    reject("ghost/69.log", lambda s: s.replace(load, old), "duplicate lifecycle request")
+    reject("ghost/69.log", lambda s: s.replace(hero, old), "duplicate request")
+    reject("ghost/69.log", lambda s: s.replace(hero, "0" * 32), "duplicate request")
+    a, b = resumed.index("FAST003 INPUT 69 "), resumed.index("FAST003 INPUT 70 ")
+    reject("ghost/69.log", lambda s: s[a:b] + s[:a] + s[b:], "input before entry")
+    reject("ghost/69.log", lambda s: swap(s, "Starting SubmitHeroIntent:", "Completed SubmitHeroIntent:"), "out of order")
+    reject("ghost/69.log", lambda s: swap(s, "P4-02 row=69 ", "Completed SubmitHeroIntent:"), "out of order")
+    reject("ghost/69.log", lambda s: swap(s, "Dispatching command: LoadSavedRunCommand.",
+                                          "Completed command: LoadSavedRunCommand."), "UI completed before dispatch")
     print(f"FAST003 NEGATIVE PASS {len(ROUTES)} clean routes, {count} rejected copies")
 
 

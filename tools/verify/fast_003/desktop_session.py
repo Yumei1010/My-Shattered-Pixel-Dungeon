@@ -20,16 +20,19 @@ class Session:
     def __init__(self, body, seed, seen):
         self.seed, self.seen = seed, seen
         self.records = []
-        self.requests = set()
         self.pos = 0
         self.ui = []
         self.done = Counter()
+        active = Counter()
         for line in body.splitlines():
             match = UI.search(line)
             if match:
                 if match[1] == "Dispatching":
                     self.ui.append(match[2])
+                    active[match[2]] += 1
                 else:
+                    require(active[match[2]] > 0, f"UI completed before dispatch: {line}")
+                    active[match[2]] -= 1
                     self.done[match[2]] += 1
             record = LIFECYCLE.search(line)
             if record:
@@ -55,9 +58,10 @@ class Session:
         self.done[name] -= 1
         record = self.records[self.pos] if self.pos < len(self.records) else ""
         match = re.search(r"RequestId=([0-9a-f]{32})\b", record)
-        require(match and match[1] not in self.requests, f"Missing or duplicate lifecycle request: {record}")
+        require(match and int(match[1], 16) and match[1] not in self.seen,
+                f"Missing or duplicate lifecycle request: {record}")
         request = match[1]
-        self.requests.add(request)
+        self.seen.add(request)
         owner = "" if name in ("BeginRunInitialization", "LoadSavedRun", "DeleteSaveSlot") else f"RunId={run}; "
         suffix = {"EnterDungeon": "; HeroClass=warrior", "EndRun": "; EndReason=hero_died"}.get(name, "")
         if name in ("SaveActiveRun", "LoadSavedRun", "DeleteSaveSlot"):
@@ -87,4 +91,3 @@ class Session:
         self.command("SuspendRun", run, revision, 0)
         require(self.pos == len(self.records) and not self.ui and not any(self.done.values()),
                 "Extra lifecycle records")
-        require(self.requests.isdisjoint(self.seen), "Lifecycle reused a gameplay request")

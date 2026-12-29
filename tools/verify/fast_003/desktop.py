@@ -49,14 +49,14 @@ def main():
     if not args.audit:
         output.mkdir(parents=True)
         (output / ".gdignore").touch()
-    runs, requests = set(), set()
+    runs, requests, commands = set(), set(), 0
     for route in routes:
         folder = output / route
         if not args.audit:
             run(args.godot, folder, route, args.window)
-        audit(folder, route, refs, traces, runs, requests)
+        commands += audit(folder, route, refs, traces, runs, requests)
         print(f"FAST003 VERIFIED {route}", flush=True)
-    print(f"FAST003 DESKTOP AUDIT PASS {len(routes)} routes, {len(runs)} runs, {len(requests)} commands")
+    print(f"FAST003 DESKTOP AUDIT PASS {len(routes)} routes, {len(runs)} runs, {commands} commands")
 
 
 if __name__ == "__main__":

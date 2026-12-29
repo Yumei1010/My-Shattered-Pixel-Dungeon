@@ -120,7 +120,16 @@ func _snapshot(page: Node, label: String) -> bool:
 
 # 死亡路线也按桌面动作表逐次点时钟，单独记录等待。保留 P4-04 原冒烟的小键盘覆盖。
 func _sewer_key(keycode: int) -> void:
-	if keycode == KEY_KP_5:
+	if keycode == KEY_ESCAPE and current_scene.get("HasAutoWalkTarget"):
+		# 方向键已发出首步。按目标出现的时点中断，慢帧下再等三帧可能已经自动换层。
+		for down in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = KEY_ESCAPE
+			event.pressed = down
+			root.push_input(event)
+		if current_scene.get("HasAutoWalkTarget"):
+			_fail("Arrival action was not cancelled")
+	elif keycode == KEY_KP_5:
 		await _sewer_action(current_scene, "5", KEYS)
 	else:
 		await super._sewer_key(keycode)
