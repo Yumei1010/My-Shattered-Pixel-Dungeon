@@ -668,8 +668,8 @@ public static partial class RunSaveCodec
                 if ((floorDto.IsLocked && floorDto.BossDefeated)
                     || !size.IsInteriorCell(floorDto.EntranceCell) || !size.IsInteriorCell(floorDto.ExitCell)
                     || terrain[floorDto.EntranceCell] != entrance || !ValidExit(terrain[floorDto.ExitCell])
-                    || terrain.Count(t => t == TerrainType.Entrance) != (floorDto.IsLocked ? 0 : 1)
-                    || terrain.Count(t => t is TerrainType.LockedExit or TerrainType.UnlockedExit) != 1
+                    || terrain.Count(t => t is TerrainType.Entrance or TerrainType.EntranceSp) != (floorDto.IsLocked ? 0 : 1)
+                    || terrain.Count(t => t is TerrainType.Exit or TerrainType.LockedExit or TerrainType.UnlockedExit) != 1
                     || floorDto.TileVariance.Any(value => value >= 100))
                     return FailValidation($"Floor {floorId} has invalid boss stairs, lock state or tile variance.");
             }
@@ -1215,6 +1215,10 @@ public static partial class RunSaveCodec
             if (saved.Generation.Loot is { } persisted &&
                 (layout.Generation?.Loot is not { } replayed || !persisted.Matches(replayed)))
                 return FailValidation($"Invalid loot history on {saved.FloorId}.");
+            // 第五层封锁和解锁只改变楼梯地形，尺寸与两个楼梯的位置始终沿用初生布局。
+            if (saved.Depth == 5 && (layout.Size != saved.Size || layout.EntranceCell != saved.EntranceCell
+                || layout.ExitCell != saved.ExitCell))
+                return FailValidation($"Invalid sewer boss layout on {saved.FloorId}.");
             if (layout.Size != saved.Size && (expected.Deck.PitNeededDepth == expected.Depth + 1 ||
                 prior?.Deck.PitNeededDepth == expected.Depth))
                 return FailValidation($"Invalid room layout on {saved.FloorId}.");

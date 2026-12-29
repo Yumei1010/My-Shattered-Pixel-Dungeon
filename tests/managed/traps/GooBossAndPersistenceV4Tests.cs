@@ -141,6 +141,23 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
         Reject(f => f["isBossFloor"] = false);
         Reject(f => f["isLocked"] = true);
         Reject(f => { f["width"] = 34; f["height"] = 32; });
+
+        // 64×17 仍有一圈完整外墙。楼梯数量正确时，出口也不能被移到别处。
+        var explored = JsonNode.Parse(json)!;
+        var tiles = explored["dungeon"]!["floors"]!.AsArray().Last()!["terrain"]!;
+        Assert.Equal((int)TerrainType.Empty, (int)tiles[156]!);
+        tiles[156] = (int)TerrainType.Grass;
+        Assert.True(RunSaveCodec.DeserializeAndValidate(explored.ToJsonString()).Success);
+        Assert.Multiple(
+            () => Reject(f => { f["width"] = 64; f["height"] = 17; }),
+            () => Reject(f => f["terrain"]![156] = (int)TerrainType.EntranceSp),
+            () => Reject(f => f["terrain"]![156] = (int)TerrainType.Exit),
+            () => Reject(f =>
+            {
+                f["terrain"]![869] = (int)TerrainType.Empty;
+                f["terrain"]![156] = (int)TerrainType.LockedExit;
+                f["exitCell"] = 156;
+            }));
         Reject(f => f["terrain"]![0] = (int)TerrainType.Empty);
         Reject(f => f["terrain"]![187] = (int)TerrainType.Entrance);
         Reject(f => f["mobs"]!.AsArray().Single(m => m!["isBoss"]!.GetValue<bool>())!["isBoss"] = false);
@@ -440,6 +457,14 @@ public sealed class GooBossAndPersistenceV4Tests : IDisposable
         }
 
         // 2. 负向篡改校验：未知陷阱类型、重复陷阱坐标、非法 PumpedUp=3、非法 MoveSpeed<=0 均必须被拒绝
+        // 封层后入口被水淹没，其他水格不能冒充原入口。
+        var movedStairs = JsonNode.Parse(savedJson)!;
+        var arena = movedStairs["dungeon"]!["floors"]!.AsArray().Last()!;
+        var water = arena["terrain"]!.AsArray();
+        arena["entranceCell"] = Enumerable.Range(0, water.Count)
+            .First(i => i != (int)arena["entranceCell"]! && (int)water[i]! == (int)TerrainType.Water);
+        Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(movedStairs.ToJsonString()).ErrorCode);
+
         var badTrapKind = JsonNode.Parse(savedJson)!;
         var floor5Node = badTrapKind["dungeon"]!["floors"]!.AsArray().Last()!;
         floor5Node["traps"]![0]!["kindId"] = "nonexistent_trap";
