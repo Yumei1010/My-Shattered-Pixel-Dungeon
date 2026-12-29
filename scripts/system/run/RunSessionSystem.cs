@@ -477,11 +477,11 @@ public sealed class RunSessionSystem(
             return;
         }
 
-        var resultEventDispatched = false;
-        try
-        {
-            await _gate.ExecuteExclusiveRootAsync(async lease =>
+        // 取消结果也要按原请求顺序发布。先取得租约，再检查令牌，以免插入上一个请求的通知。
+        await _gate.ExecuteExclusiveRootAsync(
+            async lease =>
             {
+                var resultEventDispatched = false;
                 var baseline = CaptureBaseline();
                 var scope = new RunOperationScope();
 
@@ -569,7 +569,6 @@ public sealed class RunSessionSystem(
                 catch (OperationCanceledException) when (!resultEventDispatched && !HasObservedMutation(scope, baseline))
                 {
                     lease.EnterPublishingNotifications();
-                    resultEventDispatched = true;
                     var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
                     PublishCancellationSafely(
                         currentRunId,
@@ -664,26 +663,13 @@ public sealed class RunSessionSystem(
                         DiagnosticMessage = diagnostic
                     };
 
-                    resultEventDispatched = true;
                     TrySendSecondaryEvent(faultResultEvent, "publish_fault_request_result", requestId);
                     FlushDeferredPostRootActions(lease);
 
                     // 故障落盘并交付单次 Faulted 结果后继续抛出原始异常，保留异常链与 InnerException。
                     throw;
                 }
-            }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!resultEventDispatched)
-        {
-            var currentRunId = runModel.HasRun ? runModel.CurrentRunId : null;
-            PublishCancellationSafely(
-                currentRunId,
-                requestId,
-                runModel.StateRevision,
-                actionId,
-                $"{operationName} cancelled while waiting for serial run gate.");
-            throw;
-        }
+            }, CancellationToken.None).ConfigureAwait(false);
     }
 
     private void PublishDeferredNestedRejection(RequestId requestId, string operationName, ActionId? actionId)

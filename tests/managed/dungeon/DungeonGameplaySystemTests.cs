@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.simulation.buffs;
@@ -700,6 +701,58 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         Assert.NotNull(followUp);
         await followUp.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(["begin", "end", "read"], events);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancelledSnapshotKeepsItsPlaceBetweenWaitProjectionAndSearch(bool cancelBeforeRequest)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var run = ctx.GetModel<RunModel>()!;
+        var revision = run.StateRevision;
+        var wait = RequestId.NewId();
+        var read = RequestId.NewId();
+        var search = RequestId.NewId();
+        using var cancellation = new CancellationTokenSource();
+        var results = new ConcurrentQueue<RunRequestResultEvent>();
+        var trace = new ConcurrentQueue<(RequestId, string)>();
+        Task? query = null;
+        Task? followUp = null;
+        ctx.RegisterEvent<RunRequestResultEvent>(e =>
+        {
+            results.Enqueue(e);
+            trace.Enqueue((e.RequestId, e.Status.ToString()));
+        });
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(e => trace.Enqueue((e.RequestId, "projection")));
+        ctx.RegisterEvent<RunSnapshotReadyEvent>(e => trace.Enqueue((e.RequestId, "snapshot")));
+        ctx.RegisterEvent<RunStateChangedEvent>(e =>
+        {
+            if (e.RequestId != wait) return;
+            if (cancelBeforeRequest) cancellation.Cancel();
+            query = ctx.SendCommandAsync(new RequestRunSnapshotCommand(read, cancellation.Token));
+            followUp = ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+                RunRequestContext.Create(id, search), HeroIntent.Search()));
+            if (!cancelBeforeRequest) cancellation.Cancel();
+        });
+
+        await ctx.SendCommandAsync(new SubmitHeroIntentCommand(RunRequestContext.Create(id, wait), HeroIntent.Wait()));
+        Assert.NotNull(query);
+        Assert.NotNull(followUp);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => query.WaitAsync(TimeSpan.FromSeconds(5)));
+        await followUp.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal([(wait, "Accepted"), (wait, "projection"), (read, "Cancelled"),
+            (search, "Accepted"), (search, "projection")], trace.ToArray());
+        var cancelled = Assert.Single(results, e => e.RequestId == read);
+        Assert.Equal(RunReasonCodes.RequestCancelled, cancelled.ReasonCode);
+        Assert.Equal(id, cancelled.RunId);
+        Assert.Equal(revision + 1, cancelled.StateRevision);
+        Assert.False(cancelled.StateChanged);
+        Assert.False(cancelled.TimeConsumed);
+        Assert.Equal(revision + 2, run.StateRevision);
+        Assert.Equal(2, ctx.GetModel<DungeonModel>()!.TurnCount);
     }
 
     [Fact]
