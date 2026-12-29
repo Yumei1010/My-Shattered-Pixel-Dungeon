@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-29 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。本轮从 `6e65b322` 接手。产品候选已更新至 `23cc4da3`，后续本轮登记仅含文档。原审计索引仍锁定 `334b0cb8`。本轮无待接手的未提交文件。
+
+- 第 3 项已解决。[目录修订](submissions/P1-02-R3-R4.md) `2ca79c58`、`82cc63f3` 由 item_rework、item_sources_r4 与 Dot 主任务实施，review_catalog_r3 和 review_p309_refs [独立复核](../acceptance/reports/P1-02-R3-R4.md)。另订正五个可用物品的参考数据。第 4 项的历史单人记录保留原归属。
+- [备用口粮联动](submissions/P3-ration.md)由 ration_fix 与 Dot 主任务实施、集成，ration_boundary 和 ration_compat [独立复核](../acceptance/reports/P3-ration.md)。相对 `334b0cb8`，产品代码只增加备用口粮给暗影斗篷充能的逻辑，存档格式不变。Debug 3,812、Release 3,270、7 项场景冒烟、P5-08 的 5 次进程检查和受控旧档续玩均通过。重建本批须用含 `23cc4da3` 的版本，旧现场仅供对照。
+- 接手时先查时间、写入者、本地状态和远端 `refactor` 的共同历史。如有交互式 Windows 和匹配的工具链，优先补 FAST-003 正式包与 P3-10 原环境验证。Linux 可按[逐包清单](submissions/P6-01.md#p6-01-b-退回清单)继续第 4 项，先以 [P1-03](../work-packages/phases/p1.md#p1-03) 的根种子、生成计划与失败恢复，或 [P2-01](../work-packages/phases/p2.md#p2-01) 的固定职业样本独立复跑 A/B。两者的前置均为已验收的 P1-01。P1-02 其余说明、P3 其余物品、P5 双端原始材料仍需分项补核。P6-02、P6-03、P6-04 和 P7 尚未开放。
+
+### 前次交接 · FAST-003 桌面源工程
+
 2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。本批处理第 1 项的桌面源工程工具，产品仍为 `334b0cb8`。从 `3f3555e2` 到 `503233d9` 仅改 V 工具和测试，随后登记文档。用户指定只推送 refactor，其他分支不动。
 
 - Dot 主任务与 desktop_ref、route_diagnosis 负责[实施与自测](submissions/FAST-003-desktop.md)。review_desktop、review_paths、review_straight 的[复核边界](../acceptance/reports/FAST-003-desktop.md)按提交登记。现行源工程 7 条路线、9 项 Release 定向和 7 项冒烟通过，49 个证据反例拒绝。无待接手的未提交源码。本实例的原始证据在 `artifacts/p6/FAST-003-503233d9/`，新环境按[复现命令](../../tools/verify/fast_003/README.md#现行源工程)重建。
@@ -653,6 +661,8 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P3-03、P3-05 联动 | [备用口粮与斗篷](submissions/P3-ration.md) |
+| P6-01-B 物品目录 | [P1-02 R3、R4 与 P3-09 引用](submissions/P1-02-R3-R4.md) |
 | P6-01-B 桌面回放工具 | [FAST-003 现行源工程](submissions/FAST-003-desktop.md) |
 | 重构前范围与差异审计 | [P6-01](submissions/P6-01.md) |
 | 窗口、导航与视觉布局 | [P5-09](submissions/P5-09.md) |

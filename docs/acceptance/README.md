@@ -54,6 +54,8 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 
 | 范围 | 报告 |
 | --- | --- |
+| P3-03、P3-05 联动 | [备用口粮直接充能和跨版本续玩复核](reports/P3-ration.md) |
+| P6-01-B 物品证据 | [P1-02 R3、R4 分项结论与 P3-09 引用复核](reports/P1-02-R3-R4.md) |
 | P6-01-B 桌面回放工具 | [FAST-003 源工程复验范围，正式包仍 Blocked](reports/FAST-003-desktop.md) |
 | 重构前范围与差异审计 | [P6-01 · Blocked（A 追溯通过，B 退回补证）](reports/P6-01.md) |
 | 补充组合回归 | [P5-10 · Accepted（R1，授权单人复验，仓库发行版对照）](reports/P5-10.md) |

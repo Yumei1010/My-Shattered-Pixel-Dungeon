@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。[P1-02 R3、R4](submissions/P1-02-R3-R4.md) `2ca79c58`、`82cc63f3` 的两项排除说明、五项记录与 P3-09 引用已[分项通过](../acceptance/reports/P1-02-R3-R4.md)。[P3-03、P3-05 联动](submissions/P3-ration.md)候选 `23cc4da3` 补上备用口粮的斗篷充能，见[独立复核](../acceptance/reports/P3-ration.md)。历史报告归属不变，仍缺正式包、P3-10 同环境及其余历史与平台证据。
+
 2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。产品 `334b0cb8`。[FAST-003 源工程工具](submissions/FAST-003-desktop.md) `503233d9` 已分项[独立复核](../acceptance/reports/FAST-003-desktop.md)，保留原 44 个摘要，新增 31 个桌面参考。七条路线、21 个进程和 49 个反例通过。Windows 正式包、P3-10 同环境差分、P1-02 两处说明及历史材料仍待补齐。未冻结或进入 P7。
 
 2026-12-29 · refactor · [P6-01](submissions/P6-01.md) [Blocked](../acceptance/reports/P6-01.md)。Dot 以 `334b0cb8` 为产品，`05d5df52` 为审计交付。独立复核通过 A 的 39 条追溯及本轮测试修订。B 仍需 37 份历史单人记录的候选复核、FAST-003 / P4-04 输入校准、P3-10 的 JVM 顺序和历史 P5 材料补证。未开始冻结或场景迁移。
