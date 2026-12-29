@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-29 · refactor · [P6-01](submissions/P6-01.md) [Blocked](../acceptance/reports/P6-01.md)。Dot 以 `334b0cb8` 为产品，`05d5df52` 为审计交付。独立复核通过 A 的 39 条追溯及本轮测试修订。B 仍需 37 份历史单人记录的候选复核、FAST-003 / P4-04 输入校准、P3-10 的 JVM 顺序和历史 P5 材料补证。未开始冻结或场景迁移。
+
 2026-12-27 · [P5-10 R1](../acceptance/reports/P5-10.md) Accepted。Codex 获授权直接修复和单人复验。12 组双端、12 组控件、一区连续与死亡重启、648 组索引及 40 项反例通过。Debug 3,584、Release 3,079，P5-07 的 37 组场景与 12 条失焦轨迹、P5-08 的 46 组回放、P5-09 的 59 例全部通过。P5 完成 10/10，[P6-01](../work-packages/phases/p6.md#p6-01) Ready。
 
 2026-12-27 · [P5-10](submissions/P5-10.md) Submitted。`codex/p510-desktop` 从 `9aadf9a` 接手。产品 `aff97ff`，楼梯测试 `b1328d8`、冻伤断言 `c69a0c5`、[逐组证据](../research/p5-10-desktop.md) `9655b9e`、固定版工具 `d41c1f5`，交付 `b367413`。

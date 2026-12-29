@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-29 · refactor · [P6-01](phases/p6.md#p6-01) [Blocked](../acceptance/reports/P6-01.md)。产品 `334b0cb8`，[审计交付](../execution/submissions/P6-01.md) `05d5df52`。A 逐包追溯通过。B 退回 FAST-003 / P4-04 输入与检查点工具、P3-10 同环境复验及历史证据补核。P6-02、P6-03 继续等待。
+
 2026-12-27 · [P5-10 R1](../acceptance/reports/P5-10.md) Accepted。用户授权 Codex 对照仓库发行版、修复并单人复验。产品 `aff97ff`，[交付](../execution/submissions/P5-10.md) `b367413`。P5 通过 10/10。[P6-01 范围与差异审计](phases/p6.md#p6-01) Ready，已核对唯一前置 P5-10、V 范围和 A、B 两组追溯及退回条件。P6-02、P6-03 等待 P6-01。
 
 2026-12-27 · [P5-09 R2](../acceptance/reports/P5-09.md) Accepted。Codex 按用户授权直接修复并单人复验，产品及用例 `9dcc0ac`、返工记录 `efcca65`。P5 通过 9/10。[P5-10 补充组合回归](phases/p5.md#p5-10) Ready，已核对唯一前置 P5-09、U V、[两条原样本](../acceptance/matrix.md#补充交互样本)和[两条新增样本](../acceptance/matrix.md#一区实录补充样本)。P6-01 仍待 P5-10 通过。
@@ -108,6 +110,7 @@
 
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
+| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 候选与历史验收版本分列。先处理下列 FAST-003 的现版回放差异，保留旧版结论。 |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
 | [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted（R1）](../acceptance/reports/FAST-002.md) | 用户指定 Codex 单人复验，36c5ada，A/B 通过 |
 | [FAST-003 战士一区流程](phases/p4.md#fast-003) | [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) | cdab1da · 用户授权 Codex 单人验收，正式包 1,374 条输入、40 份存档一致 |
