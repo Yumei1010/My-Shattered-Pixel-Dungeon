@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using GFramework.Core.Extensions;
 using MyShatteredPixelDungeon.scripts.system.dungeon;
+using MyShatteredPixelDungeon.scripts.system.persistence;
 using MyShatteredPixelDungeon.scripts.cqrs.run.events;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon.command;
@@ -602,6 +603,57 @@ public sealed class RunPersistenceTests : IDisposable
         await File.WriteAllTextAsync(goodStore.GetPrimaryPath("bad_rule"), badRuleNode.ToJsonString());
         var badRule = await goodStore.ReadSlotAsync("bad_rule");
         Assert.Equal(SaveErrorCode.UnsupportedRuleVersion, badRule.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Save03_CancelAfterTempWrite_PreservesBothFilesUntilRetry()
+    {
+        const string slot = "slot_1";
+        using var cancellation = new CancellationTokenSource();
+        var store = new AtomicFileRunSaveStore(_tempDir, async (path, payload, token) =>
+        {
+            await File.WriteAllTextAsync(path, payload, token);
+            if (token == cancellation.Token)
+                cancellation.Cancel();
+        });
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 314159L));
+            var runId = ctx.GetModel<RunModel>().CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(runId, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "rogue"));
+
+            var primary = store.GetPrimaryPath(slot);
+            var backup = store.GetBackupPath(slot);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(Request(), slot));
+            var turnZero = await File.ReadAllBytesAsync(primary);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Wait()));
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(Request(), slot));
+            var turnOne = await File.ReadAllBytesAsync(primary);
+            Assert.Equal(turnZero, await File.ReadAllBytesAsync(backup));
+            Assert.NotEqual(turnZero, turnOne);
+
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), HeroIntent.Wait()));
+            var persistence = ctx.GetSystem<RunPersistenceSystem>();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                persistence.SaveActiveRunAsync(Request(), slot, cancellation.Token));
+            Assert.True(cancellation.IsCancellationRequested);
+            Assert.False(File.Exists(store.GetTempPath(slot)));
+            Assert.Equal(turnZero, await File.ReadAllBytesAsync(backup));
+            Assert.Equal(turnOne, await File.ReadAllBytesAsync(primary));
+            Assert.Equal(1, (await store.ReadSlotAsync(slot)).Value!.TurnCount);
+
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(Request(), slot));
+            Assert.Equal(turnOne, await File.ReadAllBytesAsync(backup));
+            Assert.Equal(2, (await store.ReadSlotAsync(slot)).Value!.TurnCount);
+        }
+        finally
+        {
+            await arch.DestroyAsync();
+        }
     }
 
     [Theory]
