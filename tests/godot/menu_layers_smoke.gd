@@ -61,6 +61,11 @@ func _run() -> void:
 			push_error("Settings tab changed frame or selected wrong panel")
 			quit(1)
 			return
+		var heading := visible[0].get_node("%Heading") as Label
+		if heading.get_theme_font_size("font_size") != 9 or heading.get_theme_constant("outline_size") != 3:
+			push_error("Unexpected settings title size or outline")
+			quit(1)
+			return
 		await _capture("settings%d" % i)
 		if i == 2:
 			await _click("KeyBindings")
@@ -77,6 +82,11 @@ func _run() -> void:
 		return
 	for language in ["eng", "zht", "zhs"]:
 		await _click(language)
+		if grid.get_node(language).get_theme_color("font_color").to_html(false) != "ffff44" \
+				or (language != "zht" and grid.get_node("zht").get_theme_color("font_color").to_html(false) != "bbbbbb"):
+			push_error("Incorrect active or unreviewed language color")
+			quit(1)
+			return
 		await _click("Credits")
 		await _back()
 	await _click("Tab4")
@@ -201,6 +211,8 @@ func _run() -> void:
 		push_error("Failed to return to title")
 		quit(1)
 		return
+	current_scene.queue_free()
+	await _frames(8)
 	print("MENU LAYERS SMOKE PASS")
 	quit()
 
@@ -219,11 +231,19 @@ func _verify_skills() -> bool:
 			push_error("Missing ability talents: " + entry.name)
 			quit(1)
 			return false
+		var row := buttons[0].get_parent() as Control
+		var gap := (row.size.x - 20 * buttons.size()) / (buttons.size() + 1)
+		var right := 0.0
 		for button in buttons:
 			if button.size != Vector2(20,26) or button.texture_normal == null or button.get_node("%Glyph").texture == null:
 				push_error("Invalid ability talent slot: " + button.name)
 				quit(1)
 				return false
+			if absf(button.position.x - right - gap) > 1:
+				push_error("Uneven ability talent spacing: " + button.name)
+				quit(1)
+				return false
+			right = button.position.x + button.size.x
 		if entry.name == "Info_heroic_leap":
 			await _capture("leap")
 			await _click("Talent_body_slam")

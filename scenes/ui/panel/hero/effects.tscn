@@ -10,7 +10,10 @@ offset_top = 0
 offset_right = 120
 offset_bottom = 120
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+scroll_deadzone = 2
 
 [node name="Rows" parent="." type="VBoxContainer"]
+mouse_filter = 1
 size_flags_horizontal = 3
 theme_override_constants/separation = 2

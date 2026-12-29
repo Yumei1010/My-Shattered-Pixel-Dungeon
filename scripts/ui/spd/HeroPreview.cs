@@ -73,14 +73,18 @@ internal static class HeroPreview
             string key = prefix + keys[index];
             var title = index == 0 ? T("actors.hero.heroclass." + id) : T(key);
             Text(body, TitleCase(title), 0, 0, 120, 12, 9, SpdUiAtlas.TitleGold, font: SpdTypography.DialogFont(9));
-            var rows = Rows(Put(body, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 0, 15, 120, 109));
+            var rows = Rows(Put(body, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 0, 18, 120, body.Size.Y - 18));
+            if (index != 1) rows.AddThemeConstantOverride("separation", 8);
             if (index == 0)
             {
                 int n = 0;
                 foreach (var paragraph in T("actors.hero.heroclass." + id + "_desc").Split("\n\n"))
                 {
                     var row = Line(rows);
-                    Art(row, "items/" + gear[Math.Min(n++, gear.Length - 1)], 0, 0, 14).SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+                    // 职业装备在 20 像素图标列内按原尺寸居中，小图标不拉伸。
+                    var item = Art(row, "items/" + gear[Math.Min(n++, gear.Length - 1)], 0, 0, 20);
+                    item.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+                    item.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
                     Rich(row, paragraph).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 }
                 return;
@@ -104,10 +108,10 @@ internal static class HeroPreview
                 string path = index == 2 ? "actors.hero.herosubclass." + token : "actors.hero.abilities." + id + "." + token.Replace("_", "");
                 var row = Line(rows);
                 Rich(row, T(path + (index == 2 ? "_short_desc" : ".short_desc"))).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-                var button = Btn(row, "Info_" + token, "", 0, 0, 14, 14,
+                var button = Btn(row, "Info_" + token, "", 0, 0, 20, 20,
                     () => ShowAbility(host, id, token, index == 2), "");
                 button.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-                Art(button, "info", 0, 0, 14);
+                Art(button, "info", 3, 3, 14);
             }
         }, right: true);
     }
@@ -136,8 +140,8 @@ internal static class HeroPreview
 
     private static HBoxContainer Line(Control rows)
     {
-        var line = new HBoxContainer { CustomMinimumSize = new(0, 18) };
-        line.AddThemeConstantOverride("separation", 2);
+        var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        line.AddThemeConstantOverride("separation", 0);
         rows.AddChild(line);
         return line;
     }
@@ -196,9 +200,12 @@ internal static class HeroPreview
         button.TextureNormal = GD.Load<Texture2D>($"res://resource/art/talent_button/max_points_{Math.Max(2, tier)}.tres");
         button.GetNode<TextureRect>("%Glyph").Texture = GD.Load<Texture2D>($"res://resource/art/{icon}.tres");
         line.AddChild(button);
-        button.AnchorLeft = button.AnchorRight = (index + .5f) / count;
-        button.OffsetLeft = -10;
-        button.OffsetRight = 10;
+        // 图标间及两端共 count + 1 份空隙。预览、局内与排行详情的行宽不同。
+        float anchor = (index + 1f) / (count + 1);
+        float width = button.CustomMinimumSize.X;
+        button.AnchorLeft = button.AnchorRight = anchor;
+        button.OffsetLeft = (anchor - 1) * width;
+        button.OffsetRight = anchor * width;
         return button;
     }
 }

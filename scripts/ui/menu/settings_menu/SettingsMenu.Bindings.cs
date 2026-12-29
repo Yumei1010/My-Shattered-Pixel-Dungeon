@@ -10,12 +10,13 @@ public partial class SettingsMenu
     {
         const string prefix = DesktopBindings.Prefix;
         var layer = MenuLayer.Open(_host, "KeyHelp");
+        var original = DesktopBindings.Copy();
         var draft = DesktopBindings.Copy();
         var panel = Box(layer.Surface, "window", 0, 0, 147, 180);
         layer.Mount(panel);
-        Text(panel, T(prefix + "ttl_action"), 6, 6, 54, 16, 9);
+        Text(panel, T(prefix + "ttl_action"), 6, 6, 54, 16, 9, font: SpdTypography.DialogFont(9));
         for (int i = 0; i < 3; i++)
-            Text(panel, T(prefix + "ttl_key" + (i + 1)), 60 + 27 * i, 6, 27, 16, 6);
+            Text(panel, T(prefix + "ttl_key" + (i + 1)), 60 + 26 * i, 6, 26, 16, 6);
         var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, 22, 135, 120);
         var rows = Rows(scroll);
         var labels = new Dictionary<string, Label[]>();
@@ -29,8 +30,10 @@ public partial class SettingsMenu
                     var label = labels[binding.Id][i];
                     label.Text = DesktopBindings.Label(key);
                     label.GetParent<Button>().TooltipText = binding.Caption + " · " + label.Text;
-                    label.Modulate = key == Key.None ? SpdUiAtlas.MutedGrey :
-                        binding.Initial.ElementAtOrDefault(i) == key ? Colors.White : SpdUiAtlas.TitleGold;
+                    // 只高亮本次改动，空键位用较暗的对应颜色。
+                    bool changed = original[binding.Id].ElementAtOrDefault(i) != key;
+                    label.Modulate = key == Key.None ? new Color(changed ? "888822" : "888888") :
+                        changed ? SpdUiAtlas.TitleGold : Colors.White;
                 }
             }
         }
@@ -119,7 +122,7 @@ public partial class SettingsMenu
             var owner = DesktopBindings.Actions.FirstOrDefault(b => draft[b.Id].Contains(key));
             warning.Text = owner == null ? "" : owner == action ? T(prefix + "error") :
                 SpdUiAtlas.FormatSpdMarkupToBbcode(Format("warning", owner.Caption));
-            warning.AddThemeColorOverride("default_color", owner == action ? Colors.Red : Colors.Orange);
+            warning.AddThemeColorOverride("default_color", owner == action ? Colors.Red : new Color("ff8800"));
             ok.Disabled = owner == action;
             ok.Modulate = ok.Disabled ? Colors.Gray : Colors.White;
         }

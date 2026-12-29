@@ -42,6 +42,8 @@ vertical_alignment = 1
 
 [node name="Scroll" parent="Body" type="ScrollContainer"]
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+scroll_deadzone = 2
 
 [node name="Description" parent="Body/Scroll" type="Label"]
 size_flags_horizontal = 3

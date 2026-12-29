@@ -134,6 +134,7 @@ public partial class DungeonPage
             icon.Modulate = effect.Icon.Tint;
             if (!compact)
             {
+                button.MouseFilter = MouseFilterEnum.Pass;
                 var name = button.GetNode<Label>("Name");
                 SpdTypography.StyleLabel(name);
                 name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -391,7 +392,7 @@ public partial class DungeonPage
         {
             panel.GetNode<Label>($"Tier{tier}/TierName").Text = HeroPreview.TierTitle(tier);
             var line = panel.GetNode<Control>($"Line{tier}");
-            foreach (var old in line.GetChildren())
+            foreach (var old in line.GetChildren().OfType<BaseButton>())
             {
                 line.RemoveChild(old);
                 old.QueueFree();

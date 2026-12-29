@@ -13,7 +13,7 @@ theme_override_constants/separation = 1
 
 [node name="Tier1" parent="." type="HBoxContainer"]
 alignment = 1
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
 [node name="TierName" parent="Tier1" type="Label"]
 theme_override_font_sizes/font_size = 9
@@ -25,11 +25,18 @@ mouse_filter = 2
 size_flags_vertical = 4
 
 [node name="Line1" parent="." type="Control"]
-custom_minimum_size = Vector2(120,26)
+custom_minimum_size = Vector2(120,29)
+
+[node name="Divider" parent="Line1" type="ColorRect"]
+anchor_right = 1.0
+offset_top = 28.0
+offset_bottom = 29.0
+mouse_filter = 2
+color = Color(0,0,0,1)
 
 [node name="Tier2" parent="." type="HBoxContainer"]
 alignment = 1
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
 [node name="TierName" parent="Tier2" type="Label"]
 theme_override_font_sizes/font_size = 9
@@ -41,11 +48,18 @@ mouse_filter = 2
 size_flags_vertical = 4
 
 [node name="Line2" parent="." type="Control"]
-custom_minimum_size = Vector2(120,26)
+custom_minimum_size = Vector2(120,29)
+
+[node name="Divider" parent="Line2" type="ColorRect"]
+anchor_right = 1.0
+offset_top = 28.0
+offset_bottom = 29.0
+mouse_filter = 2
+color = Color(0,0,0,1)
 
 [node name="Lock" parent="." type="ColorRect"]
 size_flags_vertical = 3
-color = Color(0.135,0.135,0.135,1)
+color = Color(0.133333,0.133333,0.133333,1)
 
 [node name="Hint" parent="Lock" type="Label"]
 anchor_right = 1.0
