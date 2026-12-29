@@ -269,6 +269,7 @@ func _turn_dial() -> bool:
 		if hit == 0 and (arc.polygon.size() < 3 or not arc.polygon[1].is_equal_approx(Vector2(0, 4.25)) or arc.polygon[2].x >= 0):
 			_fail("Expected the left half of the turn dial")
 			return false
+		await _capture_window("half-turn" if hit == 0 else "full-turn")
 	return true
 
 

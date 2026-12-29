@@ -113,7 +113,7 @@ def check_save(folder, suite, name):
                 f"{folder}: language or retained history")
     elif name == "journal":
         notes = hero["journalNotes"]
-        require([n["title"] for n in notes] == ["route509", "one", "red"]
+        require([n["title"] for n in notes] == ["route509" + "W" * 42, "one", "red"]
                 and notes[0]["body"] == "[b]page5[/b]\n_x_" and notes[1]["depth"] == 1
                 and notes[2]["definitionId"] == "potion_experience"
                 and "potion_experience" not in hero["identifiedTypes"] and hero["keys"] == old["keys"]
@@ -174,6 +174,10 @@ def checkpoints(suite, name):
         return {"initial", "confirm", "empty"}
     return set({
         "drag": "drag-out",
+        "turn-dial": "half-turn full-turn",
+        "icons": "details stats effect icon icons",
+        "catalog": "rings consumables end-0 end-1",
+        "badge-scroll": "local scrolled",
         "journal": ("choose-Floor choose-Type choose-Inventory input-Text input-Floor input-Type input-Inventory "
                     "where five limit written resumed readback four"),
         "badges": ("title-badges death_from_hunger unlock_mage catalog-0 catalog-1 catalog-2 catalog-3 "
@@ -219,8 +223,10 @@ def check_case(folder, identifier):
     require(not missing, f"{folder}: missing checkpoints {sorted(missing)}")
     if suite in ("intro", "update", "bindings"):
         prefs = read(folder / "saves" / "desktop.json")
-        require((prefs["Language"], prefs["Zoom"], prefs["Version"], prefs["Intro"]) == (lang, zoom, 2, False),
-                f"{folder}: language, zoom or version acknowledgement")
+        # The Chinese first launch has no preferences file. Other fixtures supply a legacy zoom.
+        expected_zoom = None if suite == "intro" and lang == "zhs" else zoom
+        require((prefs["Language"], prefs["Zoom"], prefs["UiScalePercent"], prefs["Version"], prefs["Intro"])
+                == (lang, expected_zoom, None, 2, False), f"{folder}: language, zoom or version acknowledgement")
         if suite == "bindings":
             require(prefs["Bindings"]["inventory"] == [71, 73], f"{folder}: expected G and I after restart")
     for path in shots:
