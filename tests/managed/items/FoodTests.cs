@@ -153,6 +153,40 @@ public sealed class FoodTests : EquipmentCommandFixture
     }
 
     [Theory]
+    [InlineData(SupplyRation, true, 0, 1, .25f + 1f / 43)]
+    [InlineData(SupplyRation, true, 2, 3, 0f)]
+    [InlineData(SupplyRation, true, 3, 3, 0f)]
+    [InlineData(SupplyRation, false, 1, 2, .25f)]
+    [InlineData(SupplyRation, false, 2, 3, 0f)]
+    [InlineData(Berry, true, 0, 0, .25f + 1f / 42)]
+    public async Task P303_SupplyRationChargesOwnedCloakOnce(string food, bool equipped, int initial,
+        int expected, float partial)
+    {
+        await StartHero("rogue");
+        var cloak = Bag.Artifact(CloakOfShadows)!;
+        if (!equipped) await Act(HeroIntent.UnequipArtifact(cloak.ItemId));
+        Assert.Equal(equipped, Bag.Artifact(CloakOfShadows) != null);
+        cloak.CurCharges = initial;
+        cloak.PartialCharge = initial == cloak.MaxCharges ? 0 : .25f;
+        var snack = Give(food);
+        float start = Time;
+        await Act(HeroIntent.UseItem(snack.ItemId));
+        Assert.Equal(start + 1, Time);
+        Assert.Null(Bag.FindInBackpack(snack.ItemId));
+        Assert.Equal(expected, cloak.CurCharges);
+        Assert.Equal(partial, cloak.PartialCharge, 6);
+
+        await Resume();
+        cloak = Bag.FindOwnedAnywhere(cloak.ItemId)!;
+        Assert.Equal(expected, cloak.CurCharges);
+        Assert.Equal(partial, cloak.PartialCharge, 6);
+        await Act(HeroIntent.UseItem(snack.ItemId));
+        Assert.Equal(start + 1, Time);
+        Assert.Equal(expected, cloak.CurCharges);
+        Assert.Equal(partial, cloak.PartialCharge, 6);
+    }
+
+    [Theory]
     [InlineData(Berry)]
     [InlineData(SupplyRation)]
     public async Task P303_IronStomachSnacksSpendZeroAndGrantNoFreeProtection(string id)

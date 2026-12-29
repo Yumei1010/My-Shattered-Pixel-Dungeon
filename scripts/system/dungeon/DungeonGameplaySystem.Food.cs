@@ -46,6 +46,13 @@ public sealed partial class DungeonGameplaySystem
                 break;
             case SupplyRation:
                 Heal(5);
+                var cloak = hero.Belongings.Artifact(CloakOfShadows)
+                    ?? hero.Belongings.FindFirstInBackpackByDefinition(CloakOfShadows);
+                if (cloak != null)
+                {
+                    cloak.CurCharges = Math.Min(cloak.MaxCharges, cloak.CurCharges + 1);
+                    if (cloak.CurCharges == cloak.MaxCharges) cloak.PartialCharge = 0;
+                }
                 break;
             case MeatPie:
                 BuffRules.ApplyDurationBuff(buffs, BuffKind.WellFed, HeroHungerState.StarvingThreshold);
