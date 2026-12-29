@@ -32,6 +32,8 @@ func _run() -> void:
 			if not await _notes("--reload" in OS.get_cmdline_user_args()): return
 		"catalog":
 			if not await _run_catalog(): return
+		"badge-scroll":
+			if not await _badge_scroll(): return
 		"language":
 			if not await _language("--reload" in OS.get_cmdline_user_args()): return
 		"sorting":
@@ -566,6 +568,33 @@ func _badges() -> bool:
 	if not await _catalog(): return false
 	await _sewer_key(KEY_ESCAPE)
 	return await _until("JournalPage", false)
+
+
+func _badge_scroll() -> bool:
+	if not await _tap("SavedRun_slot_1") or not await _tap("ContinueSavedRunButton") or not await _live(): return false
+	await _sewer_key(KEY_J)
+	if not await _tap("Tab4") or not await _until("BadgeArea"): return false
+	var area := _control("BadgeArea")
+	var scroll := area.get_child(0) as ScrollContainer
+	var last := _control("boss_slain_1", area)
+	await _shot("local")
+	if not scroll or not last or scroll.get_v_scroll_bar().visible \
+			or scroll.get_global_rect().has_point(last.get_global_rect().get_center()):
+		_fail("Expected an overflowing run badge list with no visible scrollbar")
+		return false
+	for i in 2:
+		await _click_control(scroll, MOUSE_BUTTON_WHEEL_DOWN)
+	await _wait_frames(3)
+	if scroll.get_v_scroll_bar().visible or scroll.scroll_vertical <= 0 \
+			or not scroll.get_global_rect().encloses(last.get_global_rect()):
+		_fail("Cannot reach the last run badge with the scrollbar hidden")
+		return false
+	await _shot("scrolled")
+	if not await _tap("boss_slain_1", area) or not await _until("BadgeDetail"): return false
+	if not await _tap("DismissBadge") or not await _tap("OverallBadges"): return false
+	if not await _tap("RunBadges") or not await _until("unlock_mage"): return false
+	await _sewer_key(KEY_J)
+	return await _until("DungeonJournal", false)
 
 
 func _catalog() -> bool:

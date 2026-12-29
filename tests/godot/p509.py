@@ -36,7 +36,7 @@ group("endings", "short", "zht")
 group("endings", "blessed")
 group("rewards", "rage double first seeded")
 group("rewards", "repeat rat door", size="720x400")
-group("profile", "natural custom points shuffle invalid delete duplicate gated language spending icons catalog")
+group("profile", "natural custom points shuffle invalid delete duplicate gated language spending icons catalog badge-scroll")
 group("profile", "sorting", "eng", "720x400")
 group("profile", "cooldown legacy barrier long-seed", "eng", "720x400")
 group("profile", "max", "zht", "1152x720", 3)
@@ -82,6 +82,9 @@ def profile(slot, name):
         dungeon["nextItemId"] += 1
     if name == "journal":
         hero["keys"] = [dict(depth=1, kindId="iron", count=2), dict(depth=1, kindId="crystal", count=1)]
+    if name == "badge-scroll":
+        # 五个职业、等级 6 和第一位首领，七枚徽章刚好超过本局列表的可见高度。
+        hero["milestones"] = dict(badges=31 | 2048 | 32)
     if name == "catalog":
         # Give the known ring a different appearance from its definition sprite.
         labels = hero["identification"]["ringLabels"]

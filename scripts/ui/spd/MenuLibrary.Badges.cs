@@ -64,12 +64,13 @@ internal static partial class MenuLibrary
             var parent = list ? Put(area, new ScrollContainer
             {
                 ScrollDeadzone = 2,
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever
             }, 0, 0, area.Size.X, area.Size.Y) : (Control)area;
             if (list) parent = Put(parent, new Control
             {
-                CustomMinimumSize = new(area.Size.X - 4, entries.Length * 18), MouseFilter = Control.MouseFilterEnum.Pass
-            }, 0, 0, area.Size.X - 4, entries.Length * 18);
+                CustomMinimumSize = new(area.Size.X, entries.Length * 18), MouseFilter = Control.MouseFilterEnum.Pass
+            }, 0, 0, area.Size.X, entries.Length * 18);
             int cols = Math.Max(1, (int)MathF.Round(MathF.Sqrt(area.Size.X * entries.Length / area.Size.Y)));
             float w = area.Size.X / cols, h = area.Size.Y / MathF.Ceiling(entries.Length / (float)cols);
             foreach (var (i, entry) in entries.Index())
@@ -78,11 +79,11 @@ internal static partial class MenuLibrary
                 string title = Table("misc")["badges$badge." + id + ".title"];
                 float x = list ? 0 : (i % cols + .5f) * w - 8;
                 float y = list ? i * 18 : (i / cols + .5f) * h - 8;
-                var button = Btn(parent, id, "", x, y, list ? area.Size.X - 4 : 16, list ? 18 : 16,
+                var button = Btn(parent, id, "", x, y, list ? area.Size.X : 16, list ? 18 : 16,
                     () => BadgeDetail(host, id, earned), "");
                 button.TooltipText = title;
                 Art(button, "badges/" + id, 0, list ? 1 : 0, 16).Modulate = earned ? Colors.White : Colors.White.Darkened(.6f);
-                if (list) Text(button, title, 20, 0, area.Size.X - 24, 18, 6, null, HorizontalAlignment.Left);
+                if (list) Text(button, title, 20, 0, area.Size.X - 20, 18, 6, null, HorizontalAlignment.Left);
             }
         }
         if (!run.HasValue) Text(body, T(key + "title_main_menu"), 0, 0, body.Size.X, 12, 9, SpdUiAtlas.TitleGold);
