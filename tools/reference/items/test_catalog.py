@@ -963,13 +963,14 @@ class ReportPathProtectionTests(_BaselineIntegrityMixin, unittest.TestCase):
                             csharp_ids_path=custom_cs,
                         )
 
+                missing_aliases = [sub_dir / ".." / "missing-catalog.json"]
                 sym_existing = root / "sym-existing.json"
                 sym_dangling = root / "sym-dangling.json"
                 try:
                     os.symlink(custom_cat, sym_existing)
                     os.symlink(missing_cat, sym_dangling)
                     aliases.append(("symlink_existing_catalog", sym_existing))
-                    aliases.append(("symlink_dangling_missing_catalog", sym_dangling))
+                    missing_aliases.append(sym_dangling)
                 except OSError:
                     pass
 
@@ -1001,8 +1002,7 @@ class ReportPathProtectionTests(_BaselineIntegrityMixin, unittest.TestCase):
                                 csharp_ids_path=custom_cs,
                             )
 
-                # Also verify missing custom --catalog alias rejection for dotdot / windows forms.
-                missing_aliases = [sub_dir / ".." / "missing-catalog.json"]
+                # Check dangling links against the input they actually target.
                 if os.name == "nt":
                     missing_aliases.extend([
                         Path("\\\\?\\" + str(missing_cat.resolve())),
@@ -1015,6 +1015,14 @@ class ReportPathProtectionTests(_BaselineIntegrityMixin, unittest.TestCase):
                         with self.assertRaises(ValueError):
                             validate_report_path(
                                 malias,
+                                snapshot_path=custom_snap,
+                                catalog_path=missing_cat,
+                                csharp_ids_path=custom_cs,
+                            )
+                        with self.assertRaises(ValueError):
+                            _write_report(
+                                malias,
+                                {"matched": False},
                                 snapshot_path=custom_snap,
                                 catalog_path=missing_cat,
                                 csharp_ids_path=custom_cs,
