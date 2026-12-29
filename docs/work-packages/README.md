@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-29 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。[FAST-003 源工程回放 V](../execution/submissions/FAST-003-desktop.md) `503233d9` 的[复核范围](../acceptance/reports/FAST-003-desktop.md)已登记。仍缺当前 Windows 正式包和 P3-10 原环境复跑。Linux 下一项按[退回记录](../acceptance/reports/P6-01.md#p1-02-物品证据)核对 P1-02 两处说明及 P3-09 引用。其余历史和平台证据仍待补齐。
+
 2026-12-29 · refactor · [P6-01](phases/p6.md#p6-01) [Blocked](../acceptance/reports/P6-01.md)。产品 `334b0cb8`，[审计交付](../execution/submissions/P6-01.md) `05d5df52`。A 逐包追溯通过。B 退回 FAST-003 / P4-04 输入与检查点工具、P3-10 同环境复验及历史证据补核。P6-02、P6-03 继续等待。
 
 2026-12-27 · [P5-10 R1](../acceptance/reports/P5-10.md) Accepted。用户授权 Codex 对照仓库发行版、修复并单人复验。产品 `aff97ff`，[交付](../execution/submissions/P5-10.md) `b367413`。P5 通过 10/10。[P6-01 范围与差异审计](phases/p6.md#p6-01) Ready，已核对唯一前置 P5-10、V 范围和 A、B 两组追溯及退回条件。P6-02、P6-03 等待 P6-01。

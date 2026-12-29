@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。本批处理第 1 项的桌面源工程工具，产品仍为 `334b0cb8`。从 `3f3555e2` 到 `503233d9` 仅改 V 工具和测试，随后登记文档。用户指定只推送 refactor，其他分支不动。
+
+- Dot 主任务与 desktop_ref、route_diagnosis 负责[实施与自测](submissions/FAST-003-desktop.md)。review_desktop、review_paths、review_straight 的[复核边界](../acceptance/reports/FAST-003-desktop.md)按提交登记。现行源工程 7 条路线、9 项 Release 定向和 7 项冒烟通过，49 个证据反例拒绝。无待接手的未提交源码。本实例的原始证据在 `artifacts/p6/FAST-003-503233d9/`，新环境按[复现命令](../../tools/verify/fast_003/README.md#现行源工程)重建。
+- 如有 Windows 交互桌面，优先适配旧 Win32 输入、菜单与正式包回放，再用同一桌面参考复核。P3-10 另需原 Windows Temurin 21.0.13.1 的双次生成与差分。Linux 源工程结果不可代签正式包。
+- 当前 Linux 可继续第 3 项 [P1-02 排除说明](../acceptance/reports/P6-01.md#p1-02-物品证据)。先核对固定源码 0fbf411d，修正 ItemSlot$1 的宝箱图标说明及 RandomTrinket 的用途，检查元数据、派生目录和 [P3-09 排除表](p3_09/excluded.tsv)。保持 304 类、68 项排除及 334 个 ID 与实际行为不变。历史独立复核和双端原始材料继续按[清单](submissions/P6-01.md#p6-01-b-退回清单)补齐。P6-02、P6-03 尚未解锁。
+
+### 前次交接 · P6-01 逐包审计
+
 2026-12-29 · [P6-01](submissions/P6-01.md) [Blocked](../acceptance/reports/P6-01.md)。本次按用户指定仅在 `refactor` 接力。起点与当前产品均为 `334b0cb8`，前置历史产品 `aff97ff`，本轮审计和测试交付 `05d5df52`。后续登记提交仅改文档。接手时先回读远端分支并核对工作区、提交和祖先关系。
 
 - Dot 主任务负责执行与交接。独立复核人及各自的提交、命令和判定见[复核报告](../acceptance/reports/P6-01.md)。A 追溯完成，B 退回补证。P1-02 路径、P5-04 首拍、P5-07 伏击与移动、P5-09 窗口测试已修订。历史单人验收与当前复验分列。
@@ -645,6 +653,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B 桌面回放工具 | [FAST-003 现行源工程](submissions/FAST-003-desktop.md) |
 | 重构前范围与差异审计 | [P6-01](submissions/P6-01.md) |
 | 窗口、导航与视觉布局 | [P5-09](submissions/P5-09.md) |
 | 界面清单与局外导航 | [P5-01](submissions/P5-01.md) |

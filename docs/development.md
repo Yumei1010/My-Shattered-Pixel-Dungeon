@@ -485,6 +485,8 @@ foreach ($case in 'door','grass','sight','mind','expired') {
 
 种子 11 返程使用 [R7 表](../tests/godot/sewer_return_r7.tsv)，种子 51 幽灵使用[首回合修正后的路线](../tests/godot/sewer_ghost_r11.tsv)，种子 295 的托管直连命令使用 [R7 表](../tests/godot/sewer_goo_r7.tsv)，桌面输入使用 [P5-10 表](../tests/godot/sewer_goo_p510.tsv)。原始表保留给历史报告。托管项目将直连表复制到 fixtures 下的稳定名称，切换历史版本复测请重新构建。运行 `desktop_ui_smoke.gd` 分别传 `--sewer-return`、`--sewer-ghost`、`--sewer-goo --export-charge` 和 `--sewer-death`，独立检查四组成功标记和退出码。
 
+本版战士一区的连续通关、冷启、战中存读、死亡重开、幽灵、返层和坠落使用 [FAST-003 源工程回放](../tools/verify/fast_003/README.md#现行源工程)。该入口包含独立的桌面托管参考、日志复核与损坏副本测试。Windows 导出复验需另行适配。
+
 ### P5-07 雾边与地格说明复验
 
 上面的六组窗口检查中，fog-normal 和 fog-bright 使用同一张二层存档副本，在 1099、1100、1101 放置未知、仅访问、仅映射的地板，1425 保持可见。逐像素检查每格四个 RGBA 样本。burning、extinguished 和 fields 还从查看按钮进入地格说明，核对魔焰、熄灭后的空地、毒气及关闭后的回合。

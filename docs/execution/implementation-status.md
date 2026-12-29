@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。产品 `334b0cb8`。[FAST-003 源工程工具](submissions/FAST-003-desktop.md) `503233d9` 已分项[独立复核](../acceptance/reports/FAST-003-desktop.md)，保留原 44 个摘要，新增 31 个桌面参考。七条路线、21 个进程和 49 个反例通过。Windows 正式包、P3-10 同环境差分、P1-02 两处说明及历史材料仍待补齐。未冻结或进入 P7。
+
 2026-12-29 · refactor · [P6-01](submissions/P6-01.md) [Blocked](../acceptance/reports/P6-01.md)。Dot 以 `334b0cb8` 为产品，`05d5df52` 为审计交付。独立复核通过 A 的 39 条追溯及本轮测试修订。B 仍需 37 份历史单人记录的候选复核、FAST-003 / P4-04 输入校准、P3-10 的 JVM 顺序和历史 P5 材料补证。未开始冻结或场景迁移。
 
 2026-12-27 · [P5-10 R1](../acceptance/reports/P5-10.md) Accepted。Codex 获授权直接修复和单人复验。12 组双端、12 组控件、一区连续与死亡重启、648 组索引及 40 项反例通过。Debug 3,584、Release 3,079，P5-07 的 37 组场景与 12 条失焦轨迹、P5-08 的 46 组回放、P5-09 的 59 例全部通过。P5 完成 10/10，[P6-01](../work-packages/phases/p6.md#p6-01) Ready。
