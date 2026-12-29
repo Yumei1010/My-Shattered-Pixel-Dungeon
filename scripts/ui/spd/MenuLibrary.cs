@@ -58,11 +58,17 @@ internal static partial class MenuLibrary
     }
 
     internal static void Populate(Control host, Control body, int tab, ulong pages, Action<int> read,
-        int initial = 0, Action<Control, int>? append = null, Action<int>? selected = null, string? identifyRune = null)
+        int initial = 0, Action<Control>? notes = null, Action<int>? selected = null, string? identifyRune = null)
     {
         var scroll = Put(body, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
             0, 0, body.Size.X, body.Size.Y);
         var rows = Rows(scroll);
+        if (tab == 3)
+        {
+            var bar = scroll.GetVScrollBar();
+            bar.CustomMinimumSize = new(2, 0);
+            bar.ZIndex = 1;
+        }
         void Section(int section)
         {
             foreach (var c in rows.GetChildren()) { rows.RemoveChild(c); c.QueueFree(); }
@@ -70,6 +76,7 @@ internal static partial class MenuLibrary
             selected?.Invoke(section);
             switch (tab)
             {
+                case 0: notes?.Invoke(rows); break;
                 case 1: Guide(host, rows, pages, read, identifyRune); break;
                 case 2:
                     if ((pages & (1UL << (14 + section))) != 0)
@@ -80,7 +87,6 @@ internal static partial class MenuLibrary
                     break;
                 case 3: Catalog(host, rows, section, pages, read); break;
             }
-            append?.Invoke(rows, section);
         }
         if (tab is 2 or 3)
         {
@@ -112,6 +118,7 @@ internal static partial class MenuLibrary
                 }, "red_button");
                 if (b.Disabled) b.Modulate = Colors.White;
                 var image = Art(b, "items/" + (Available(i) ? icons[i] : "something"), (w - 16) / 2, 1, 16);
+                if (tab == 3) image.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
                 buttons.Add(image);
             }
             FocusSection(initial);

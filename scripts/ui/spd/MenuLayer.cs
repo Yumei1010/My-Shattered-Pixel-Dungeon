@@ -211,8 +211,9 @@ public partial class MenuLayer : Control
     public void Tabs(float width, float height, string[] icons, Action<Control, int> populate,
         int initial = 0, bool journal = false, bool right = false)
     {
-        var panel = Box(Surface, journal ? "toast" : "tab_set", 0, 0, width, height);
-        if (!journal) Mount(panel);
+        bool fullPage = journal && GetParent() is TitlePage;
+        var panel = Box(Surface, fullPage ? "toast" : "tab_set", 0, 0, width, height);
+        if (!fullPage) Mount(panel);
         var tabs = new List<Button>();
         Control? body = null;
         int active = initial;
@@ -224,8 +225,18 @@ public partial class MenuLayer : Control
                 var b = tabs[i];
                 bool selected = i == index;
                 Skin(b, selected ? "tab_selected" : "tab_unselected");
-                b.Size = new(width / icons.Length, selected ? 26 : 23);
+                b.Size = new(width / icons.Length, journal ? 25 : selected ? 26 : 23);
                 var icon = b.GetChild<TextureRect>(0);
+                if (journal)
+                {
+                    // 未选中的图标上沿收进框下，保留图集像素比例，不挤压成正方形。
+                    icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+                    icon.ClipContents = true;
+                    icon.Size = new(icon.Texture.GetWidth(), selected ? 16 : 13);
+                    icon.Position = new(Mathf.Round((b.Size.X - icon.Size.X) / 2), selected ? 3 : 5);
+                    icon.Modulate = selected ? Colors.White : Colors.White.Darkened(.4f);
+                    continue;
+                }
                 var skin = b.GetThemeStylebox("normal");
                 var inset = skin.GetOffset();
                 var area = b.Size - skin.GetMinimumSize();
@@ -235,7 +246,7 @@ public partial class MenuLayer : Control
                 icon.Modulate = selected ? Colors.White : Colors.White.Darkened(.45f);
             }
             if (body != null) { panel.RemoveChild(body); body.QueueFree(); }
-            int margin = journal ? 4 : 6;
+            int margin = fullPage ? 4 : 6;
             body = Put(panel, new Control { Name = "TabBody" }, margin, margin, width - 2 * margin, height - 2 * margin);
             populate(body, index);
         }
@@ -247,11 +258,11 @@ public partial class MenuLayer : Control
             Art(b, icons[i], (w - 16) / 2, 5, 16);
             tabs.Add(b);
         }
-        _cycle = journal ? null : () => Select((active + 1) % icons.Length);
+        _cycle = fullPage ? null : () => Select((active + 1) % icons.Length);
         Select(initial);
         void PositionPanel(Vector2 s)
         {
-            if (journal && height != s.Y - 42)
+            if (fullPage && height != s.Y - 42)
             {
                 height = s.Y - 42;
                 panel.Size = new(width, height);
@@ -259,9 +270,9 @@ public partial class MenuLayer : Control
                 Select(active);
             }
             panel.Position = new Vector2(Math.Clamp((s.X - width) / 2 + (right ? (int)(s.X / 6) : 0), 0, Math.Max(0, s.X - width)),
-                journal ? 20 : (s.Y - height - 20) / 2).Round();
+                fullPage ? 20 : (s.Y - height - 20) / 2).Round();
         }
-        if (journal) Page(T("scenes.journalscene.title"), "journal", PositionPanel);
+        if (fullPage) Page(T("scenes.journalscene.title"), "journal", PositionPanel);
         else { _layout = () => PositionPanel(Surface.Size); Reflow(); }
     }
 

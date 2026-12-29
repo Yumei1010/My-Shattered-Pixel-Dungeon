@@ -36,7 +36,7 @@ group("endings", "short", "zht")
 group("endings", "blessed")
 group("rewards", "rage double first seeded")
 group("rewards", "repeat rat door", size="720x400")
-group("profile", "natural custom points shuffle invalid delete duplicate gated language spending icons")
+group("profile", "natural custom points shuffle invalid delete duplicate gated language spending icons catalog")
 group("profile", "sorting", "eng", "720x400")
 group("profile", "cooldown legacy barrier long-seed", "eng", "720x400")
 group("profile", "max", "zht", "1152x720", 3)
@@ -82,6 +82,12 @@ def profile(slot, name):
         dungeon["nextItemId"] += 1
     if name == "journal":
         hero["keys"] = [dict(depth=1, kindId="iron", count=2), dict(depth=1, kindId="crystal", count=1)]
+    if name == "catalog":
+        # Give the known ring a different appearance from its definition sprite.
+        labels = hero["identification"]["ringLabels"]
+        labels["ring_might"], labels["ring_wealth"] = labels["ring_wealth"], labels["ring_might"]
+        hero["identification"]["knownTypes"].append("ring_might")
+        hero["identifiedTypes"].append("ring_might")
     if name == "language":
         hero["buffs"].extend([dict(kindId="healing", remaining=20, flatPerTick=1),
                               dict(kindId="chill", remaining=4)])
@@ -189,9 +195,11 @@ def prepare(folder, suite, name, lang, zoom):
                 if i == 3:
                     other["dungeon"]["hero"]["customSeed"] = "20 260 401"
                 write(folder / f"slot_{i}.json", other)
-        if name == "badges":
+        if name in ("badges", "catalog"):
             # Isolated copy of the observed warrior starter catalog, without the run's shuffled appearances.
             known = "worn_shortsword armor_cloth throwing_stone broken_seal waterskin velvet_pouch potion_healing scroll_identify scroll_rage ration"
+            if name == "catalog":
+                known += " ring_might potion_strength"
             write(folder / "profile/progress.json", dict(Version=1, Badges=1024, Pages=0, ReadPages=0,
                                                          Discoveries=known.split(), EnteredSewers=True))
         if name in ("long-seed", "duplicate"):

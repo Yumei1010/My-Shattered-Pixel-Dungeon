@@ -76,27 +76,48 @@ internal static partial class MenuLibrary
             {
                 if (i % 12 == 0) line = Row(rows, 17);
                 bool seen = known.Contains(id);
-                var texture = CatalogTexture(key, id, seen);
+                var texture = CatalogTexture(host as DungeonPage, key, id, seen);
                 string? mark = seen ? TypeIcon(key, id) : null;
                 CatalogCell(line, i++ % 12, id, texture, seen, () => ItemDetails(host, key, id, texture, seen), mark);
             }
         }
     }
 
-    private static void CatalogHeading(Control rows, string id, int seen, int total)
-    {
-        var label = Text(Row(rows, 9), $"{T(CatalogText + "title_" + id)} ({seen}/{total})",
-            0, 0, 212, 11, 9, SpdUiAtlas.TitleGold);
-        label.Name = "CatalogCount";
-    }
+    private static void CatalogHeading(Control rows, string id, int seen, int total) =>
+        CatalogCaption(Row(rows, 9), T(CatalogText + "title_" + id), seen, total, heading: true);
 
     private static void CatalogGroup(Control rows, string title, int seen, int total) =>
-        Text(Row(rows, 8.5f), $"{TitleCase(title)} ({seen}/{total})", 0, 0, 210, 9, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        CatalogCaption(Row(rows, 8.5f), TitleCase(title), seen, total);
 
-    private static void CatalogCell(Control line, int column, string id, Texture2D texture, bool seen, Action pressed, string? mark = null)
+    // 标题和进度分别着色。先给完整计数留宽度，再排长标题，双栏故事共用同一行。
+    private static void CatalogCaption(Control row, string title, int seen, int total, bool heading = false,
+        float left = 0, float width = 216)
+    {
+        int size = heading ? 9 : 7;
+        string count = $"({seen}/{total})" + (heading ? "" : ":");
+        var font = SpdTypography.DialogFont(size);
+        float countWidth = Mathf.Ceil(MenuWidgets.Font.GetStringSize(count, fontSize: size).X);
+        const int gap = 2;
+        float titleWidth = Mathf.Ceil(font.GetStringSize(title, fontSize: size).X);
+        var name = Text(row, title, left, 0, titleWidth, 9, size, SpdUiAtlas.TitleGold, HorizontalAlignment.Left, font);
+        if (!heading) titleWidth = Math.Max(titleWidth, SpdTypography.CaptionWidth(name));
+        titleWidth = Math.Min(width - countWidth - gap, titleWidth);
+        if (heading) left += Mathf.Round((width - titleWidth - gap - countWidth) / 2);
+        name.Position = new(left, 0);
+        name.Size = new(titleWidth, 9);
+        var progress = Text(row, count, left + titleWidth + gap, 0, countWidth, 9, size, Colors.White);
+        if (heading)
+        {
+            name.Name = "CatalogTitle";
+            progress.Name = "CatalogCount";
+        }
+    }
+
+    private static Button CatalogCell(Control line, int column, string id, Texture2D texture, bool seen, Action pressed,
+        string? mark = null, bool lore = false)
     {
         var cell = Btn(line, "Catalog_" + id, "", column * 18, 0, 17, 17, pressed, "");
-        Put(cell, new ColorRect { Color = new Color(seen ? "534f46" : "683663"),
+        Put(cell, new ColorRect { Color = new Color(seen ? "4b4e45" : lore ? "874e7c" : "7d4e73"),
             MouseFilter = Control.MouseFilterEnum.Ignore }, 0, 0, 17, 17);
         Put(cell, new TextureRect
         {
@@ -106,6 +127,7 @@ internal static partial class MenuLibrary
             Modulate = seen ? Colors.White : Colors.Black
         }, 0, 0, 16, 16);
         if (mark != null) Art(cell, "item_icons/" + mark, 10, 0, 7).Name = "TypeIcon";
+        return cell;
     }
 
     internal static string? TypeIcon(string group, string id)
@@ -135,9 +157,9 @@ internal static partial class MenuLibrary
 
     private static readonly Dictionary<string, Texture2D> CatalogTextures = [];
 
-    private static Texture2D CatalogTexture(string group, string id, bool seen)
+    private static Texture2D CatalogTexture(DungeonPage? game, string group, string id, bool seen)
     {
-        // 附魔与刻印用原有装备底图。药剂、卷轴和戒指不使用当前槽的随机颜色。
+        // 单局图形不写入跨局缓存。标题页和仅在其他存档发现过的物品均用通用轮廓。
         string? holder = group switch
         {
             "potions" or "exotic_potions" => "potion",
@@ -146,7 +168,7 @@ internal static partial class MenuLibrary
             _ => null
         };
         if (holder != null && seen)
-            return GD.Load<Texture2D>($"res://resource/art/items/{holder}_holder.tres");
+            return game?.IdentifiedCatalogSprite(id) ?? ArtTexture($"items/{holder}_holder");
         if (!seen && group == "exotic_potions") id = ItemDefinitionId.PotionHealing;
         id = group switch
         {

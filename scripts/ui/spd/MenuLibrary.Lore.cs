@@ -64,25 +64,29 @@ internal static partial class MenuLibrary
             int column = book % 2;
             if (column == 0)
             {
-                heading = Row(rows, 9);
+                heading = Row(rows, 8.5f);
                 line = Row(rows, 17);
+                Put(heading, new ColorRect { Color = new Color("222222"), MouseFilter = Control.MouseFilterEnum.Ignore },
+                    107, 0, 1, 26);
             }
             string prefix = "journal.document." + books[book];
             int count = Count(book);
             string title = count > 0 ? T(prefix + ".title") : "???";
-            Text(heading, $"{title} ({count}/6)", column * 108, 0, 106, 9, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+            CatalogCaption(heading, title, count, 6, left: column * 108, width: 106);
             var texture = GD.Load<Texture2D>("res://resource/art/" + LoreIcons[book] + ".tres");
             for (int n = 0; n < 6; n++)
             {
                 int index = book == 0 ? n - 6 : 23 + (book - 1) * 6 + n;
                 bool owned = index < 0 ? n < regions : (pages & (1UL << index)) != 0;
                 string key = index < 0 ? prefix + "." + intros[n] : "";
-                CatalogCell(line, column * 6 + n, "lore_" + (book * 6 + n), texture, owned, () =>
+                var cell = CatalogCell(line, column * 6 + n, "lore_" + (book * 6 + n), texture, owned, () =>
                 {
                     if (!owned) CatalogDetail(host, "", texture, false, T(CatalogText + "not_seen_lore"));
                     else if (index < 0) MenuLayer.Open(host, "Story").Detail(T(key + ".title"), "stairs", T(key + ".body"), true);
                     else ShowStory(host, index, read);
-                });
+                }, lore: true);
+                if (owned)
+                    SpdTypography.ApplyBitmap(Text(cell, (n + 1).ToString(), 9, 0, 8, 8, 8, align: HorizontalAlignment.Right));
             }
         }
     }

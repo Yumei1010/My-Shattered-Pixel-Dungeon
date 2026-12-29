@@ -6,7 +6,7 @@ using MyShatteredPixelDungeon.scripts.world.items;
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>
-/// DungeonPage 弹窗分部：英雄状态、冒险日志（含 36 项单局识别图鉴）、背包与卷轴目标选择器。
+/// DungeonPage 弹窗分部：英雄状态、冒险日志、背包与卷轴目标选择器。
 /// 纯视图呈现与 CQRS 意图转发，不直接读写业务 Model。
 /// </summary>
 public partial class DungeonPage

@@ -30,6 +30,8 @@ func _run() -> void:
 			if not await _spending("--reload" in OS.get_cmdline_user_args()): return
 		"journal":
 			if not await _notes("--reload" in OS.get_cmdline_user_args()): return
+		"catalog":
+			if not await _run_catalog(): return
 		"language":
 			if not await _language("--reload" in OS.get_cmdline_user_args()): return
 		"sorting":
@@ -568,6 +570,9 @@ func _catalog() -> bool:
 			if not sprite or not sprite.texture or sprite.modulate != (Color.WHITE if unlocked else Color.BLACK):
 				_fail("Incorrect silhouette for " + str(id))
 				return false
+			if id == "potion_healing" and sprite.texture != preload("res://resource/art/items/potion_holder.tres"):
+				_fail("Title catalog displayed a run-specific potion")
+				return false
 			var detail := "Story" if id == "lore_1" else "CatalogDetail"
 			if not await _tap(button) or not await _until(detail): return false
 			var labels := _control(detail).find_children("*", "Label", true, false)
@@ -581,6 +586,69 @@ func _catalog() -> bool:
 				return false
 	if FileAccess.get_sha256(slot) != digest:
 		_fail("Browsing the catalog modified a save")
+		return false
+	return true
+
+
+func _run_catalog() -> bool:
+	if not await _tap("SavedRun_slot_1") or not await _tap("ContinueSavedRunButton") or not await _live(): return false
+	var turn := int(game.get("LiveTurnCount"))
+	await _sewer_key(KEY_J)
+	if not await _tap("Tab3") or not await _until("CatalogCount"): return false
+	var scroll := _control("DungeonJournal").find_children("*", "ScrollContainer", true, false).front() as ScrollContainer
+	for group in [0, 1]:
+		if group == 1 and not await _tap("Section1"): return false
+		var title := _control("CatalogTitle") as Label
+		var count := _control("CatalogCount") as Label
+		if not title or not count or title.get_theme_color("font_color").to_html(false) != "ffff44" \
+				or count.get_theme_color("font_color") != Color.WHITE or title.get_rect().end.x > count.position.x:
+			_fail("Catalog heading and progress must be separate, legible gold and white labels")
+			return false
+		var cells := scroll.find_children("Catalog_*", "Button", true, false)
+		if cells.size() != [171, 164][group]:
+			_fail("Unexpected number of catalog items")
+			return false
+		var last_row := cells.back().get_parent() as Control
+		if last_row != last_row.get_parent().get_child(-1):
+			_fail("Catalog must end with the final item grid, without a second identification list")
+			return false
+		if group == 0:
+			var rings := scroll.find_children("Catalog_ring_*", "Button", true, false)
+			var known := _control("Catalog_ring_might")
+			var ring_row := known.get_parent() as Control
+			var heading := ring_row.get_parent().get_child(ring_row.get_index() - 1)
+			if rings.size() != 12 or not rings.all(func(b): return b.get_parent() == ring_row) \
+					or not heading.get_children().any(func(c): return c is Label and c.text == "(1/12):") \
+					or not known.has_node("TypeIcon") or known.get_node("Sprite").texture.region != Rect2(112, 224, 8, 10) \
+					or _control("Catalog_ring_wealth").has_node("TypeIcon"):
+				_fail("Expected one row of twelve rings with only the known sapphire ring identified")
+				return false
+			scroll.scroll_vertical = int(ring_row.position.y) - 30
+			await _wait_frames(3)
+			await _shot("rings")
+			if not await _tap("Catalog_ring_might") or not await _until("CatalogDetail"): return false
+			await _sewer_key(KEY_ESCAPE)
+			if not await _until("CatalogDetail", false): return false
+			if scroll.scroll_vertical <= 0:
+				_fail("Closing the ring detail reset the scroll position")
+				return false
+		else:
+			var prior := _control("Catalog_potion_strength")
+			if prior.get_node("Sprite").texture != preload("res://resource/art/items/potion_holder.tres") \
+					or not prior.has_node("TypeIcon") or _control("Catalog_potion_healing").get_node("Sprite").texture.region.position.y != 352:
+				_fail("Catalog mixed past discoveries with the current run's identified appearances")
+				return false
+			await _shot("consumables")
+		scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+		await _wait_frames(3)
+		if not scroll.get_global_rect().has_point(last_row.get_global_rect().get_center()):
+			_fail("Last catalog row is not visible at the end of the scroll range")
+			return false
+		await _shot("end-" + str(group))
+	await _sewer_key(KEY_J)
+	if not await _until("DungeonJournal", false): return false
+	if game.get("LiveTurnCount") != turn:
+		_fail("Browsing the catalog advanced the turn")
 		return false
 	return true
 

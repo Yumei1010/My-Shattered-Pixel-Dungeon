@@ -219,41 +219,22 @@ public partial class DungeonPage
             }
             MenuLibrary.Populate(this, body, tab, snap.Hero.Quests?.Pages ?? 0, ReadJournalPage,
                 tab == 2 ? _chapter : tab == 3 ? _catalogSection : 0,
-                (rows, section) =>
-                {
-                    if (tab == 0) JournalNotes(window, rows, snap);
-                    if (tab == 3 && section < 2) IdentificationRows(rows, snap, section);
-                },
+                rows => JournalNotes(window, rows, snap),
                 section => { if (tab == 2) _chapter = section; if (tab == 3) _catalogSection = section; }, identifyRune);
-        }, _journalTab);
+        }, _journalTab, journal: true);
         if (_journalTab == 0 && notePosition >= 0 && notePosition < snap.Hero.NoteCount)
             ShowJournalRecord(window, snap, notePosition);
     }
 
-    private static void IdentificationRows(Control rows, DungeonViewSnapshot snap, int section)
+    // 只在本局已鉴定时显示真实外观，未鉴定的随机映射也不能按定义顺序列在图鉴末尾。
+    internal Texture2D? IdentifiedCatalogSprite(string id)
     {
-        if (snap.IdentificationCatalog.IsDefaultOrEmpty) return;
-        foreach (var category in new[] { ItemCategory.Potion, ItemCategory.Scroll, ItemCategory.Ring })
-        {
-            if ((category == ItemCategory.Ring) != (section == 0)) continue;
-            var entries = snap.IdentificationCatalog.Where(i => i.Category == category).ToArray();
-            var title = category switch
-            {
-                ItemCategory.Potion => MenuWidgets.Local("药剂", "藥劑", "Potions"),
-                ItemCategory.Scroll => MenuWidgets.Local("卷轴", "卷軸", "Scrolls"),
-                _ => MenuWidgets.Local("戒指", "戒指", "Rings")
-            };
-            Text(Row(rows, 15), $"{title} · {entries.Count(e => e.IsKnown)}/{entries.Length}", 0, 0, 210, 15, 8, SpdUiAtlas.TitleGold);
-            foreach (var entry in entries)
-            {
-                var row = Row(rows, 16);
-                Put(row, new TextureRect
-                {
-                    Texture = SpdUiAtlas.GetItemSprite(entry.SpriteRect), MouseFilter = MouseFilterEnum.Ignore
-                }, 0, 0, 16, 16);
-                string text = entry.IsKnown ? AdventureText.Item(entry.KnownNameZh) : $"??? ({AdventureText.Item(entry.UnidentifiedNameZh)})";
-                Text(row, text, 18, 0, 194, 16, 7, entry.IsKnown ? Colors.White : SpdUiAtlas.MutedGrey, HorizontalAlignment.Left);
-            }
-        }
+        if (_latestSnapshot is not { IdentificationCatalog: { IsDefaultOrEmpty: false } entries }) return null;
+        var key = RunIdentificationTable.KnowledgeKey(id);
+        var known = entries.FirstOrDefault(e => e.DefinitionId == key && e.IsKnown);
+        if (known == null) return null;
+        var sprite = known.SpriteRect;
+        // 合剂、秘卷与基础品种同列，使用下一行的图形。
+        return SpdUiAtlas.GetItemSprite(key == id ? sprite : sprite with { Y = sprite.Y + 16 });
     }
 }
