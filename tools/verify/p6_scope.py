@@ -16,6 +16,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 INDEX = "docs/execution/submissions/P6-01.md"
 PRODUCT = "334b0cb85a370a7a7c190a1b3991afbf58e8d43c"
+# Keep the reviewed minimum evidence set independent of edits to the live report.
+LEDGER = "61c94e4b5a3143326b19bcbd254eac328ea6b9e7"
 P510 = "aff97ff0f9a0c9840a65cba5f6c2753b6d384d8b"
 
 
@@ -46,6 +48,12 @@ def check_index(text):
                 require(f"{package}-{group}" in spec, f"{package}: missing {group} group")
             expected[package] = path + "#" + package.lower()
     require(len(expected) == 39, "unexpected scope in pinned specifications")
+    baseline = {}
+    for line in read(INDEX, LEDGER).splitlines():
+        match = re.match(r"^\| \[(P\d-\d\d|FAST-\d{3})\]", line)
+        if match:
+            baseline[match[1]] = [cell.strip() for cell in line.strip("|").split("|")]
+    require(set(baseline) == set(expected), "missing historical ledger")
     seen = set()
     for line in text.splitlines():
         match = re.match(r"^\| \[((?:P\d-\d\d|FAST-\d{3}))\]", line)
@@ -62,7 +70,11 @@ def check_index(text):
         require(len(links) == 4 and links[:3] == [
             expected[package], f"docs/execution/submissions/{package}.md",
             f"docs/acceptance/reports/{report}.md"], f"{package}: wrong evidence links")
-        require(links[3].startswith(("tools/", "tests/")), f"{package}: replay entry")
+        original = baseline[package]
+        require(links[3].startswith(("tools/", "tests/")) and fields[5] == original[5],
+                f"{package}: replay entry")
+        require(set(original[2].split()).issubset(fields[2].split()), f"{package}: missing key revision")
+        require(fields[1] == original[1], f"{package}: missing acceptance IDs")
         for path in (links[1], links[3]):
             git("cat-file", "-e", f"{PRODUCT}:{path}")
         receipt = re.search(r"\[([a-f0-9]{7,40})\]", fields[3])
@@ -81,6 +93,11 @@ def check_index(text):
             require(rev[1:-1] in history or rev[1:-1] in delivery, f"{package}: unreferenced {rev}")
             git("merge-base", "--is-ancestor", rev[1:-1], revision)
     require(seen == set(expected), f"Missing rows: {sorted(set(expected) - seen)}")
+    section = text.partition("## P6-01-B ")[2].split("\n## ", 1)[0]
+    for group in ("逐包表中全部", "FAST-003、P4-04", "P3-10", "P5-07 旧集成 R12", "P5-04 至 10"):
+        matches = [line for line in section.splitlines() if line.startswith("| " + group)]
+        require(len(matches) == 1 and len(matches[0].split("|")) == 4
+                and matches[0].split("|")[2].strip(), f"P6-01-B: missing disposition for {group}")
     print("History: 38 packages x A/B + FAST-001, 2 independent and 37 single-review records")
 
 
@@ -112,13 +129,21 @@ def check_routes():
     finals = {r["route"]: r["normalized"] for r in states if r["file"] == "413.json"}
     require(len(states) == 40 and set(finals) == {"straight", "cold"} and
             finals["straight"] == finals["cold"] and len(finals["cold"]) == 64, "FAST-003: old checkpoint")
-    for table, steps, turn, hp in (("goo", 413, 409, 5), ("goo_r7", 364, 360, 14),
+    inputs = {}
+    for table, steps, turn, hp in (("return", 104, 105, 12), ("return_r7", 104, 105, 10),
+                                   ("goo", 413, 409, 5), ("goo_r7", 364, 360, 14),
                                    ("goo_p510", 364, 362, 15), ("ghost", 98, 98, 9),
                                    ("ghost_r11", 121, 122, 6)):
         route = rows(f"tests/godot/sewer_{table}.tsv")
         require((len(route), int(route[-1]["turn"]), int(route[-1]["hp"])) == (steps, turn, hp),
                 f"FAST-003: unexpected route {table}")
-    print("Routes: 9 generation seeds, 40 historical snapshots, 5 distinct input tables")
+        inputs[table] = [step["key"] for step in route]
+    for old, new, first in (("return", "return_r7", 31), ("ghost", "ghost_r11", 68),
+                            ("goo", "goo_r7", 41), ("goo_r7", "goo_p510", 42)):
+        pairs = zip(inputs[old], inputs[new])
+        require(next((i for i, (a, b) in enumerate(pairs, 1) if a != b), None) == first,
+                f"FAST-003: first input difference {old} -> {new}")
+    print("Routes: 9 generation seeds, 40 historical snapshots, 7 distinct input tables")
 
 
 def check_ui():
