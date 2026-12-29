@@ -1,11 +1,16 @@
 """Check Godot's current desktop routes against a separately generated Release TRX."""
 import csv
+from datetime import datetime
+from uuid import UUID
+from functools import cache
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
 import sys
 import xml.etree.ElementTree as ET
+
+from desktop_session import Session, require
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests/godot"))
@@ -28,18 +33,18 @@ REVISION = re.compile(r"Completed SubmitHeroIntent:\w+\. RunId=\w+; RequestId=([
                       r"Status=(\w+); ReasonCode=\w+; BeforeRevision=(\d+); AfterRevision=(\d+)\.")
 
 
-def require(condition, detail):
-    if not condition:
-        raise ValueError(detail)
+@cache
+def table(seed):
+    path = ROOT / f"tests/godot/sewer_{TABLES[seed]}.tsv"
+    with path.open(encoding="utf-8") as stream:
+        return list(csv.DictReader(stream, delimiter="\t"))
 
 
 def keys(seed):
     if seed == 138:
         return list("21221221412CP2" + "5" * 18)
-    table = ROOT / f"tests/godot/sewer_{TABLES[seed]}.tsv"
-    with table.open(encoding="utf-8") as stream:
-        prefix = list("5F6Q5") if seed == 11 else []
-        return prefix + [row["key"] for row in csv.DictReader(stream, delimiter="\t")]
+    prefix = list("5F6Q5") if seed == 11 else []
+    return prefix + [row["key"] for row in table(seed)]
 
 
 def checkpoints():
@@ -54,9 +59,12 @@ def checkpoints():
 
 def references(path):
     doc = ET.parse(path).getroot()
-    counts = doc.find(".//{*}Counters")
+    summary = doc.findall("./{*}ResultSummary")
+    require(len(summary) == 1 and summary[0].get("outcome") == "Completed", "Unsuccessful TRX summary")
+    counts = summary[0].find("./{*}Counters")
     results = doc.findall(".//{*}UnitTestResult")
-    require(counts is not None and counts.get("passed") == counts.get("total") == str(len(results))
+    require(counts is not None and all(counts.get(k) == str(len(results)) for k in ("passed", "total", "executed"))
+            and all(v == "0" for k, v in counts.items() if k not in ("passed", "total", "executed"))
             and all(r.get("outcome") == "Passed" for r in results), "Incomplete reference tests")
     states, inputs = {}, {}
     for result in results:
@@ -88,10 +96,31 @@ def state(path, refs, seed, step, loads, identity=None):
     raw = path.read_bytes()
     doc = json.loads(raw)
     run = doc["run"]
-    actual = run["runId"].replace("-", "")
+    identity_value = UUID(run["runId"])
+    require(str(identity_value) == run["runId"] and identity_value.int, f"{path}: malformed RunId")
+    actual = identity_value.hex
+    require(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{7}\+00:00", doc["savedAtUtc"]),
+            f"{path}: malformed savedAtUtc")
+    datetime.fromisoformat(doc["savedAtUtc"])
     require(re.fullmatch("[0-9a-f]{32}", actual) and identity in (None, actual), f"{path}: wrong RunId")
     require(int(doc["random"]["rootSeedHex"], 16) == seed and doc["dungeon"]["hero"]["heroClassId"] == "warrior",
             f"{path}: wrong seed or class")
+    dungeon = doc["dungeon"]
+    hero = dungeon["hero"]
+    if seed == 295 and step >= 199:
+        floor = next(f for f in dungeon["floors"] if f["depth"] == 5)
+        dropped = sum(x["quantity"] for x in floor["items"] if x["definitionId"] == "worn_key")
+        worn = sum(x["count"] for x in hero["keys"] if x["kindId"] == "worn")
+        require((dropped, worn, floor["bossDefeated"], floor["terrain"][floor["exitCell"]]) ==
+                (int(step == 338), int(339 <= step < 363), step >= 338, 22 if step >= 363 else 21),
+                f"{path}: wrong key, boss or exit at {step}")
+        if step == 364:
+            require(hero["cell"] == floor["exitCell"] == 1020 and "下水道出口" in dungeon["logs"][-1]
+                    and len(dungeon["floors"]) == 5, f"{path}: exit not reached")
+    if seed == 51 and step in (68, 93, 121):
+        hunt = hero["quests"]["hunt"]
+        require(hunt["processed"] == (step >= 93) and hunt["score"] == (900 if step >= 93 else 0)
+                and not hero.get("ghostQuestCompleted"), f"{path}: wrong ghost progress")
     # Exactly the cross-run fields omitted by WriteReference and one revision per actual load.
     text = raw.decode("utf-8").replace("\r\n", "\n")
     for field in ("savedAtUtc", "runId"):
@@ -104,25 +133,37 @@ def state(path, refs, seed, step, loads, identity=None):
 def check_process(raw, route, start, stop, commands, identity, fresh, revision, seen):
     marker = f"FAST003 DESKTOP PASS {route} {start} {stop}"
     seed = ROUTES[route][0]
-    errors = next((line for line in raw.splitlines() if FAILURE.search(line)), None)
+    errors = next((line for line in raw.splitlines() if FAILURE.search(line)
+                   or re.search(r"\[ERR\]|Stack overflow", line, re.I)), None)
     require(not errors and [s for s in raw.splitlines() if s.startswith("FAST003 DESKTOP PASS")] == [marker],
             f"{marker}: missing, duplicate or engine error {errors}")
     body, tail = raw.split(marker)
-    require("SubmitHeroIntent" not in tail and body.count("Completed command: LoadSavedRunCommand.") == int(start > 1)
-            and body.count("Completed command: EnterDungeonCommand.") == int(start == 1) + int(route == "death")
-            and body.count("Completed command: SuspendRunCommand.") == 1, f"{marker}: unexpected lifecycle")
-    if start > 1:
-        require(f"RestoreRandomModelForRunCommand. RunId={identity}; RootSeed={seed}." in body,
-                f"{marker}: wrong resumed run")
+    require("SubmitHeroIntent" not in tail and not re.search(r"FAST003|P4-0[1-4] ", tail) and
+            all("QuerySaveSlotSummaryCommand" in line for line in tail.splitlines()
+                if re.search(r"(?:Dispatching|Starting|Completed) ", line)),
+            f"{marker}: command after exit marker")
+    summaries = re.findall(r"Dispatching QuerySaveSlotSummaryCommand\. RequestId=([0-9a-f]{32}); SlotId=slot_1\.", body)
+    require(len(summaries) == len(set(summaries)) == 2 + int(route == "death"),
+            f"{marker}: missing or duplicate slot summary")
+    session = Session(body, seed, seen)
+    if start == 1:
+        session.enter(identity)
+    else:
+        session.command("LoadSavedRun", identity, 0, revision, phase="NoRun")
     expected = [(str(i), k) for i, k in enumerate(keys(seed)[start - 1:stop], start)]
     if route == "death":
+        expected.extend((str(i), "5") for i in range(stop + 1, stop + 5))
         expected.append(("1", "9"))
         require(body.count("Completed EndRun.") == 1 and f"Completed EndRun. RunId={identity};" in body
                 and body.count("Completed command: DeleteSaveSlotCommand.") == 1
-                and "P4-04 DEATH RESTART PASS" in body, "Incomplete death and restart")
+                and [s for s in body.splitlines() if s.startswith("P4-04 ")] ==
+                ["P4-04 defeat turn=275", "P4-04 DEATH RESTART PASS"], "Incomplete death and restart")
+    if route == "return":
+        require(body.count("P4-01 SEWER RETURN PASS") == int(stop == 109), "Return marker mismatch")
     require(INPUT.findall(body) == expected and body.count("FAST003 INPUT") == len(expected), f"{marker}: input sequence differs")
     blocks = re.split(r"^FAST003 INPUT \d+ \S+\n", body, flags=re.M)
-    require(len(blocks) == len(expected) + 1 and "SubmitHeroIntent" not in blocks[0],
+    require(len(blocks) == len(expected) + 1 and "SubmitHeroIntent" not in blocks[0]
+            and " row=" not in blocks[0],
             f"{marker}: commands outside replay")
     offset = start - 1 + (sum(start > i for i in (339, 340)) if seed == 295 else 0)
     for index, ((number, key), block) in enumerate(zip(expected, blocks[1:])):
@@ -130,21 +171,40 @@ def check_process(raw, route, start, stop, commands, identity, fresh, revision, 
         count = 2 if seed == 295 and i in (339, 340) else 1
         intents = commands[offset:offset + count]
         offset += count
-        if route == "death" and i == 275:
-            intents += ["RestStep"] * 4
-        if route == "death" and index == stop:
+        if route == "death" and i > stop:
+            intents = ["RestStep"]
+        if fresh and index == len(expected) - 1:
+            session.command("DeleteSaveSlot", identity, revision, revision)
+            session.command("EndRun", identity, revision, revision + 1)
+            session.enter(fresh, identity, revision + 1)
             identity, revision, intents = fresh, 2, commands[:1]
         label = f"{route} input {i} ({key})"
+        row = i - (5 if seed == 11 else 0)
+        lines = []
+        if seed in TABLES and 0 < row <= stop:
+            data = table(seed)[row - 1]
+            values = [int(data[k]) for k in ("depth", "turn", "cell", "hunger")]
+            task = {11: "P4-01", 51: "P4-02", 295: "P4-03"}[seed]
+            lines.append(f"{task} row={row} key={key} state={values}")
+        require([s for s in block.splitlines() if " row=" in s] == lines, f"{label}: wrong state row")
         audit_sequence(block, label, intents, len(block.splitlines()),
                        rejected_index=0 if key == "Q" else None, run_id=identity)
         results = REVISION.findall(block)
         require(len(results) == len(intents) == block.count("Completed command: SubmitHeroIntentCommand."),
                 f"{label}: missing command or revision")
-        for request, status, before, after in results:
+        require(block.count("Starting SubmitHeroIntent:") ==
+                block.count("Dispatching command: SubmitHeroIntentCommand.") == len(intents),
+                f"{label}: wrong number of starts")
+        for intent, (request, status, before, after) in zip(intents, results):
+            require(f"Starting SubmitHeroIntent:{intent}. RequestId={request}; ActionId=; RunId={identity}; "
+                    f"Lifecycle=Active; BeforeRevision={before}." in block, f"{label}: wrong request start")
             require(request not in seen and int(before) == revision and int(after) == revision + (status == "Accepted"),
                     f"{label}: duplicate request or discontinuous revision")
             seen.add(request)
             revision = int(after)
+        if key == "E" or seed == 138 and i == 32:
+            session.save(identity, revision)
+    session.finish(identity, revision)
     return revision
 
 

@@ -118,8 +118,16 @@ func _snapshot(page: Node, label: String) -> bool:
 	return false
 
 
+# 死亡路线也按桌面动作表逐次点时钟，单独记录等待。保留 P4-04 原冒烟的小键盘覆盖。
+func _sewer_key(keycode: int) -> void:
+	if keycode == KEY_KP_5:
+		await _sewer_action(current_scene, "5", KEYS)
+	else:
+		await super._sewer_key(keycode)
+
+
 func _sewer_action(page: Node, action: String, keys: Dictionary) -> void:
-	if _step == GOO_CHARGE + 1 and OS.get_cmdline_user_args()[0] == "death":
+	if _step > GOO_CHARGE and action != "5" and OS.get_cmdline_user_args()[0] == "death":
 		_restart = true
 		_step = 0
 		if not await _snapshot(page, "restart-0"): return
