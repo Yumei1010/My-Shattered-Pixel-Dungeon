@@ -429,6 +429,59 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
         Assert.Single(latest!.Feedback, e => e.Kind == DungeonFeedbackKind.HeroSurpriseHit);
     }
 
+    [Fact]
+    public async Task LateHeroAttackCompletionCannotReleasePendingCounterattack()
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var rat = SetUpAdjacentRat(id);
+        rat.Hp = rat.MaxHp = 40;
+        rat.AttackSkill = CombatRules.InfiniteSkill;
+        rat.DamageMin = rat.DamageMax = 6;
+        var initialHp = hero.Hp;
+        var sim = ctx.GetModel<SimulationModel>()!;
+        var strike = new TaskCompletionSource<DungeonGameplaySystem.AttackCue>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var counter = new TaskCompletionSource<DungeonGameplaySystem.AttackCue>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var updates = new List<DungeonStateUpdatedEvent>();
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(updates.Add);
+        var action = ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Step(1, 0), pumpBudget: 1,
+            presentAttack: cue => (cue.Attacker == hero.ActorId ? strike : counter).SetResult(cue));
+
+        var first = await strike.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(first.TryComplete(id, first.ActionId));
+        var second = await counter.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(rat.ActorId, second.Attacker);
+        Assert.NotEqual(first.ActionId, second.ActionId);
+        var ratHpAfterHit = rat.Hp;
+        Assert.True(ratHpAfterHit < rat.MaxHp);
+
+        // 第一段动画重复通知，或按旧动作号误投到正在等待的反击。
+        Assert.False(first.TryComplete(id, first.ActionId));
+        Assert.False(second.TryComplete(id, first.ActionId));
+        Assert.False(action.IsCompleted);
+        Assert.Equal(second.ActionId, sim.PendingActionId);
+        Assert.Equal(SimulationPhase.AwaitingPresentation, sim.Phase);
+        Assert.Equal(initialHp, hero.Hp);
+        Assert.Empty(updates);
+
+        Assert.True(second.TryComplete(id, second.ActionId));
+        await action.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(ratHpAfterHit, rat.Hp);
+        var feedback = Assert.Single(updates).Snapshot.Feedback;
+        Assert.Equal(rat.MaxHp - rat.Hp, Assert.Single(feedback, e => e.Kind == DungeonFeedbackKind.HeroSurpriseHit).Amount);
+        Assert.True(hero.Hp < initialHp);
+        Assert.Equal(initialHp - hero.Hp, Assert.Single(feedback, e => e.Kind == DungeonFeedbackKind.MobAttackHit).Amount);
+        Assert.Equal(1, dungeon.TurnCount);
+        Assert.Equal(1f, sim.Now);
+        Assert.Null(sim.PendingActionId);
+        Assert.Equal(SimulationPhase.AwaitingInput, sim.Phase);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(256)]
