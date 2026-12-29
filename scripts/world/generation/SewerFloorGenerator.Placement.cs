@@ -174,12 +174,14 @@ public static partial class SewerFloorGenerator
     internal static bool Standard(PaintedRoom r) =>
         r.Bounds.Kind is DungeonRoomKind.Standard or DungeonRoomKind.Exit or DungeonRoomKind.Entrance;
 
-    internal static bool AllowsActor(PaintedRoom room, TerrainType terrain, TerrainFlags flags) =>
+    internal static bool AllowsActor(PaintedRoom room, TerrainType terrain, TerrainFlags flags,
+        bool checkBridgeTerrain = true) =>
         (flags & (TerrainFlags.Passable | TerrainFlags.Solid)) == TerrainFlags.Passable &&
         !(room.Spec.Style == SewerRoomStyle.Aquarium && terrain == TerrainType.Water) &&
-        !(room.Spec.Style == SewerRoomStyle.WaterBridge && terrain is TerrainType.Water or TerrainType.EmptySp);
+        !(checkBridgeTerrain && room.Spec.Style == SewerRoomStyle.WaterBridge &&
+          terrain is TerrainType.Water or TerrainType.EmptySp);
 
-    private static bool OutsideBridge(PaintedRoom room, int cell, int width) =>
+    internal static bool OutsideBridge(PaintedRoom room, int cell, int width) =>
         room.BridgeSpace is not { } bridge || !bridge.ContainsInterior(cell % width, cell / width);
 
     private static bool PlaceBatch(PaintedSewerFloor floor, SewerPaintOptions options, IRandomStream rng,

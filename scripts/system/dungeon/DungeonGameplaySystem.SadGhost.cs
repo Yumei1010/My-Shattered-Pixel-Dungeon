@@ -24,7 +24,8 @@ public sealed partial class DungeonGameplaySystem
         if (hero.Quests.Hunt != null) return;
 
         var position = GhostPlacement.FindTargetCell(floor.Size, floor.ExitCell, floor.Rooms,
-            floor.Terrain, floor.Visibility.CaptureVisible().AsSpan(), c => c == hero.Cell || FindAliveMobAt(floor, c) != null, rng);
+            floor.Terrain, floor.Visibility.CaptureVisible().AsSpan(),
+            c => c == hero.Cell || FindAliveMobAt(floor, c) != null, floor.Plants.ContainsKey, rng);
         if (position is not int cell) return;
 
         var id = actors.AllocateActorId(runId);

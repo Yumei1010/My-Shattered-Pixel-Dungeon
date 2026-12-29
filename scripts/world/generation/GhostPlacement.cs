@@ -3,6 +3,7 @@
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.random;
 using static MyShatteredPixelDungeon.scripts.world.generation.SewerFloorGenerator;
+using C = MyShatteredPixelDungeon.scripts.world.generation.RoomContentKind;
 
 namespace MyShatteredPixelDungeon.scripts.world.generation;
 
@@ -27,8 +28,16 @@ public sealed class GhostPlacement
     {
         if (depth != Depth || TargetCell.HasValue || Processed) return false;
         TargetCell = FindTargetCell(floor.Base.Frame.Size, floor.Base.ExitCell, floor.Rooms,
-            floor.Terrain.AsSpan(), visible, cell => cell == Cell || occupied.Contains(cell), rng);
+            floor.Terrain.AsSpan(), visible, cell => cell == Cell || occupied.Contains(cell), HasPlant, rng);
         return TargetCell.HasValue;
+
+        bool HasPlant(int cell)
+        {
+            foreach (var slot in floor.Content)
+                if (slot.Cell == cell && slot.Kind is C.Plant or C.SungrassPlant or C.StarflowerPlant
+                    or C.BlandfruitBush or C.DewCatcher or C.SeedPod) return true;
+            return false;
+        }
     }
 
     internal static MobKind KindForDepth(int depth) => depth switch
@@ -40,7 +49,8 @@ public sealed class GhostPlacement
     };
 
     internal static int? FindTargetCell(GridSize size, int exit, IEnumerable<PaintedRoom> source,
-        ReadOnlySpan<TerrainType> terrain, ReadOnlySpan<bool> visible, Func<int, bool> occupied, IRandomStream rng)
+        ReadOnlySpan<TerrainType> terrain, ReadOnlySpan<bool> visible, Func<int, bool> occupied,
+        Func<int, bool> hasPlant, IRandomStream rng)
     {
         if (visible.Length != size.Length) throw new ArgumentException("Invalid visibility size.", nameof(visible));
         var rooms = source.ToList();
@@ -53,8 +63,11 @@ public sealed class GhostPlacement
             var room = rooms.First(Standard);
             if (room.Bounds.Kind == DungeonRoomKind.Entrance) continue;
             int cell = PickCell(room.Bounds, size, rng);
-            if (cell == exit || visible[cell] || occupied(cell) || !open[cell] ||
-                !AllowsActor(room, terrain[cell], flags[cell])) continue;
+            if (cell == exit || visible[cell] || occupied(cell) || !open[cell]) continue;
+            if (room.Spec.Style == SewerRoomStyle.Plants && hasPlant(cell)) continue;
+            // 水桥按绘制时的桥区判定。缺少几何信息时才退回地形判断。
+            if (room.Spec.Style == SewerRoomStyle.WaterBridge && !OutsideBridge(room, cell, size.Width)) continue;
+            if (!AllowsActor(room, terrain[cell], flags[cell], checkBridgeTerrain: room.BridgeSpace is null)) continue;
             return cell;
         }
         return null;

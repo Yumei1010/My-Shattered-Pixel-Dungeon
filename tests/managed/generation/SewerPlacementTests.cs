@@ -267,6 +267,54 @@ public class SewerPlacementTests
         Assert.DoesNotContain(791, result.ActorCells);
     }
 
+    [Theory]
+    [InlineData(3, 2, 100, 162, SewerRoomStyle.Plants)]
+    [InlineData(4, 2, 70, 301, SewerRoomStyle.WaterBridge)]
+    [InlineData(5, 3, 3, 932, SewerRoomStyle.WaterBridge)]
+    public void A_Q3_QuarryRespectsPlantsAndOriginalBridgeSpace(int seed, int depth, int roll,
+        int cell, SewerRoomStyle style)
+    {
+        var placement = SewerFloorGenerator.GeneratePlacement(seed, depth, false, Respond);
+        var floor = placement.Floor;
+        var ghost = Assert.IsType<GhostPlacement>(placement.Ghost);
+        var occupied = placement.ActorCells.ToHashSet();
+        Assert.DoesNotContain(cell, occupied);
+        int width = floor.Base.Frame.Size.Width;
+        var room = Assert.Single(floor.Rooms, r => r.Bounds.ContainsInterior(cell % width, cell / width));
+        Assert.Equal(style, room.Spec.Style);
+        if (style == SewerRoomStyle.Plants)
+            Assert.Contains(floor.Content, c => c.Cell == cell && c.Kind == RoomContentKind.Plant);
+        else
+            Assert.True(room.BridgeSpace?.ContainsInterior(cell % width, cell / width));
+
+        // 仅让原先误选的格子处于视野外，耗尽取点不能启动任务。
+        var visible = Enumerable.Repeat(true, floor.Terrain.Length).ToArray();
+        visible[cell] = false;
+        Assert.False(ghost.TryStart(depth, floor, occupied, visible, new JavaRandomStream(roll)));
+        Assert.Null(ghost.TargetCell);
+        Array.Clear(visible);
+        Assert.True(ghost.TryStart(depth, floor, occupied, visible, new JavaRandomStream(roll)));
+        Assert.NotEqual(cell, ghost.TargetCell);
+    }
+
+    [Theory]
+    [InlineData(TerrainType.Water)]
+    [InlineData(TerrainType.EmptySp)]
+    public void A_Q3_WaterBridgeUsesRoomBoundsInsteadOfTerrainOutsideChannel(TerrainType terrain)
+    {
+        var floor = Sample();
+        var ghost = SewerFloorGenerator.Place(floor, new(2), new Scripted(0,
+            [790, 791, 660, 661, 792, 793, 693]), false, Respond)!.Ghost!;
+        var room = floor.Rooms[0];
+        // 水道内只有 x=20。先抽已变空地的 660，再抽水道外的 661。
+        var bridge = room with { Spec = room.Spec with { Style = SewerRoomStyle.WaterBridge },
+            BridgeSpace = room.Bounds with { Left = 19, Right = 21 } };
+        floor = floor with { Rooms = [bridge], Terrain = floor.Terrain.SetItem(660, TerrainType.Empty).SetItem(661, terrain) };
+        Assert.True(ghost.TryStart(2, floor, new HashSet<int>(), new bool[floor.Terrain.Length],
+            new Scripted(0, [660, 661, 693])));
+        Assert.Equal(661, ghost.TargetCell);
+    }
+
     [Fact]
     public void B_FirstDivergenceAndUnusedResponses()
     {

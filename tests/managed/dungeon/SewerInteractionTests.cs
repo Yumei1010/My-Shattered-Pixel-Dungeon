@@ -364,6 +364,38 @@ public sealed class SewerInteractionTests : EquipmentCommandFixture
         Assert.False(RunSaveCodec.DeserializeAndValidate(save.ToJsonString()).Success);
     }
 
+    [Fact]
+    public async Task P402_QuarryUsesLivePlantsAfterResume()
+    {
+        await Enter(3, 2);
+        await Resume();
+        const int cell = 162;
+        Assert.True(Floor.Plants.ContainsKey(cell));
+        async Task TryOnlyPlantCell()
+        {
+            var visible = Enumerable.Repeat(true, Floor.Size.Length).ToArray();
+            visible[cell] = false;
+            Floor.Visibility.ApplyCurrentFov(visible);
+            using (_arch.Context.GetModel<RandomModel>()!.PushSeed(Run, 100))
+                await Talk();
+        }
+
+        await TryOnlyPlantCell();
+        Assert.Null(Hero.Quests.Hunt);
+        Assert.DoesNotContain(Floor.Mobs.Values, m => m.IsGhostTarget);
+
+        // 移除植物后存读，原格应能作为任务目标，不能沿用初生时的植物清单。
+        Assert.True(Floor.Plants.Remove(cell));
+        await Resume();
+        Assert.False(Floor.Plants.ContainsKey(cell));
+        await TryOnlyPlantCell();
+        Assert.Equal(cell, Quarry.Cell);
+        var id = Quarry.ActorId;
+        await Resume();
+        Assert.Equal(id, Quarry.ActorId);
+        Assert.Equal(new GhostHunt(2, id.Value), Hero.Quests.Hunt);
+    }
+
     [Theory]
     [InlineData(3, 2, MobKind.FetidRat, 0, false)]
     [InlineData(0, 3, MobKind.GnollTrickster, 1, false)]
