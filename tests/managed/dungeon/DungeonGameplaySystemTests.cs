@@ -483,6 +483,124 @@ public sealed class DungeonGameplaySystemTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public async Task InvisibleRatAttackingVisibleHeroRespectsPresentationAndEvasion(
+        bool invisible, bool infiniteEvasion, bool present)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var hero = ctx.GetModel<DungeonModel>()!.Hero!;
+        var rat = SetUpAdjacentRat(id);
+        rat.AiState = MobAiState.Hunting;
+        rat.SawHeroLastTurn = true;
+        if (invisible) BuffRules.ApplyDurationBuff(rat.Buffs, BuffKind.Invisibility, 3);
+        if (infiniteEvasion) hero.DefenseSkill = CombatRules.InfiniteSkill;
+        var actors = ctx.GetModel<ActorModel>()!;
+        actors.UpdateTime(id, rat.ActorId, .5f);
+        var sim = ctx.GetModel<SimulationModel>()!;
+        var random = ctx.GetModel<RandomModel>()!;
+        random.ResetForNewRun(id, 11L); // 同一组掷骰，未隐身时落空。
+        var before = random.CaptureStack(id);
+        var updates = new List<DungeonStateUpdatedEvent>();
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(updates.Add);
+        int calls = 0;
+        void Present(DungeonGameplaySystem.AttackCue cue)
+        {
+            calls++;
+            Assert.Equal((rat.ActorId, hero.ActorId), (cue.Attacker, cue.Target));
+            Assert.Equal(SimulationPhase.AwaitingPresentation, sim.Phase);
+            Assert.Equal(before, random.CaptureStack(id));
+            Assert.True(cue.TryComplete(id, cue.ActionId));
+        }
+
+        await ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait(), presentAttack: present ? Present : null);
+        var attack = Assert.Single(Assert.Single(updates).Snapshot.Feedback,
+            e => e.Kind is DungeonFeedbackKind.MobAttackHit or DungeonFeedbackKind.MobAttackMiss);
+        Assert.Equal(invisible && !infiniteEvasion ? DungeonFeedbackKind.MobAttackHit : DungeonFeedbackKind.MobAttackMiss, attack.Kind);
+        Assert.Equal(present ? 1 : 0, calls);
+        Assert.False(BuffRules.HasBuff(rat.Buffs, BuffKind.Invisibility));
+        Assert.True(actors.TryGetEntry(rat.ActorId, out var scheduled));
+        Assert.Equal(1.5f, scheduled.Time);
+        Assert.Equal(1f, sim.Now);
+        Assert.Null(sim.PendingActionId);
+    }
+
+    [Theory]
+    [InlineData("removed", 1)]
+    [InlineData("removed", 256)]
+    [InlineData("unscheduled", 256)]
+    [InlineData("inactive", 1)]
+    [InlineData("replaced", 256)]
+    [InlineData("registered-again", 1)]
+    public async Task RetiredAttackerCannotHitOrRescheduleItsReplacement(string change, int budget)
+    {
+        var id = await StartWarriorAsync();
+        var ctx = _architecture.Context;
+        var dungeon = ctx.GetModel<DungeonModel>()!;
+        var hero = dungeon.Hero!;
+        var hp = hero.Hp;
+        var rat = SetUpAdjacentRat(id);
+        rat.AiState = MobAiState.Hunting;
+        rat.AttackSkill = CombatRules.InfiniteSkill;
+        rat.DamageMin = rat.DamageMax = 6;
+        var actors = ctx.GetModel<ActorModel>()!;
+        var entry = actors.UpdateTime(id, rat.ActorId, .5f);
+        var sim = ctx.GetModel<SimulationModel>()!;
+        var random = ctx.GetModel<RandomModel>()!;
+        var before = random.CaptureStack(id);
+        var updates = new List<DungeonStateUpdatedEvent>();
+        ctx.RegisterEvent<DungeonStateUpdatedEvent>(updates.Add);
+
+        int calls = 0;
+        await ctx.GetSystem<DungeonGameplaySystem>()!.SubmitHeroIntentAsync(
+            RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait(), pumpBudget: budget, presentAttack: cue =>
+            {
+                calls++;
+                Assert.Equal(rat.ActorId, cue.Attacker);
+                Assert.Equal(SimulationPhase.AwaitingPresentation, sim.Phase);
+                switch (change)
+                {
+                    case "removed":
+                    case "unscheduled":
+                        if (change == "removed") dungeon.CurrentFloor.Mobs.Remove(rat.ActorId);
+                        Assert.True(actors.RemoveActor(id, rat.ActorId));
+                        break;
+                    case "inactive":
+                        entry = actors.SetActive(id, rat.ActorId, false);
+                        break;
+                    case "replaced":
+                        dungeon.CurrentFloor.Mobs[rat.ActorId] = MobState.Create(rat.ActorId, MobKind.Rat, rat.Cell);
+                        entry = actors.UpdateTime(id, rat.ActorId, 4f);
+                        break;
+                    case "registered-again":
+                        actors.RemoveActor(id, rat.ActorId);
+                        entry = actors.RegisterActor(id, rat.ActorId, 4f, 0, entry.Priority, dungeon.AllocateRegistrationOrder(id));
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(change));
+                }
+                Assert.True(cue.TryComplete(id, cue.ActionId));
+            });
+
+        Assert.Equal(1, calls);
+        Assert.Equal(hp, hero.Hp);
+        Assert.Equal(before, random.CaptureStack(id));
+        Assert.DoesNotContain(Assert.Single(updates).Snapshot.Feedback,
+            e => e.Kind is DungeonFeedbackKind.MobAttackHit or DungeonFeedbackKind.MobAttackMiss);
+        var scheduled = actors.TryGetEntry(rat.ActorId, out var after);
+        Assert.Equal(change is not ("removed" or "unscheduled"), scheduled);
+        if (scheduled) Assert.Equal(entry, after);
+        Assert.Equal(1, dungeon.TurnCount);
+        Assert.Equal(1f, sim.Now);
+        Assert.Equal(SimulationPhase.AwaitingInput, sim.Phase);
+        Assert.Null(sim.PendingActionId);
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(256)]
     public async Task MobAttackAfterControlExpires_ResumesOnceAtSameClock(int budget)

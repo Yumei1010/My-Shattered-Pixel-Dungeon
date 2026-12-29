@@ -2209,7 +2209,8 @@ public sealed partial class DungeonGameplaySystem(
 
                     if (nextFoliageTick <= entry.Time)
                         TickFoliage(floor, hero, feedback, ref nextFoliageTick);
-                    var mobCost = RunMobTurn(attacks, Sees, markedMobs, runId, dungeon, floor, hero, actors, simulation, mob, rng, feedback, walks);
+                    var mobCost = RunMobTurn(attacks, Sees, markedMobs, runId, dungeon, floor, hero, actors, simulation,
+                        mob, entry.RegistrationOrder, rng, feedback, walks);
                     mobCost = ActionCost(mob.Buffs, simulation.Now - (mob.NextBuffTickTime - 1f), mobCost);
                     if (BuffRules.GetBuff(mob.Buffs, BuffKind.TimeBubble) is { } mobBubble)
                     {
@@ -2221,7 +2222,7 @@ public sealed partial class DungeonGameplaySystem(
                     {
                         attacks.AfterHit = () =>
                         {
-                            if (mob.IsAlive && actors.TryGetEntry(mob.ActorId, out _))
+                            if (IsCurrentMobTurn(dungeon, floor, actors, mob, entry.RegistrationOrder))
                                 actors.UpdateTime(runId, mob.ActorId, ActorTimeRules.SpendConstant(entry.Time, mobCost));
                         };
                         return SimulationStepDirective.AwaitPresentation(simulation.PendingActionId!.Value);
@@ -2647,6 +2648,14 @@ public sealed partial class DungeonGameplaySystem(
         }
     }
 
+    // 表现等待期间，原怪物可能已退场。同一 ActorId 重新注册也不能承接旧攻击或扣时。
+    private static bool IsCurrentMobTurn(DungeonModel dungeon, FloorRuntimeState floor, ActorModel actors,
+        MobState mob, long registrationOrder) =>
+        mob.IsAlive && ReferenceEquals(dungeon.CurrentFloor, floor)
+        && ReferenceEquals(floor.Mobs.GetValueOrDefault(mob.ActorId), mob)
+        && actors.TryGetEntry(mob.ActorId, out var current) && current.Active
+        && current.RegistrationOrder == registrationOrder;
+
     private float RunMobTurn(
         AttackGate attacks,
         Func<MobState, int, bool> sees,
@@ -2658,6 +2667,7 @@ public sealed partial class DungeonGameplaySystem(
         ActorModel actors,
         SimulationModel simulation,
         MobState mob,
+        long registrationOrder,
         IRandomStream rng,
         List<DungeonFeedbackEvent> feedback,
         VisibleWalks walks)
@@ -2667,11 +2677,13 @@ public sealed partial class DungeonGameplaySystem(
             BuffRules.RemoveBuff(mob.Buffs, BuffKind.TimeBubble);
             bool Hit()
             {
-                if (!mob.IsAlive || !hero.IsAlive) return false;
+                if (!hero.IsAlive || !IsCurrentMobTurn(dungeon, floor, actors, mob, registrationOrder)) return false;
                 ResolveMobAttack(runId, dungeon, hero, mob, actors, simulation, rng, feedback, slam);
                 return true;
             }
-            if (floor.Visibility.IsVisible(mob.Cell) && !BuffRules.HasBuff(mob.Buffs, BuffKind.Invisibility))
+            // Mob.doAttack 在攻击者或目标任一可见时等待表现。
+            if (floor.Visibility.IsVisible(hero.Cell)
+                || floor.Visibility.IsVisible(mob.Cell) && !BuffRules.HasBuff(mob.Buffs, BuffKind.Invisibility))
                 attacks.Begin(mob.ActorId, hero.ActorId, mob.Cell, hero.Cell, Hit);
             else
                 Hit();
@@ -3075,6 +3087,9 @@ public sealed partial class DungeonGameplaySystem(
         var attack = mob.Kind == MobKind.Goo ? GooStrike(floor, mob, againstHero: true)
             : new AttackRoll(mob.AttackSkill, dmgMin, dmgMax, CombatMultiplier(mob.Buffs),
                 DamageFactor: BuffRules.HasBuff(mob.Buffs, BuffKind.Weakness) ? .67f : 1);
+        // Char.hit 只在判定命中时使用无限命中，磐岩减伤仍读取原始命中属性。
+        if (BuffRules.HasBuff(mob.Buffs, BuffKind.Invisibility))
+            attack = attack with { Invisible = true, Surprise = true };
         int push = 0;
         var outcome = ArmorGlyphEffects.RollAgainstHero(rng, hero, mob, attack,
             HeroDefense(hero), depth: floor.Depth, now: simulation.Now,
