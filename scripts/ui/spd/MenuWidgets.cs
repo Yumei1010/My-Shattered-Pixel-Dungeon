@@ -123,6 +123,24 @@ internal static class MenuWidgets
         label.AddThemeConstantOverride("outline_size", color == Colors.Black ? 0 : SpdTypography.Outline(size));
         return Put(host, label, x, y, w, h);
     }
+
+    // 单行标题先按原版 9 号排版，窄弹窗按本地化文字的实际宽度缩小。
+    public static Label DialogTitle(Node host, string title, float x, float y, float w, float h,
+        HorizontalAlignment align = HorizontalAlignment.Center)
+    {
+        int size = SpdTypography.FitDialogSize(title, w);
+        return Text(host, title, x, y, w, h, size, SpdUiAtlas.TitleGold, align, SpdTypography.DialogFont(size));
+    }
+
+    // 物品与日志角标用字形的实际宽度，避免多个数字被正文的省略号截断。
+    public static Label ItemDigits(Control host, string text, float x, float y, string name = "Quantity", Color? color = null)
+    {
+        var label = new Label { Name = name, Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
+        SpdTypography.ApplyBitmap(label);
+        label.AddThemeColorOverride("font_color", color ?? Colors.White);
+        return Put(host, label, x, y, SpdTypography.BitmapWidth(label), 8);
+    }
+
     internal static ShaderMaterial SelectedIcon()
     {
         // 原版 tint 替换图标颜色，直接乘黄色会保留蓝灰底色的低亮度。
@@ -199,19 +217,16 @@ internal static class MenuWidgets
         if (host is ScrollContainer sc)
         {
             sc.ScrollDeadzone = 2;
+            sc.VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever;
             var bar = sc.GetVScrollBar();
-            // 原版 ScrollPane 每格滚动 10 个逻辑像素。Godot 默认按可视高度滚动。
+            // 隐藏滚动条后仍按可滚动范围判断，保留原版每格 10 个逻辑像素。
             sc.GuiInput += input =>
             {
                 if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown or MouseButton.WheelUp } wheel
-                    || !bar.IsVisibleInTree()) return;
+                    || bar.MaxValue - bar.MinValue <= bar.Page) return;
                 bar.Value += (wheel.ButtonIndex == MouseButton.WheelDown ? 10 : -10) * wheel.Factor;
                 sc.AcceptEvent();
             };
-            var thumb = new StyleBoxFlat { BgColor = new Color(1, 1, 1, .18f), ContentMarginLeft = 2 };
-            foreach (var key in new[] { "grabber", "grabber_highlight", "grabber_pressed" }) bar.AddThemeStyleboxOverride(key, thumb);
-            bar.AddThemeStyleboxOverride("scroll", new StyleBoxEmpty());
-            bar.AddThemeStyleboxOverride("scroll_focus", new StyleBoxEmpty());
         }
         host.AddChild(rows);
         return rows;

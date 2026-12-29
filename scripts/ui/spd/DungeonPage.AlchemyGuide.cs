@@ -53,7 +53,7 @@ public partial class DungeonPage
             string key = JournalPages.Unlocked(JournalPages.Unlock(AlchemyPage, page)).Single().Key;
             var header = Row(rows, 16);
             Art(header, "items/alch_page", 0, 1, 16);
-            Text(header, T(key + ".title"), 18, 0, 104, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+            DialogTitle(header, T(key + ".title"), 18, 0, 104, 16, HorizontalAlignment.Left);
             var body = Rich(rows, T(key + ".body"));
             body.Name = "GuideText";
             body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -196,7 +196,7 @@ public partial class DungeonPage
         if (enabled) glyph.Material = bench.ArrowTint;
         else glyph.Modulate = Colors.Black;
         if (recipe.Energy > 0)
-            Text(row, recipe.Energy.ToString(), x, -1, 14, 8, 6, EnergyBlue, HorizontalAlignment.Left).Name = "GuideCost" + index;
+            ItemDigits(row, recipe.Energy.ToString(), x, 0, "GuideCost" + index, EnergyBlue);
         GuideIcon(row, snap, recipe.Product, x + 14, recipe.Quantity, enabled, "GuideProduct" + index);
     }
 
@@ -214,6 +214,6 @@ public partial class DungeonPage
         var icon = def == null ? Art(button, "items/" + id, 0, 0, 16)
             : InventoryIcon(button, entry?.SpriteRect ?? def.SpriteRect, 0, 0);
         if (!present) icon.Modulate = new Color(1, 1, 1, .3f);
-        if (quantity > 1) Text(button, quantity.ToString(), 0, -1, 16, 8, 6, align: HorizontalAlignment.Left);
+        if (quantity > 1) ItemDigits(button, quantity.ToString(), 0, 0);
     }
 }

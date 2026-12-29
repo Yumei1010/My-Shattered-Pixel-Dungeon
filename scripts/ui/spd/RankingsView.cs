@@ -146,7 +146,7 @@ internal static class RankingsView
         Put(body, new TextureRect { Texture = SpdHeroCatalog.GetHudAvatar(hero) }, 0, 0, 16, 16);
         string title = T(Stats + "title").Replace("%1$d", entry.Level.ToString())
             .Replace("%2$s", T("actors.hero.heroclass." + entry.Hero));
-        Text(body, title.ToUpperInvariant(), 20, 0, 95, 16, 9, SpdUiAtlas.TitleGold, Left);
+        DialogTitle(body, title.ToUpperInvariant(), 20, 0, 95, 16, Left);
         Text(body, entry.Date.ToString("yyyy-MM-dd"), 0, 15, 72, 9, 7, Colors.LightGray, Left);
         Text(body, "v4.0.3", 72, 15, 43, 9, 7, Colors.LightGray, Right);
         Label Stat(int y, string key, string value)
@@ -226,7 +226,7 @@ internal static class RankingsView
         for (int tier = 1; tier <= tiers; tier++)
         {
             int y = (tier - 1) * 45;
-            Text(body, HeroPreview.TierTitle(tier), 0, y, 115, 13, 9, SpdUiAtlas.TitleGold);
+            DialogTitle(body, HeroPreview.TierTitle(tier), 0, y, 115, 13);
             Put(body, new ColorRect { Color = Colors.Black }, 0, y + 42, body.Size.X, 1);
             var line = Put(body, new Control(), 2, y + 14, 111, 26);
             if (entry.Hero != "warrior")

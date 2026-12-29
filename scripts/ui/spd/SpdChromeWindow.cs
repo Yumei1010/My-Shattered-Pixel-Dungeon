@@ -107,6 +107,7 @@ public sealed partial class SpdChromeWindow : Control
         {
             FollowFocus = true,
             ScrollDeadzone = 2,
+            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         rootVBox.AddChild(scroll);

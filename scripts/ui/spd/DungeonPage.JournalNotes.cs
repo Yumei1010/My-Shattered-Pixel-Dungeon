@@ -48,6 +48,12 @@ public partial class DungeonPage
         }, 1, 1, 16, 16);
     }
 
+    private static void JournalNumber(Control cell, int value)
+    {
+        var digits = ItemDigits(cell, value.ToString(), 0, 0);
+        digits.Position = new(cell.Size.X - digits.Size.X, 0);
+    }
+
     private static void NoteGlyph(Control b, JournalEntry entry, DungeonViewSnapshot snap)
     {
         if (entry.Definition is { } id)
@@ -58,24 +64,30 @@ public partial class DungeonPage
         else if (entry.Note is { Depth: > 0 } floor)
         {
             Art(b, "stairs", 1, 1, 16);
-            Text(b, floor.Depth.ToString(), 8, 0, 10, 8, 7, align: HorizontalAlignment.Right);
+            JournalNumber(b, floor.Depth);
         }
         else Art(b, "scroll_color", 1, 1, 16);
     }
 
-    private static Button FloorRecord(Control row, string id, int x, string icon, string title, Action open)
+    private static Button JournalCell(Control row, string id, int x, string title, Action open)
     {
         var button = Btn(row, id, "", x, 9, 17, 17, open, "");
         Put(button, new ColorRect { Color = new Color("53564d99"), MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 17, 17);
-        Art(button, icon, 1, 1, 16);
         button.TooltipText = title;
+        return button;
+    }
+
+    private static Button FloorRecord(Control row, string id, int x, string icon, string title, Action open)
+    {
+        var button = JournalCell(row, id, x, title, open);
+        Art(button, icon, 1, 1, 16);
         return button;
     }
 
     private void JournalNotes(MenuLayer window, Control rows, DungeonViewSnapshot snap)
     {
         var top = Row(rows, 9);
-        Text(top, T(NotesTab + "title"), 0, 0, 212, 12, 9, SpdUiAtlas.TitleGold);
+        DialogTitle(top, T(NotesTab + "title"), 0, 0, 216, 12);
         var add = Btn(top, "JournalAdd", "", 199, 0, 12, 12, () => AddJournalNote(window, snap), "red_button");
         Art(add, "plus", 1, 1, 10);
         add.TooltipText = T(NoteKey + "title");
@@ -86,16 +98,16 @@ public partial class DungeonPage
         var row = Row(rows, 31);
         if (entries.Length != 0)
         {
-            int width = Math.Max(54, entries.Length * 18);
-            Text(row, $"{T(NotesTab + "custom_notes")} ({entries.Length}/{ItemNote.Limit})", 0, 0, width, 11,
-                7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left).Name = "JournalNoteCount";
+            string caption = $"{T(NotesTab + "custom_notes")} ({entries.Length}/{ItemNote.Limit})";
+            int columns = Mathf.CeilToInt((MenuWidgets.Font.GetStringSize(caption, fontSize: 7).X + 2) / 18);
+            int width = Math.Max(3, Math.Max(columns, entries.Length)) * 18;
+            Text(row, caption, 0, 0, width, 8, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left).Name = "JournalNoteCount";
             for (int i = 0; i < entries.Length; i++)
             {
                 int position = i;
                 var entry = entries[i];
                 string name = entry.Item == null ? "JournalNote" : "JournalItemNote";
-                var b = Btn(row, name + entry.Index, "", x, 12, 18, 18, () => ShowJournalRecord(window, snap, position));
-                b.TooltipText = entry.Title;
+                var b = JournalCell(row, name + entry.Index, x, entry.Title, () => ShowJournalRecord(window, snap, position));
                 NoteGlyph(b, entry, snap);
                 x += 18;
             }
@@ -150,8 +162,7 @@ public partial class DungeonPage
                 string title = TitleCase(T(prefix + "name")) + (key.Count > 1 ? $" x{key.Count}" : "");
                 var b = FloorRecord(row, $"Journal{key.Kind}Key{depth}", left, icon, title,
                     () => MenuLayer.Open(this, "JournalKey").Detail(title, icon, T(prefix + "desc")));
-                if (key.Count > 1)
-                    SpdTypography.ApplyBitmap(Text(b, key.Count.ToString(), 0, -1, 16, 8, 8, align: HorizontalAlignment.Right));
+                if (key.Count > 1) JournalNumber(b, key.Count);
                 left += 18;
             }
             x += width;
@@ -200,7 +211,7 @@ public partial class DungeonPage
         var picker = MenuLayer.Open(this, "AddJournalNote");
         int height = Language == "eng" ? 146 : 138;
         var box = InventoryDialog(picker, 162, height, true);
-        Text(box, T(NoteKey + "title"), 5, 4, 152, 14, 9, SpdUiAtlas.TitleGold);
+        NoteHeading(box, "scroll_color", T(NoteKey + "title"));
         var description = Rich(box, T(NoteKey + "desc"));
         description.Position = new(6, 20);
         description.Size = new(150, height - 106);
@@ -233,7 +244,7 @@ public partial class DungeonPage
     {
         top = Language == "eng" ? 39 : 31;
         var panel = InventoryDialog(selector, 132, top + rowsHeight + 5, true);
-        Text(panel, T(NoteKey + key), 5, 5, 122, 12, 8, SpdUiAtlas.TitleGold);
+        NoteHeading(panel, key == "new_floor" ? "stairs" : "scroll_color", T(NoteKey + key));
         var prompt = Rich(panel, T(NoteKey + key + "_prompt"));
         prompt.Position = new(6, 19);
         prompt.Size = new(120, top - 19);

@@ -249,10 +249,10 @@ public partial class DungeonPage
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
         _backpackButton = toolbar.GetNode<Button>("BackpackToolButton");
         BindHold(_backpackButton, ToggleInventory, OpenQuickBag);
-        _bagPrompt = MenuWidgets.Text(_inventory, "", 94, 4, 87, 10, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        _bagPrompt = MenuWidgets.Text(_inventory, "", 94, 4, 87, 10, 6, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
         _bagPrompt.Name = "SelectionPrompt";
         _bagPrompt.Hide();
-        _energyCount = MenuWidgets.Text(_inventory, "", 0, 4, 30, 8, 8, align: HorizontalAlignment.Left);
+        _energyCount = MenuWidgets.Text(_inventory, "", 0, 4, 30, 8, 8, EnergyBlue, HorizontalAlignment.Left);
         _energyCount.Name = "EnergyCount";
         _energyIcon = MenuWidgets.Art(_inventory, "energy_sml", 0, 5, 6);
         _energyCount.Hide();
@@ -407,7 +407,7 @@ public partial class DungeonPage
     {
         HideItemHint();
         _itemIds.Clear();
-        _inventory.GetNode<Control>("Coin").Position = _goldLabel.Position + new Vector2(BitmapWidth(_goldLabel) + 1, 0);
+        _inventory.GetNode<Control>("Coin").Position = _goldLabel.Position + new Vector2(SpdTypography.BitmapWidth(_goldLabel) + 1, 0);
         UpdatePickerHeader();
         var bags = OrderedBags(hero).ToArray();
         var active = bags.FirstOrDefault(i => i.ItemId == _bagId);
@@ -555,10 +555,6 @@ public partial class DungeonPage
         SetSlotBadges(slot, slot.GetNode<Label>("Badge"), item, badge, _latestSnapshot?.Hero.EffectiveStrength);
     }
 
-    // BitmapText 的字距为 -1，末尾没有下一字与之重叠。
-    private static float BitmapWidth(Label label) => label.Text.Length == 0 ? 0
-        : label.GetThemeFont("font").GetStringSize(label.Text, fontSize: 8).X + 1;
-
     private static void SetSlotBadges(Button slot, Label status, ItemSnapshot? item, string text, int? strength = null)
     {
         // ItemSlot 只在已知种类时显示药剂、卷轴和戒指的小图标。换页清空旧图标。
@@ -575,7 +571,7 @@ public partial class DungeonPage
             ? MenuWidgets.ArtTexture("item_icons/" + name) : null;
         status.Text = text;
         status.Modulate = item is { LastThrow: true } ? new Color("ff8800") : Colors.White;
-        float width = BitmapWidth(status);
+        float width = SpdTypography.BitmapWidth(status);
         float available = Math.Max(1, slot.CustomMinimumSize.X - status.Position.X - 1);
         status.Scale = width > available ? new Vector2(Math.Min(.8f, available / width), 1) : Vector2.One;
         if (strength.HasValue)
@@ -585,7 +581,7 @@ public partial class DungeonPage
             extra.Modulate = item is { Identified: false } ? new Color("ff8800")
                 : item?.StrReq > strength.Value ? new Color("ff4444")
                 : item is { Bonuses.Mastered: true } ? new Color("ffff44") : Colors.White;
-            extra.Visible = width * status.Scale.X + BitmapWidth(extra) <= slot.Size.X;
+            extra.Visible = width * status.Scale.X + SpdTypography.BitmapWidth(extra) <= slot.Size.X;
         }
         var upgrade = slot.GetNode<Label>("UpgradeBadge");
         int level = item is { Identified: true } or { Category: ItemCategory.Trinket } ? item.Level : 0;

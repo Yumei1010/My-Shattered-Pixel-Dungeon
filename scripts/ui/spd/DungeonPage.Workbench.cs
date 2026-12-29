@@ -31,9 +31,10 @@ public partial class DungeonPage
         var exit = Btn(root, "CloseToolkit", "", size.X - 20, 0, 20, 20, bench.Layer.Close, "");
         Art(exit, "exit", 2, 2, 16);
         string heading = T(AlchKey + "title");
-        int textWidth = (int)MenuWidgets.Font.GetStringSize(heading, fontSize: 9).X;
+        var titleFont = SpdTypography.DialogFont(9);
+        int textWidth = (int)titleFont.GetStringSize(heading, fontSize: 9).X;
         Art(root, "alchemy", cx - textWidth / 2 - 10, 2, 16);
-        Text(root, heading, cx - 51, 0, 120, 20, 9, SpdUiAtlas.TitleGold);
+        Text(root, heading, cx - 51, 0, 120, 20, 9, SpdUiAtlas.TitleGold, font: titleFont);
         Text(root, T(AlchKey + "text"), center - 75, cy - 62, 150, 10, 6);
         Box(root, "toast", center - 69, cy - 50, 36, 96);
 
@@ -53,7 +54,7 @@ public partial class DungeonPage
             else InventoryIcon(input, item.SpriteRect, 6, 6);
             input.TooltipText = item != null ? ItemTitle(item) : T(AlchKey + "select");
             if (item is { Quantity: > 1 })
-                Text(input, item.Quantity.ToString(), 1, 0, 26, 9, 7, align: HorizontalAlignment.Left);
+                ItemDigits(input, item.Quantity.ToString(), 2, 2);
         }
         var clear = Btn(root, "ClearIngredients", "", center - 67, cy + 47, 16, 16,
             bench.Slots.Any(id => id != 0) ? () => ResetIngredients(bench) : null, "");
@@ -71,10 +72,10 @@ public partial class DungeonPage
         Text(guide, T(AlchKey + "guide"), 14, 0, 22, 18, 7);
         string count = T(AlchKey + "energy") + bench.Snapshot.Hero.AlchemyEnergy;
         if (bench.Kit != null) count += "+" + bench.Kit.CurCharges;
-        int w = (int)MenuWidgets.Font.GetStringSize(count, fontSize: 8).X + 2;
+        int w = (int)titleFont.GetStringSize(count, fontSize: 9).X + 2;
         int left = footer - w / 2;
         Art(root, "items/energy", left - 16, bottom - 19, 16);
-        Text(root, count, left, bottom - 19, w, 16, 8, EnergyBlue).Name = "AlchemyEnergy";
+        Text(root, count, left, bottom - 19, w, 16, 9, EnergyBlue, font: titleFont).Name = "AlchemyEnergy";
         var energy = Btn(root, "EnergizeItem", "", left + w, bottom - 19, 16, 16, () => OpenEnergyPicker(bench), "");
         Art(energy, "plus", 1, 1, 14);
         energy.TooltipText = T(AlchKey + "energize");
@@ -158,7 +159,7 @@ public partial class DungeonPage
             else if (product != null) InventoryIcon(output, product.SpriteRect, 6, 6);
             else if (offer != null) Art(output, offer.Recipe == "trinket_catalyst" ? "items/trinket_holder" : "items/something", 6, 6, 16);
             int count = offer?.Quantity ?? result?.Quantity ?? 1;
-            if (count != 1) Text(output, count == 0 ? "?" : count.ToString(), 2, 0, 22, 10, 7, align: HorizontalAlignment.Left);
+            if (count != 1) ItemDigits(output, count == 0 ? "?" : count.ToString(), 2, 2);
         }
     }
 }

@@ -20,9 +20,12 @@ public partial class DungeonPage
         layer.Mount(panel);
         var icon = Art(panel, "info", 6, 6, 16);
         icon.Texture = SpdUiAtlas.GetItemSprite(ItemCatalog.Get(ItemDefinitionId.Ankh).SpriteRect);
-        Text(panel, ReviveText("title"), 25, 6, 101, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
-        var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
-            6, 24, 120, 48);
+        DialogTitle(panel, ReviveText("title"), 25, 6, 101, 16, HorizontalAlignment.Left);
+        var scroll = Put(panel, new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever, ScrollDeadzone = 2
+        }, 6, 24, 120, 48);
         var body = Rich(scroll, ReviveText("message"));
         body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         int[] keep = [hero.EquippedWeapon?.ItemId ?? 0, hero.EquippedArmor?.ItemId ?? 0];
@@ -94,7 +97,7 @@ public partial class DungeonPage
         var panel = Box(layer.Surface, "window", 0, 0, 152, 94);
         layer.Mount(panel);
         Art(panel, "warning", 6, 5, 16);
-        Text(panel, ReviveText("warn_title"), 25, 5, 120, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        DialogTitle(panel, ReviveText("warn_title"), 25, 5, 120, 16, HorizontalAlignment.Left);
         var text = Rich(panel, ReviveText("warn_body"));
         text.Size = new(140, 16);
         text.Position = new(6, 23);

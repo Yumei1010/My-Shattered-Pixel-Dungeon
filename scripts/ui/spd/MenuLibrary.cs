@@ -63,12 +63,6 @@ internal static partial class MenuLibrary
         var scroll = Put(body, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
             0, 0, body.Size.X, body.Size.Y);
         var rows = Rows(scroll);
-        if (tab == 3)
-        {
-            var bar = scroll.GetVScrollBar();
-            bar.CustomMinimumSize = new(2, 0);
-            bar.ZIndex = 1;
-        }
         void Section(int section)
         {
             foreach (var c in rows.GetChildren()) { rows.RemoveChild(c); c.QueueFree(); }
@@ -127,7 +121,7 @@ internal static partial class MenuLibrary
     }
 
     private static void Heading(Control rows, string title) =>
-        Text(Row(rows, 17), title, 0, 0, 212, 17, 9, SpdUiAtlas.TitleGold);
+        Text(Row(rows, 17), title, 0, 0, 212, 17, 9, SpdUiAtlas.TitleGold, font: SpdTypography.DialogFont(9));
 
     private static readonly string[] PageIcons =
     [
@@ -184,9 +178,9 @@ internal static partial class MenuLibrary
     {
         string[] chapters = ["potions", "stones", "energy_food", "exotic_potions", "exotic_scrolls", "bombs", "weapons", "brews_elixirs", "spells"];
         string key = "journal.document.alchemy_guide." + chapters[section];
-        var header = Row(rows, 14);
-        Art(header, "items/alch_page", 1, 1, 12);
-        Text(header, T(key + ".title"), 17, 0, 195, 14, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        var header = Row(rows, 16);
+        Art(header, "items/alch_page", 0, 0, 16);
+        DialogTitle(header, T(key + ".title"), 18, 0, 194, 16, HorizontalAlignment.Left);
         Rich(rows, T(key + ".body"));
         if (section > 1) return;
         string[] scrolls = ["upgrade", "identify", "remcurse", "magicmap", "teleport", "recharge", "mirrorimg", "terror", "lullaby", "rage", "retrib", "transmute"];
@@ -200,7 +194,7 @@ internal static partial class MenuLibrary
             if (section == 1) Art(line, "item_icons/scroll_" + scrolls[i], x + 9, 0, 7);
             Art(line, "arrow", x + 18, 2, 12);
             Art(line, section == 0 ? "items/potion_holder" : "items/stone_" + stones[i], x + 32, 0, 16);
-            Text(line, section == 0 ? "3" : "2", section == 0 ? x : x + 31, 0, 6, 7, 6);
+            ItemDigits(line, section == 0 ? "3" : "2", section == 0 ? x : x + 32, 0);
         }
     }
 }

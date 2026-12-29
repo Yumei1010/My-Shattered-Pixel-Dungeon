@@ -177,20 +177,24 @@ public partial class DungeonPage
                 if (ReferenceEquals(snap, _latestSnapshot)) offer.Choose();
             }, "red_button");
             button.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            var content = new HBoxContainer
-            {
-                Alignment = BoxContainer.AlignmentMode.Center,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            button.AddChild(content);
-            content.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            content.AddThemeConstantOverride("separation", 2);
-            InventoryIcon(content, offer.Icon!.Value, 0, 0).CustomMinimumSize = new(16, 16);
-            int size = 9;
-            while (size > 6 && MenuWidgets.Font.GetStringSize(offer.Text, fontSize: size).X > 100) size--;
-            var label = MenuWidgets.Text(content, offer.Text, 0, 0, 0, 18, size);
-            label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            ConversionCaption(button, offer.Icon!.Value, offer.Text);
         }
+    }
+
+    private static void ConversionCaption(Button button, ItemSpriteRect icon, string caption)
+    {
+        var content = new HBoxContainer
+        {
+            Alignment = BoxContainer.AlignmentMode.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        button.AddChild(content);
+        content.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        content.AddThemeConstantOverride("separation", 2);
+        InventoryIcon(content, icon, 0, 0).CustomMinimumSize = new(16, 16);
+        int size = SpdTypography.FitDialogSize(caption, 100);
+        var label = MenuWidgets.Text(content, caption, 0, 0, 0, 18, size, font: SpdTypography.DialogFont(size));
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
     }
 
     private IEnumerable<ItemOption> AlchemizeOffers(ItemSnapshot source, ItemSnapshot item)

@@ -121,7 +121,7 @@ public partial class DungeonPage
         var panel = InventoryDialog(layer, 132, 96);
         var sprite = infusion?.SpriteRect ?? ItemCatalog.Get(ScrollUpgrade).SpriteRect;
         InventoryIcon(panel, sprite, 5, 5);
-        Text(panel, T(key + "title"), 23, 5, 103, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        DialogTitle(panel, T(key + "title"), 23, 5, 103, 16, HorizontalAlignment.Left);
         string message = T(key + "desc");
         if (left > 1) message += "\n" + HeroEffectText.Format(T(key + "remaining"), left);
         var viewport = Put(panel, new ScrollContainer

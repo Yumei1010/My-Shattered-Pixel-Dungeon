@@ -313,7 +313,7 @@ public partial class HeroSelectPage : Control
         var box = Box(modal.Surface, "window", 0, 0, 228, 80);
         modal.Mount(box);
         const string key = "scenes.heroselectscene.custom_seed_";
-        Text(box, T(key + "title"), 6, 5, 216, 12, 9, SpdUiAtlas.TitleGold);
+        DialogTitle(box, T(key + "title"), 6, 5, 216, 12);
         var description = Rich(box, T(key + "desc"));
         description.Position = new(6, 18);
         description.Size = new(216, 0);

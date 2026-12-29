@@ -46,12 +46,13 @@ public partial class DungeonPage
         void Add(string name, string key, string icon, int y, Action action)
         {
             string text = T(key);
-            int w = Math.Min(104, 2 + Mathf.CeilToInt(MenuWidgets.Font.GetStringSize(text, fontSize: 9).X));
+            var font = SpdTypography.DialogFont(9);
+            int w = Math.Min(104, 2 + Mathf.CeilToInt(font.GetStringSize(text, fontSize: 9).X));
             int width = Math.Max(80, w + 24);
             var button = Btn(group, name, "", (128 - width) / 2, y, width, 20, action);
             int left = (width - w - 18) / 2;
             Art(button, icon, left, 2, 16);
-            Text(button, text, left + 18, 0, w, 20);
+            Text(button, text, left + 18, 0, w, 20, font: font);
         }
         Add("RestartRunButton", "scenes.startscene.new", "enter", 48, () => LeaveFinishedRun(Destination.Restart));
         Add("GameOverMenuButton", "windows.wndkeybindings.menu", "prefs", 70, OpenPauseMenu);

@@ -57,12 +57,18 @@ public partial class DungeonPage
         view = NoteEditor(note.Title, note.Body, Commit);
     }
 
+    private static void NoteHeading(Control panel, string icon, string title)
+    {
+        Art(panel, icon, 6, 3, 16);
+        DialogTitle(panel, title, 24, 3, panel.Size.X - 30, 16, HorizontalAlignment.Left);
+    }
+
     private void ShowNoteLimit(bool centered = false)
     {
         var full = MenuLayer.Open(this, "ItemNoteFull");
         int height = Language == "eng" ? 80 : 66;
         var box = InventoryDialog(full, 160, height, centered);
-        Text(box, T(NoteKey + "limit_title"), 5, 5, 150, 14, 9, SpdUiAtlas.TitleGold);
+        NoteHeading(box, "info", T(NoteKey + "limit_title"));
         var limit = Rich(box, T(NoteKey + "limit_text"));
         limit.Position = new(6, 21);
         limit.Size = new(148, height - 44);
@@ -78,10 +84,16 @@ public partial class DungeonPage
         var panel = InventoryDialog(view, 160, height, centered);
         drawIcon?.Invoke(Put(panel, new Control { MouseFilter = MouseFilterEnum.Ignore }, 6, 7, 18, 18));
         int left = centered ? 27 : 6;
-        var heading = Text(panel, headingTitle, left, 5, 154 - left, 22, 8, SpdUiAtlas.TitleGold,
-            centered ? HorizontalAlignment.Left : HorizontalAlignment.Center);
+        var heading = Text(panel, headingTitle, left, 5, 154 - left, 22, 9, SpdUiAtlas.TitleGold,
+            centered ? HorizontalAlignment.Left : HorizontalAlignment.Center, SpdTypography.DialogFont(9));
         heading.Name = "NoteTitle";
         heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        heading.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        // 自定义标题最多 50 字，额外的行高同时下移正文和编辑按钮。
+        int extra = Math.Max(0, Mathf.CeilToInt(heading.GetMinimumSize().Y) - 22);
+        height += extra;
+        panel.Size = new(160, height);
+        heading.Size = new(154 - left, 22 + extra);
         if (content.Length > 0)
         {
             var body = Rich(panel, "");
@@ -90,7 +102,7 @@ public partial class DungeonPage
             body.ScrollActive = true;
             body.BbcodeEnabled = false;
             body.MouseFilter = MouseFilterEnum.Stop;
-            body.Position = new(6, 29);
+            body.Position = new(6, 29 + extra);
             body.Size = new(148, 64);
             body.Text = content;
         }
@@ -122,7 +134,7 @@ public partial class DungeonPage
         int y = prompt.Length == 0 ? 20 : prompt.Contains('\n') || prompt.Length > 48 ? 40 : 31;
         int bottom = y + (multiline ? 80 : 18);
         var box = InventoryDialog(layer, 230, bottom + 24, centered);
-        Text(box, title, 5, 4, 220, 14, 9, SpdUiAtlas.TitleGold);
+        DialogTitle(box, title, 5, 4, 220, 14);
         if (prompt.Length != 0)
         {
             var intro = Rich(box, prompt);

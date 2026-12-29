@@ -27,6 +27,13 @@ internal static class SpdTypography
     public static Font DialogFont(int size) =>
         size >= 8 && MenuWidgets.SystemFont && MenuWidgets.Language is "zhs" or "zht" ? Spaced : Text;
 
+    public static int FitDialogSize(string text, float width)
+    {
+        int size = 9;
+        while (size > 6 && DialogFont(size).GetStringSize(text, fontSize: size).X > width) size--;
+        return size;
+    }
+
     // 先由场景或内容决定字号，再应用偏好。颜色由各控件保留，例如自定义种子和禁用按钮。
     public static void StyleLabel(Control control, bool dialog = false)
     {
@@ -104,6 +111,10 @@ internal static class SpdTypography
         label.AddThemeConstantOverride("outline_size", 0);
         label.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
     }
+
+    // BitmapText 的字距为 -1，末尾没有下一字与之重叠。
+    public static float BitmapWidth(Label label) => label.Text.Length == 0 ? 0
+        : label.GetThemeFont("font").GetStringSize(label.Text, fontSize: 8).X + 1;
 
     private static FontFile BuildBitmap()
     {

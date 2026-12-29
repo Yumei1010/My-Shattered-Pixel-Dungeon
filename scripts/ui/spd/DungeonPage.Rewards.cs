@@ -88,7 +88,7 @@ public partial class DungeonPage
     {
         var panel = InventoryDialog(layer, 132, 120, centerOnScreen: true);
         Art(panel, "backpack", 6, 6, 16).Texture = icon;
-        var label = Text(panel, title, 25, 6, 101, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        var label = DialogTitle(panel, title, 25, 6, 101, 16, HorizontalAlignment.Left);
         label.Name = "RewardTitle";
         var text = Rich(panel, description);
         text.Name = "RewardDescription";

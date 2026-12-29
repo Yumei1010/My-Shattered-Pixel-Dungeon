@@ -322,8 +322,8 @@ public partial class DungeonPage
         var panel = InventoryDialog(layer, 132, 66);
         if (info) Art(panel, "info", 6, 6, 16);
         else InventoryIcon(panel, item.SpriteRect, 6, 6);
-        Text(panel, TitleCase(T(key + (info ? "info_title" : "cast_title"))), 25, 6, 82, 16, 9,
-            SpdUiAtlas.TitleGold, HorizontalAlignment.Left).Name = "ItemTitle";
+        DialogTitle(panel, TitleCase(T(key + (info ? "info_title" : "cast_title"))), 25, 6, 82, 16,
+            HorizontalAlignment.Left).Name = "ItemTitle";
         bool Current() => ReferenceEquals(_latestSnapshot, snapshot) && HasActiveViewSession &&
             !HasPendingIntentRequest && layer.IsVisibleInTree() && MenuLayer.IsTop(layer);
         var toggle = Btn(panel, "ToggleSpellInfo", "", 110, 6, 16, 16, () =>
@@ -435,7 +435,7 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, "ArtifactPicker");
         var panel = InventoryDialog(layer, 128, 100);
         InventoryIcon(panel, rose.SpriteRect, 6, 6);
-        Text(panel, T(key + "title"), 25, 6, 97, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        DialogTitle(panel, T(key + "title"), 25, 6, 97, 16, HorizontalAlignment.Left);
         var body = Rich(panel, HeroEffectText.Format(T(key + "desc"), GhostEquipmentRules.Strength(rose.Level)));
         body.Position = new(6, 24);
         body.FitContent = false;

@@ -118,7 +118,7 @@ public partial class DungeonPage
         var panel = InventoryDialog(layer, 152, 86, centerOnScreen: true);
         Art(panel, "backpack", 6, 6, 16).Texture = SpdUiAtlas.CreateAtlas(
             GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png"), 176, 16, 16, 16);
-        Text(panel, T(key + "chasm"), 25, 6, 121, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        DialogTitle(panel, T(key + "chasm"), 25, 6, 121, 16, HorizontalAlignment.Left);
         var body = Rich(panel, T(key + "jump"));
         body.Position = new(6, 24);
         body.Size = new(140, 10);

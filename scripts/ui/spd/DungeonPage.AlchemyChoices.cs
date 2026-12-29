@@ -74,12 +74,12 @@ public partial class DungeonPage
         var title = ItemTitle(item) + (available == 1 ? "" : $" x{available}");
         bool trinket = item.Category == ItemCategory.Trinket;
         var description = trinket ? T(EnergyKey + "trinket_warn") : ItemMarkup(bench.Snapshot, item);
-        var box = RewardPanel(layer, SpdUiAtlas.GetItemSprite(item.SpriteRect), title, description, 18 * options.Length, out int y);
+        var box = RewardPanel(layer, SpdUiAtlas.GetItemSprite(item.SpriteRect), title, description, 19 * options.Length - 1, out int y);
         foreach (var (count, energy) in options)
         {
             string key = options.Length == 1 ? "energize" : count == 1 ? "energize_1" : "energize_all";
             string caption = T(EnergyKey + key).Replace("%d", energy.ToString());
-            var button = Btn(box, $"Energize{item.ItemId}_{count}", "", 6, y, 120, 17, () =>
+            var button = Btn(box, $"Energize{item.ItemId}_{count}", "", 6, y, 120, 18, () =>
             {
                 if (!Current(bench) || layer.IsQueuedForDeletion() || _picker == null) return;
                 layer.Close();
@@ -87,9 +87,8 @@ public partial class DungeonPage
                 SubmitAlchemy(bench, HeroIntent.Energize(bench.Snapshot.Hero.Alchemy.Sequence, item.ItemId, count, bench.Pot,
                     reserved: item.Quantity - available));
             }, "red_button");
-            Art(button, "items/energy", 3, 1, 15);
-            Text(button, caption, 18, 0, 100, 17, 8);
-            y += 18;
+            ConversionCaption(button, ItemCatalog.Get(ItemDefinitionId.EnergyCrystal).SpriteRect, caption);
+            y += 19;
         }
     }
 }

@@ -127,10 +127,11 @@ public partial class TitlePage
     {
         const float gap = 2;
         const float iconSize = 14;
-        float width = Math.Min(button.Size.X - iconSize - gap, Mathf.Ceil(MenuWidgets.Font.GetStringSize(caption, fontSize: 9).X) + 2);
+        var font = SpdTypography.DialogFont(9);
+        float width = Math.Min(button.Size.X - iconSize - gap, Mathf.Ceil(font.GetStringSize(caption, fontSize: 9).X) + 2);
         float left = Mathf.Floor((button.Size.X - width - iconSize - gap) / 2);
         Art(button, icon, left, 3, iconSize);
-        Text(button, caption, left + iconSize + gap, 0, width, button.Size.Y);
+        Text(button, caption, left + iconSize + gap, 0, width, button.Size.Y, font: font);
     }
 
     private void AcceptWelcome(bool changes)

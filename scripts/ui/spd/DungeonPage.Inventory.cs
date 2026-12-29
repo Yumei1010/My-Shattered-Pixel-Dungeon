@@ -139,7 +139,7 @@ public partial class DungeonPage
         _energyCount.Visible = _energyIcon.Visible = !inline && energy > 0;
         _energyCount.Text = energy.ToString();
         _energyCount.Position = new(coin.Position.X + 9, 4);
-        _energyIcon.Position = new(_energyCount.Position.X + BitmapWidth(_energyCount) + 1, 5);
+        _energyIcon.Position = new(_energyCount.Position.X + SpdTypography.BitmapWidth(_energyCount) + 1, 5);
     }
 
     private void ChooseItem(DungeonViewSnapshot snap, ItemSnapshot? item)
@@ -175,19 +175,27 @@ public partial class DungeonPage
         void Place() => panel.Position = ((layer.Surface.Size - panel.Size - new Vector2(0, 14)) / 2).Round();
         layer.Resized += Place;
         Place();
-        Text(panel, state.Prompt, 6, 5, 118, 14, 8, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        float Currency(string name, int value, Color color, int right, int top)
+        {
+            var label = ItemDigits(panel, value.ToString(), 0, top, name, color);
+            label.Position = new(right - label.Size.X, top);
+            return label.Position.X;
+        }
+        float left;
         if (hero.AlchemyEnergy == 0)
         {
-            Text(panel, hero.Gold.ToString(), 119, 5, 16, 14, 8, align: HorizontalAlignment.Right);
+            left = Currency("BagGold", hero.Gold, SpdUiAtlas.TitleGold, 134, 8);
             Art(panel, "items/gold", 135, 4, 16);
         }
         else
         {
-            Text(panel, hero.Gold.ToString(), 124, 4, 17, 7, 6, align: HorizontalAlignment.Right);
-            Art(panel, "coin_sml", 143, 4, 6);
-            Text(panel, hero.AlchemyEnergy.ToString(), 124, 11, 17, 7, 6, align: HorizontalAlignment.Right);
-            Art(panel, "energy_sml", 143, 11, 6);
+            float gold = Currency("BagGold", hero.Gold, SpdUiAtlas.TitleGold, 141, 5);
+            float energy = Currency("BagEnergy", hero.AlchemyEnergy, EnergyBlue, 141, 12);
+            left = Math.Min(gold, energy);
+            Art(panel, "coin_sml", 143, 5, 7);
+            Art(panel, "energy_sml", 142, 12, 8);
         }
+        Text(panel, state.Prompt, 6, 5, left - 8, 14, 8, SpdUiAtlas.TitleGold, HorizontalAlignment.Left, SpdTypography.DialogFont(8));
         var grid = new Control { Position = new(6, 20), Size = new(144, 144), MouseFilter = MouseFilterEnum.Ignore };
         panel.AddChild(grid);
         var tabs = new List<Button>();
@@ -290,7 +298,8 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, "QuickBag");
         string title = T("windows.wndquickbag.title");
         int cols = Math.Min(items.Length, 14);
-        float width = Math.Max(cols * 17 - 1, MenuWidgets.Font.GetStringSize(title, fontSize: 8).X);
+        var titleFont = SpdTypography.DialogFont(8);
+        float width = Math.Max(cols * 17 - 1, titleFont.GetStringSize(title, fontSize: 8).X);
         int rows = (items.Length + cols - 1) / cols;
         int slotHeight = Math.Clamp(((int)layer.Surface.Size.Y - 100) / rows - 1, 16, 20);
         int height = 9 + rows * (slotHeight + 1);
@@ -305,7 +314,7 @@ public partial class DungeonPage
         }
         layer.Resized += Place;
         Place();
-        Text(panel, title, 6, 4, width, 10, 8, SpdUiAtlas.TitleGold);
+        Text(panel, title, 6, 4, width, 10, 8, SpdUiAtlas.TitleGold, font: titleFont);
         foreach (var (index, item) in items.Index())
         {
             var slot = WindowSlot(panel, "QuickBagSlot" + index, item, item == null,

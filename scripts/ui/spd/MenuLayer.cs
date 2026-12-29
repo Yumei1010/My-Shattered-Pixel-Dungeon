@@ -193,7 +193,8 @@ public partial class MenuLayer : Control
 
     public void Page(string title, string icon, Action<Vector2> layout)
     {
-        var heading = Text(Surface, title, 0, 0, 100, 20, 9, SpdUiAtlas.TitleGold);
+        var heading = DialogTitle(Surface, title, 0, 0, 100, 20);
+        float textWidth = heading.GetThemeFont("font").GetStringSize(title, fontSize: heading.GetThemeFontSize("font_size")).X;
         var image = Art(Surface, icon, 0, 2, 16);
         var exit = Btn(Surface, "BackButton", "", 0, 0, 20, 20, Close, "");
         Art(exit, "exit", 2, 2, 16);
@@ -201,7 +202,7 @@ public partial class MenuLayer : Control
         {
             var size = Surface.Size;
             heading.Position = new(size.X / 2 - 42, 0);
-            image.Position = new(size.X / 2 - MenuWidgets.Font.GetStringSize(title, fontSize: 9).X / 2 - 10, 2);
+            image.Position = new(Mathf.Round((size.X - textWidth) / 2) - 10, 2);
             exit.Position = new(size.X - 20, 0);
             layout(size);
         };
@@ -280,7 +281,11 @@ public partial class MenuLayer : Control
     {
         var panel = Box(Surface, "window", 0, 0, 132, 60);
         Mount(panel);
-        var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, 6, 120, 48);
+        var scroll = Put(panel, new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever, ScrollDeadzone = 2
+        }, 6, 6, 120, 48);
         var body = Rich(scroll, message);
         body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _layout = () =>
@@ -305,7 +310,8 @@ public partial class MenuLayer : Control
         var heading = Row(rows, 20);
         var image = Art(heading, icon, 0, 2, 16);
         configureIcon?.Invoke(image);
-        Text(heading, title, 18, 0, width - 30, 20, 9, story ? Colors.Black : SpdUiAtlas.TitleGold, HorizontalAlignment.Left, story ? null : SpdTypography.DialogFont(9));
+        if (story) Text(heading, title, 18, 0, width - 30, 20, 9, Colors.Black, HorizontalAlignment.Left);
+        else DialogTitle(heading, title, 18, 0, width - 30, 20, HorizontalAlignment.Left);
         Rich(rows, description, story);
         footer?.Invoke(rows);
         _layout = () =>

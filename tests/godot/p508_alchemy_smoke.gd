@@ -51,7 +51,9 @@ func _energy(amount: int, updates: int) -> bool:
 		await process_frame
 		var label := page.find_child("AlchemyEnergy", true, false) as Label
 		if label and label.text == "能量：" + str(amount) and int(page.get("SnapshotApplyCount")) == baseline + updates:
-			return _check(true, "Energy %d after %d updates" % [amount, updates])
+			return _check(label.get_theme_font_size("font_size") == 9
+					and label.get_theme_color("font_color").to_html(false) == "44ccff",
+					"Energy %d after %d updates" % [amount, updates])
 	_fail("Wrong energy or payment count, expected %d after %d updates" % [amount, updates])
 	return false
 
@@ -271,10 +273,14 @@ func _guide() -> bool:
 		if i == 6:
 			if not _check(not _btn("GuideRecipe0").disabled and _btn("GuideRecipe1").disabled,
 					"Missile available without a wand"): return false
+	var cost := page.find_child("GuideCost2", true, false) as Label
+	var digits := cost.get_theme_font("font") as FontFile
+	if not _check(digits and digits.fixed_size == 8 and cost.get_theme_constant("outline_size") == 0,
+			"Bitmap recipe cost without a second outline"): return false
 	if not _check(_btn("GuideRecipe0").position.y == _btn("GuideRecipe1").position.y
 			and _btn("GuideRecipe0").get_parent() == _btn("GuideRecipe1").get_parent()
 			and _btn("GuideRecipe2").get_parent() != _btn("GuideRecipe1").get_parent()
-			and page.find_child("GuideCost2", true, false).text == "2", "Food layout and cost"): return false
+			and cost.text == "2", "Food layout and cost"): return false
 	await _capture("guide-food")
 	for item in ["GuideInput2_0", "GuideProduct2"]:
 		if not await _select_action(item) or not await _wait("DismissOutput"): return false

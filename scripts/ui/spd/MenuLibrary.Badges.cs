@@ -86,16 +86,17 @@ internal static partial class MenuLibrary
                 if (list) Text(button, title, 20, 0, area.Size.X - 20, 18, 6, null, HorizontalAlignment.Left);
             }
         }
-        if (!run.HasValue) Text(body, T(key + "title_main_menu"), 0, 0, body.Size.X, 12, 9, SpdUiAtlas.TitleGold);
+        if (!run.HasValue) DialogTitle(body, T(key + "title_main_menu"), 0, 0, body.Size.X, 12);
         else for (int i = 0; i < 2; i++)
         {
             bool all = i == 1;
             float w = body.Size.X / 2;
             var button = Btn(body, all ? "OverallBadges" : "RunBadges", "", i * w, 0, w, 18, () => Show(all), "red_button");
             string label = T(key + (all ? "overall" : "this_run"));
-            float start = (w - MenuWidgets.Font.GetStringSize(label, fontSize: 9).X - 18) / 2;
+            var font = SpdTypography.DialogFont(9);
+            float start = Mathf.Floor((w - font.GetStringSize(label, fontSize: 9).X - 18) / 2);
             Art(button, "badges", start, 1, 16);
-            local.Add(Text(button, label, start + 18, 0, w - start - 20, 18, 9, null, HorizontalAlignment.Left));
+            local.Add(Text(button, label, start + 18, 0, w - start - 20, 18, 9, null, HorizontalAlignment.Left, font));
         }
         Show(overall);
     }
@@ -106,13 +107,14 @@ internal static partial class MenuLibrary
         string key = "badges$badge." + id;
         var table = Table("misc");
         string title = table[key + ".title"], desc = table[key + ".desc"];
-        float w = Math.Clamp(MathF.Ceiling(Math.Max(MenuWidgets.Font.GetStringSize(title, fontSize: 9).X,
+        var font = SpdTypography.DialogFont(9);
+        float w = Math.Clamp(MathF.Ceiling(Math.Max(font.GetStringSize(title, fontSize: 9).X,
             MenuWidgets.Font.GetStringSize(desc, fontSize: 6).X)), 32, 117);
         var panel = Box(layer.Surface, "window", 0, 0, w + 20, 80);
         layer.Mount(panel);
         var icon = Art(panel, "badges/" + id, (panel.Size.X - 32) / 2, 10, 32);
         if (!earned) icon.Modulate = Colors.White.Darkened(.6f);
-        var header = Text(panel, title, 10, 46, w, 12, 9, earned ? SpdUiAtlas.TitleGold : Color.FromHtml("888822"));
+        var header = Text(panel, title, 10, 46, w, 12, 9, earned ? SpdUiAtlas.TitleGold : Color.FromHtml("888822"), font: font);
         header.Name = "BadgeTitle";
         header.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
         header.AutowrapMode = TextServer.AutowrapMode.WordSmart;

@@ -642,6 +642,9 @@ func _run_catalog() -> bool:
 	var scroll := _control("DungeonJournal").find_children("*", "ScrollContainer", true, false).front() as ScrollContainer
 	for group in [0, 1]:
 		if group == 1 and not await _tap("Section1"): return false
+		if scroll.get_v_scroll_bar().visible:
+			_fail("Catalog must scroll without a visible scrollbar")
+			return false
 		var title := _control("CatalogTitle") as Label
 		var count := _control("CatalogCount") as Label
 		if not title or not count or title.get_theme_color("font_color").to_html(false) != "ffff44" \
@@ -701,6 +704,13 @@ func _new_note(button: String, target: String, title: String) -> bool:
 	if not await _tap("JournalAdd") or not await _tap("NewNote" + button): return false
 	if not target.is_empty():
 		if not await _until(target): return false
+		if button == "Inventory":
+			var gold := _control("BagGold") as Label
+			var digits := gold.get_theme_font("font") as FontFile if gold else null
+			if not digits or digits.fixed_size != 8 \
+					or gold.get_theme_color("font_color").to_html(false) != "ffff44":
+				_fail("Expected a gold bitmap counter in the inventory picker")
+				return false
 		if button == "Type":
 			var label := _control(target).tooltip_text
 			if not label in ["猩红药剂", "猩紅藥劑", "Crimson Potion"]:
@@ -740,7 +750,7 @@ func _notes(reloaded: bool) -> bool:
 	var before := int(game.get("SnapshotApplyCount"))
 	await _sewer_key(KEY_J)
 	if not await _until("JournalAdd"): return false
-	var text := "route509"
+	var text := "route509" + "W".repeat(42)
 	var body := "[b]page5[/b]\n_x_"
 	if not reloaded:
 		if not await _tap("JournalIronKey1") or not await _until("JournalKey"): return false
@@ -775,8 +785,23 @@ func _notes(reloaded: bool) -> bool:
 			_fail("Journal creation order or label changed: " + names[index])
 			return false
 		last_x = b.global_position.x
+	var floor_note := _control("JournalNote1")
+	var iron_key := _control("JournalIronKey1")
+	var depth := floor_note.get_node_or_null("Quantity") as Label
+	var count := iron_key.get_node_or_null("Quantity") as Label
+	if not depth or not count or depth.text != "1" or count.text != "2" \
+			or depth.get_theme_font("font") != game.find_child("GoldLabel", true, false).get_theme_font("font") \
+			or count.get_theme_font("font") != depth.get_theme_font("font") \
+			or floor_note.size != iron_key.size or floor_note.position.y != iron_key.position.y:
+		_fail("Expected matching bitmap counters and aligned journal cells")
+		return false
 	await _shot("resumed" if reloaded else "five")
 	if not await _tap("JournalNote0") or not await _until("NoteTitle"): return false
+	var heading := _control("NoteTitle") as Label
+	var below := _control("NoteBody" if reloaded else "NoteEdit")
+	if heading.get_line_count() < 3 or heading.get_global_rect().end.y > below.get_global_rect().position.y:
+		_fail("Long note title overlaps its body or edit controls")
+		return false
 	if not reloaded:
 		if not await _tap("NoteWrite") or not await _until("NoteInput"): return false
 		var edit := _control("NoteInput") as TextEdit
