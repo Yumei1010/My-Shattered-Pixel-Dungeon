@@ -2,6 +2,13 @@
 
 ## 当前交接
 
+2026-12-29 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `11afea3c` 接手，产品仍为 `23cc4da3`。本轮只改 V 工具、R 规格、参考数据和交接文档，无待接手的未提交文件。
+
+- 第 4 项新增 [P1-03 和 P2-01 的 A、B 独立结论](../acceptance/reports/P6-01-creation-warrior.md)。creation_replay 与 Dot 主任务[实施和集成](submissions/P6-01-creation-warrior.md)，floor_independent、warrior_independent 分别复核。楼层扩展工具 `86155ef4` 重建 128 个根种子 × 5 层。战士规格 `f8aa1745` 修订普通攻击、初甲和窃贼逃脱。历史单人记录保留。回放采用隔离数据，无真机结论。
+- 接手先核对时间、并发、工作区、远端和共同历史。具备对应 Windows 环境时优先补 FAST-003 正式包和 P3-10 的 45 层差分及 34 组反例。Linux 可接 [P1-04](../work-packages/phases/p1.md#p1-04) 的布局 A/B，核对[旧留出集](../acceptance/reports/P1-04.md) 64–191 的 512 层、互斥和重试。本轮 640 条创建记录停在布局前。也可补 [FAST-002](../work-packages/phases/p2.md#fast-002) 后再按依赖核对 P2-02。P1-02 其余说明、P3 其余物品、P5 双端实证等仍待补核。P6-02、P6-03、P6-04 与 P7 尚未开放。
+
+### 前次交接 · 物品证据与备用口粮
+
 2026-12-29 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。本轮从 `6e65b322` 接手。产品候选已更新至 `23cc4da3`，后续本轮登记仅含文档。原审计索引仍锁定 `334b0cb8`。本轮无待接手的未提交文件。
 
 - 第 3 项已解决。[目录修订](submissions/P1-02-R3-R4.md) `2ca79c58`、`82cc63f3` 由 item_rework、item_sources_r4 与 Dot 主任务实施，review_catalog_r3 和 review_p309_refs [独立复核](../acceptance/reports/P1-02-R3-R4.md)。另订正五个可用物品的参考数据。第 4 项的历史单人记录保留原归属。
@@ -661,6 +668,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B 历史补核 | [P1-03 楼层重放工具与 P2-01 战士规格 R2](submissions/P6-01-creation-warrior.md) |
 | P3-03、P3-05 联动 | [备用口粮与斗篷](submissions/P3-ration.md) |
 | P6-01-B 物品目录 | [P1-02 R3、R4 与 P3-09 引用](submissions/P1-02-R3-R4.md) |
 | P6-01-B 桌面回放工具 | [FAST-003 现行源工程](submissions/FAST-003-desktop.md) |

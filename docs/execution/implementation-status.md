@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P1-03、P2-01](submissions/P6-01-creation-warrior.md) 的 A、B [独立复核通过](../acceptance/reports/P6-01-creation-warrior.md)。工具 `86155ef4` 与独立重建的 640 条记录一致。规格 R2 `f8aa1745` 修订 4 条，核对全部 75 条的结构并重放返工分支。产品仍为 `23cc4da3`。其余历史和平台材料继续补核。
+
 2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。[P1-02 R3、R4](submissions/P1-02-R3-R4.md) `2ca79c58`、`82cc63f3` 的两项排除说明、五项记录与 P3-09 引用已[分项通过](../acceptance/reports/P1-02-R3-R4.md)。[P3-03、P3-05 联动](submissions/P3-ration.md)候选 `23cc4da3` 补上备用口粮的斗篷充能，见[独立复核](../acceptance/reports/P3-ration.md)。历史报告归属不变，仍缺正式包、P3-10 同环境及其余历史与平台证据。
 
 2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。产品 `334b0cb8`。[FAST-003 源工程工具](submissions/FAST-003-desktop.md) `503233d9` 已分项[独立复核](../acceptance/reports/FAST-003-desktop.md)，保留原 44 个摘要，新增 31 个桌面参考。七条路线、21 个进程和 49 个反例通过。Windows 正式包、P3-10 同环境差分、P1-02 两处说明及历史材料仍待补齐。未冻结或进入 P7。

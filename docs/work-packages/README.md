@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-29 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。第 4 项 [P1-03 楼层创建、P2-01 战士规格 R2](../acceptance/reports/P6-01-creation-warrior.md) 分项 Accepted。产品 `23cc4da3` 不变。[下一步](../execution/README.md#当前交接)核对 P1-04 的留出布局及其余历史与平台材料。
+
 2026-12-29 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。第 3 项 [P1-02 排除依据和 P3-09 引用](../acceptance/reports/P1-02-R3-R4.md)已核对。第 4 项另查出五条目录记录和[备用口粮联动](../acceptance/reports/P3-ration.md)，已按退回范围修订。新产品候选 `23cc4da3`。仍需按[当前交接](../execution/README.md#当前交接)补齐独立复核、同环境与双端证据。
 
 2026-12-29 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。[FAST-003 源工程回放 V](../execution/submissions/FAST-003-desktop.md) `503233d9` 的[复核范围](../acceptance/reports/FAST-003-desktop.md)已登记。仍缺当前 Windows 正式包和 P3-10 原环境复跑。Linux 下一项按[退回记录](../acceptance/reports/P6-01.md#p1-02-物品证据)核对 P1-02 两处说明及 P3-09 引用。其余历史和平台证据仍待补齐。
@@ -114,7 +116,7 @@
 
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
-| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 候选 `23cc4da3`。第 3 项已解决。继续补 Windows 正式包、P3-10 同环境及[历史证据](../execution/README.md#当前交接)。 |
+| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 候选 `23cc4da3`。第 3 项已解决，第 4 项新增 [P1-03、P2-01 分项复核](../acceptance/reports/P6-01-creation-warrior.md)。继续补 Windows 正式包、P3-10 同环境及[其余历史证据](../execution/README.md#当前交接)。 |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
 | [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted（R1）](../acceptance/reports/FAST-002.md) | 用户指定 Codex 单人复验，36c5ada，A/B 通过 |
 | [FAST-003 战士一区流程](phases/p4.md#fast-003) | [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) | cdab1da · 用户授权 Codex 单人验收，正式包 1,374 条输入、40 份存档一致 |
