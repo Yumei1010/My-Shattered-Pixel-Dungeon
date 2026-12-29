@@ -4295,12 +4295,12 @@
         ],
         "default_action": "BREW",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "BREW must finish warm-up. ENERGIZE costs 6 alchemical energy per level. Neither needs artifact charge.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
         "summary": "Portable alchemy pot usable away from Dungeon alchemy rooms; upgraded with alchemical energy.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "0 turns to open BREW or confirm ENERGIZE",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -4841,7 +4841,7 @@
           "DUELIST",
           "CLERIC"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "All classes start with identified cloth armor unless blocked. UNENCUMBERED_SPIRIT at 3 points grants another identified suit (dropped if the backpack is full). ARMOR lists tier 1 with zero weight on ordinary floors. Shops stock higher tiers.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:WARRIOR,MAGE,ROGUE,HUNTRESS,DUELIST,CLERIC",
@@ -4865,11 +4865,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed armor cannot be unequipped; insufficient STR slows movement and drains satiety.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Each point of missing STR divides base speed by 1.2 and evasion by 1.5.",
         "passive_effects": [
           "Provides physical damage reduction and Armor.Glyph procs while equipped."
         ],
-        "summary": "Tier-1 starting armor (STR 10) providing 0..2 base DR (+0..1 per upgrade).",
+        "summary": "Tier-1 starting armor (STR 10) providing 0..2 base DR (+1..1 per upgrade, unaugmented without NO_ARMOR).",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -4935,11 +4935,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed armor cannot be unequipped; insufficient STR slows movement and drains satiety.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Each point of missing STR divides base speed by 1.2 and evasion by 1.5.",
         "passive_effects": [
           "Provides physical damage reduction and Armor.Glyph procs while equipped."
         ],
-        "summary": "Tier-2 light armor (STR 12) providing 0..4 base DR (+0..2 per upgrade).",
+        "summary": "Tier-2 light armor (STR 12) providing 0..4 base DR (+1..2 per upgrade, unaugmented without NO_ARMOR).",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -5005,11 +5005,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed armor cannot be unequipped; insufficient STR slows movement and drains satiety.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Each point of missing STR divides base speed by 1.2 and evasion by 1.5.",
         "passive_effects": [
           "Provides physical damage reduction and Armor.Glyph procs while equipped."
         ],
-        "summary": "Tier-3 medium armor (STR 14) providing 0..6 base DR (+0..3 per upgrade).",
+        "summary": "Tier-3 medium armor (STR 14) providing 0..6 base DR (+1..3 per upgrade, unaugmented without NO_ARMOR).",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -5075,11 +5075,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed armor cannot be unequipped; insufficient STR slows movement and drains satiety.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Each point of missing STR divides base speed by 1.2 and evasion by 1.5.",
         "passive_effects": [
           "Provides physical damage reduction and Armor.Glyph procs while equipped."
         ],
-        "summary": "Tier-5 heaviest armor (STR 18) providing 0..10 base DR (+0..5 per upgrade).",
+        "summary": "Tier-5 heaviest armor (STR 18) providing 0..10 base DR (+1..5 per upgrade, unaugmented without NO_ARMOR).",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -5145,11 +5145,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed armor cannot be unequipped; insufficient STR slows movement and drains satiety.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Each point of missing STR divides base speed by 1.2 and evasion by 1.5.",
         "passive_effects": [
           "Provides physical damage reduction and Armor.Glyph procs while equipped."
         ],
-        "summary": "Tier-4 heavy armor (STR 16) providing 0..8 base DR (+0..4 per upgrade).",
+        "summary": "Tier-4 heavy armor (STR 16) providing 0..8 base DR (+1..4 per upgrade, unaugmented without NO_ARMOR).",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -7185,12 +7185,12 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "PRICK needs no charge. Decline to avoid damage. A confirmed prick can kill the hero.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
         "summary": "Passively boosts HP regeneration when pricked up to +10 (dealing escalating self-damage).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "PRICK 1 turn on confirmation",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -7582,7 +7582,7 @@
         "hero_classes": [
           "ROGUE"
         ],
-        "preconditions": "Rogue exclusive starting artifact (not in Generator.Category.ARTIFACT).",
+        "preconditions": "Rogue starting artifact and Rogue VaultMirror reward. Listed in Generator.Category.ARTIFACT with default weight 0.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:ROGUE",
@@ -7606,10 +7606,10 @@
         ],
         "default_action": "STEALTH",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Starting requires positive charge and either the equipped cloak or Light Cloak. Stopping an active buff needs no remaining charge.",
         "passive_effects": [],
-        "summary": "Rogue-exclusive artifact spending charges to grant instant Invisibility and scale to +10.",
-        "turn_cost": "1.0 turn",
+        "summary": "Grants Invisibility while active and uses charge over time.",
+        "turn_cost": "STEALTH 1 turn to start, 0 to stop",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -8670,12 +8670,12 @@
         ],
         "default_action": "SUMMON",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "SUMMON needs a free adjacent passable or avoid tile and drains a full charge. DIRECT requires a ghost outside stasis. DIRECT and OUTFIT have no charge or equipment requirement.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
         "summary": "Summons an equippable Sad Ghost ally; upgraded by collecting up to 10 Rose Petals.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "SUMMON 1 turn, DIRECT and opening OUTFIT 0 turns",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -9558,12 +9558,12 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "Select a visited or mapped tile. Charge must cover pull distance. A rooted hero cannot pull themselves and immovable targets cannot be pulled.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
         "summary": "Pulls hero to walls/terrain or pulls enemies across chasms; charges via XP gain.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CAST 1 turn on a successful pull",
         "uses_targeting": true
       },
       "catalog_group": "ARTIFACTS",
@@ -11417,7 +11417,7 @@
         "hero_classes": [
           "CLERIC"
         ],
-        "preconditions": "Cleric exclusive starting artifact (not in Generator.Category.ARTIFACT).",
+        "preconditions": "Cleric starting artifact and Cleric VaultMirror reward. Listed in Generator.Category.ARTIFACT with default weight 0.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:CLERIC",
@@ -11441,10 +11441,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Opening needs no charge. Casting requires the equipped tome or a carried tome with Light Reading, no MagicImmune, enough charge for spell.chargeUse and a successful spell.canCast check.",
         "passive_effects": [],
-        "summary": "Cleric-exclusive spellbook artifact spending charges to cast Cleric tier 1-3 divine spells.",
-        "turn_cost": "1.0 turn",
+        "summary": "Casts Cleric spells from tiers 1-4 according to unlocked abilities.",
+        "turn_cost": "CAST 0 turns to open, then spell-specific",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -11578,12 +11578,12 @@
         ],
         "default_action": "SNACK",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "SNACK and EAT need positive charge even when cursed. STORE works at zero charge below the cap on an equipped uncursed horn and rejects uncooked Blandfruit.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
-        "summary": "Gains food charges from looted/stored food and restores hunger on snacking.",
-        "turn_cost": "1.0 turn",
+        "summary": "Stored food upgrades the horn. Hero XP recharges it. SNACK consumes one charge and EAT scales with hunger and available charges.",
+        "turn_cost": "SNACK/EAT 3 turns (1 with Iron Stomach, Energizing, Mystical, Invigorating, Focused or Enlightening Meal), STORE 3 turns",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -12928,12 +12928,12 @@
         ],
         "default_action": "STEAL",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "Target an adjacent enemy mob or neutral Mimic. Shopkeepers are invalid. A valid attempt consumes one charge even without loot.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
-        "summary": "Steals items/gold from enemies or shops while blinding/crippling targets; charges via gold/XP.",
-        "turn_cost": "1.0 turn",
+        "summary": "Hero XP recharges the armband. A curse can make the hero lose gold. STEAL blinds and cripples mobs. Shop theft uses a separate value-based roll.",
+        "turn_cost": "STEAL 0 turns (successful collection offsets pickup delay)",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -17100,7 +17100,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases physical attack hit accuracy multiplicatively per upgrade."
         ],
@@ -17172,7 +17172,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively amplifies weapon enchantment and armor glyph proc chance and power."
         ],
@@ -17244,7 +17244,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively reduces incoming elemental and magical debuff durations/damage."
         ],
@@ -17316,7 +17316,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases wand and artifact recharge speed."
         ],
@@ -17388,7 +17388,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases dodge evasion multiplicatively per upgrade."
         ],
@@ -17462,7 +17462,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases unarmed melee damage (or grants minor bonus to equipped weapon)."
         ],
@@ -17534,7 +17534,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases physical attack speed multiplicatively per upgrade."
         ],
@@ -17606,7 +17606,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases movement speed multiplicatively per upgrade."
         ],
@@ -17678,7 +17678,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases Strength (+1 base +1/lvl) and max HP percentage."
         ],
@@ -17750,7 +17750,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases MissileWeapon and SpiritBow damage and durability."
         ],
@@ -17822,7 +17822,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively grants damage reduction scaling up as hero current HP drops."
         ],
@@ -17894,7 +17894,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed rings cannot be unequipped and apply inverse/negative scaling.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). A cursed ring's solo bonus is min(0, level - 2).",
         "passive_effects": [
           "Passively increases enemy loot drops and spawns periodic Wealth bonus drops."
         ],
@@ -18464,12 +18464,12 @@
         ],
         "default_action": "ROOT",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "FEED needs no charge and rejects repeated seed types in the current growth stage or the active type at cap. ROOT needs the active seed's charge cost and a visible tile within 3 cells.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
         "summary": "Grants Dewdrop/Seed bonuses, roots/heals/effects via stored Seed type, and upgrades by feeding seeds.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "FEED or ROOT 1 turn on success",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -21742,12 +21742,12 @@
         ],
         "default_action": "INSERT",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "Reopening an adjacent self-locked door (HERO_LKD_DR) costs 0 charge. Iron doors cost 1, locking a door, creating a wall or opening a locked chest costs 2, and crystal locks cost 5.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
-        "summary": "Locks/unlocks doors or creates temporary spectral walls and key replacements; upgraded with keys/use.",
-        "turn_cost": "1.0 turn",
+        "summary": "Locks doors, opens locks or creates walls. Gains experience through use.",
+        "turn_cost": "INSERT 1 turn on success",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -21987,7 +21987,7 @@
         "hero_classes": [
           "HUNTRESS"
         ],
-        "preconditions": "Starts in Huntress inventory; scales automatically with hero level (1 + lvl/5).",
+        "preconditions": "Starts in Huntress inventory. Base level L = floor(hero level / 5). Curse Infusion adds 1 + floor(L / 6) to the level. The base minimum damage is 1 + L before bonuses.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:HUNTRESS",
@@ -23513,12 +23513,12 @@
         ],
         "default_action": "SCRY",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "SCRY execution needs at least 5 charge. Cancel or self-target skips the scan. Charge spent depends on distance.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
         "summary": "Passively warns of nearby secrets and activates scrying vision over a cone/area.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "SCRY 1 turn on a completed scan",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -24164,12 +24164,12 @@
         ],
         "default_action": "ACTIVATE",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "Starting needs positive charge. Stasis spends min(2, charge). Reactivating can end a freeze but cannot interrupt stasis.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
         "summary": "Freezes time or puts hero in stasis; upgraded by buying up to 5 sandBags in shops.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "ACTIVATE starts a freeze instantly (2 turns per charge) or applies a stasis buff for 5 turns per charge",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",
@@ -24743,12 +24743,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [],
-        "failure_or_cancel": "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge.",
+        "failure_or_cancel": "Blindness blocks READ. READ spends one charge before the scroll effect. ADD needs no charge. It allows selecting any identified scroll in the remaining list but only consumes one of the first two entries.",
         "passive_effects": [
           "Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."
         ],
-        "summary": "Casts random Scroll effects (or exotic versions when fed scrolls); upgrades via fed Scrolls.",
-        "turn_cost": "1.0 turn",
+        "summary": "Reads a random scroll. After feeding a scroll, its exotic effect can be selected for an extra charge.",
+        "turn_cost": "READ follows the scroll (normally 1 turn), ADD 2 turns on success",
         "uses_targeting": false
       },
       "catalog_group": "ARTIFACTS",

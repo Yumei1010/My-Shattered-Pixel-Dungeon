@@ -1414,15 +1414,15 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.armor.DuelistArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Duelist uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Duelist heroic armor enabling Challenge, Elemental Strike, or Feint armor abilities."},
     f"{PKG}items.armor.ClericArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Cleric uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Cleric heroic armor enabling Ascended Form, Trinity, or Power of Many armor abilities."},
     f"{PKG}items.BrokenSeal": {"sources": ["starting_inventory:WARRIOR", "quest_reward:VaultMirror:WARRIOR"], "preconditions": "Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "AFFIX", "INFO_WINDOW"], "summary": "Warrior-exclusive seal affixable to armor for regenerating shielding and +1 transferable upgrade."},
-    f"{PKG}items.weapon.SpiritBow": {"sources": ["starting_inventory:HUNTRESS", "quest_reward:VaultMirror:HUNTRESS"], "preconditions": "Starts in Huntress inventory; scales automatically with hero level (1 + lvl/5).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "SHOOT"], "summary": "Huntress-exclusive infinite-ammo magical bow firing SpiritArrows with unlimited range."},
+    f"{PKG}items.weapon.SpiritBow": {"sources": ["starting_inventory:HUNTRESS", "quest_reward:VaultMirror:HUNTRESS"], "preconditions": "Starts in Huntress inventory. Base level L = floor(hero level / 5). Curse Infusion adds 1 + floor(L / 6) to the level. The base minimum damage is 1 + L before bonuses.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "SHOOT"], "summary": "Huntress-exclusive infinite-ammo magical bow firing SpiritArrows with unlimited range."},
     f"{PKG}items.Waterskin": {"sources": ["starting_inventory:all_heroes"], "preconditions": "Owned by every hero from run start (0/20 capacity); filled by Dewdrops or Wells of Health.", "availability": "hero_starting", "actions": ["DROP", "THROW", "DRINK"], "summary": "Reusable dew container (max 20 drops) that heals hero on drink or blesses an Ankh when full."},
     f"{PKG}items.bags.VelvetPouch": {"sources": ["starting_inventory:all_heroes", "shop:backup_if_missing"], "preconditions": "Given at run start to every hero in v4.0.3.", "availability": "hero_starting", "actions": ["OPEN"], "summary": "Container holding seeds, runestones, and small alchemy ingredients (20 slots)."},
     f"{PKG}items.bags.PotionBandolier": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 potions/brews/elixirs (earliest depth 6).", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding potions, brews, elixirs, and LiquidMetal while insulating glass vials from frost."},
     f"{PKG}items.bags.ScrollHolder": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 scrolls/spells/styluses (earliest depth 6).", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding scrolls, spells, and styluses while protecting scrolls from fire."},
     f"{PKG}items.bags.MagicalHolster": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 wands/missiles/bombs.", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding wands, missile weapons, bombs, and ArcaneResin while boosting wand recharge by 20%."},
     f"{PKG}items.Amulet": {"sources": ["level_spawn:LastLevel_depth26"], "preconditions": "Placed at a fixed position on depth 26 after defeating Yog-Dzewa on depth 25.", "availability": "endgame_objective", "actions": ["DROP", "THROW", "END"], "summary": "Amulet of Yendor allowing immediate victory or Ascension challenge return to depth 1."},
-    f"{PKG}items.artifacts.CloakOfShadows": {"sources": ["starting_inventory:ROGUE", "quest_reward:VaultMirror:ROGUE"], "preconditions": "Rogue exclusive starting artifact (not in Generator.Category.ARTIFACT).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "STEALTH"], "summary": "Rogue-exclusive artifact spending charges to grant instant Invisibility and scale to +10."},
-    f"{PKG}items.artifacts.HolyTome": {"sources": ["starting_inventory:CLERIC", "quest_reward:VaultMirror:CLERIC"], "preconditions": "Cleric exclusive starting artifact (not in Generator.Category.ARTIFACT).", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "CAST"], "summary": "Cleric-exclusive spellbook artifact spending charges to cast Cleric tier 1-3 divine spells."},
+    f"{PKG}items.artifacts.CloakOfShadows": {"sources": ["starting_inventory:ROGUE", "quest_reward:VaultMirror:ROGUE"], "preconditions": "Rogue starting artifact and Rogue VaultMirror reward. Listed in Generator.Category.ARTIFACT with default weight 0.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "STEALTH"], "summary": "Grants Invisibility while active and uses charge over time."},
+    f"{PKG}items.artifacts.HolyTome": {"sources": ["starting_inventory:CLERIC", "quest_reward:VaultMirror:CLERIC"], "preconditions": "Cleric starting artifact and Cleric VaultMirror reward. Listed in Generator.Category.ARTIFACT with default weight 0.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "CAST"], "summary": "Casts Cleric spells from tiers 1-4 according to unlocked abilities."},
     f"{PKG}items.weapon.melee.MagesStaff": {
         "sources": ["starting_inventory:MAGE", "quest_reward:VaultMirror:MAGE", "item_transformation"],
         "preconditions": "Mage exclusive starting weapon imbued with WandOfMagicMissile (also rewarded +3 enchanted by VaultMirror for Mage); prob 0 in WEP_T1 so never randomly rolled.",
@@ -1542,11 +1542,11 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.weapon.melee.Gauntlet": "Tier-5 rapid martial weapon (0.5x delay) with Combo Strike ability.",
     f"{PKG}items.weapon.melee.WarScythe": "Tier-5 inaccurate (0.8x acc) bleeding scythe with Harvest ability.",
     # Regular Armors
-    f"{PKG}items.armor.ClothArmor": "Tier-1 starting armor (STR 10) providing 0..2 base DR (+0..1 per upgrade).",
-    f"{PKG}items.armor.LeatherArmor": "Tier-2 light armor (STR 12) providing 0..4 base DR (+0..2 per upgrade).",
-    f"{PKG}items.armor.MailArmor": "Tier-3 medium armor (STR 14) providing 0..6 base DR (+0..3 per upgrade).",
-    f"{PKG}items.armor.ScaleArmor": "Tier-4 heavy armor (STR 16) providing 0..8 base DR (+0..4 per upgrade).",
-    f"{PKG}items.armor.PlateArmor": "Tier-5 heaviest armor (STR 18) providing 0..10 base DR (+0..5 per upgrade).",
+    f"{PKG}items.armor.ClothArmor": "Tier-1 starting armor (STR 10) providing 0..2 base DR (+1..1 per upgrade, unaugmented without NO_ARMOR).",
+    f"{PKG}items.armor.LeatherArmor": "Tier-2 light armor (STR 12) providing 0..4 base DR (+1..2 per upgrade, unaugmented without NO_ARMOR).",
+    f"{PKG}items.armor.MailArmor": "Tier-3 medium armor (STR 14) providing 0..6 base DR (+1..3 per upgrade, unaugmented without NO_ARMOR).",
+    f"{PKG}items.armor.ScaleArmor": "Tier-4 heavy armor (STR 16) providing 0..8 base DR (+1..4 per upgrade, unaugmented without NO_ARMOR).",
+    f"{PKG}items.armor.PlateArmor": "Tier-5 heaviest armor (STR 18) providing 0..10 base DR (+1..5 per upgrade, unaugmented without NO_ARMOR).",
     # Thrown weapons
     f"{PKG}items.weapon.missiles.ThrowingStone": "Tier-1 blunt thrown stone (stack 3, Warrior start) with high durability.",
     f"{PKG}items.weapon.missiles.ThrowingKnife": "Tier-1 stealth thrown knife (stack 3, Rogue start) dealing bonus surprise-attack damage.",
@@ -1609,13 +1609,13 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.artifacts.ChaliceOfBlood": "Passively boosts HP regeneration when pricked up to +10 (dealing escalating self-damage).",
     f"{PKG}items.artifacts.DriedRose": "Summons an equippable Sad Ghost ally; upgraded by collecting up to 10 Rose Petals.",
     f"{PKG}items.artifacts.EtherealChains": "Pulls hero to walls/terrain or pulls enemies across chasms; charges via XP gain.",
-    f"{PKG}items.artifacts.HornOfPlenty": "Gains food charges from looted/stored food and restores hunger on snacking.",
-    f"{PKG}items.artifacts.MasterThievesArmband": "Steals items/gold from enemies or shops while blinding/crippling targets; charges via gold/XP.",
+    f"{PKG}items.artifacts.HornOfPlenty": "Stored food upgrades the horn. Hero XP recharges it. SNACK consumes one charge and EAT scales with hunger and available charges.",
+    f"{PKG}items.artifacts.MasterThievesArmband": "Hero XP recharges the armband. A curse can make the hero lose gold. STEAL blinds and cripples mobs. Shop theft uses a separate value-based roll.",
     f"{PKG}items.artifacts.SandalsOfNature": "Grants Dewdrop/Seed bonuses, roots/heals/effects via stored Seed type, and upgrades by feeding seeds.",
-    f"{PKG}items.artifacts.SkeletonKey": "Locks/unlocks doors or creates temporary spectral walls and key replacements; upgraded with keys/use.",
+    f"{PKG}items.artifacts.SkeletonKey": "Locks doors, opens locks or creates walls. Gains experience through use.",
     f"{PKG}items.artifacts.TalismanOfForesight": "Passively warns of nearby secrets and activates scrying vision over a cone/area.",
     f"{PKG}items.artifacts.TimekeepersHourglass": "Freezes time or puts hero in stasis; upgraded by buying up to 5 sandBags in shops.",
-    f"{PKG}items.artifacts.UnstableSpellbook": "Casts random Scroll effects (or exotic versions when fed scrolls); upgrades via fed Scrolls.",
+    f"{PKG}items.artifacts.UnstableSpellbook": "Reads a random scroll. After feeding a scroll, its exotic effect can be selected for an extra charge.",
     # Trinkets
     f"{PKG}items.trinkets.RatSkull": "Increases rare enemy/variant spawn chance (cost 6/8/10 energy to upgrade).",
     f"{PKG}items.trinkets.ParchmentScrap": "Multiplies enchantment/glyph frequency and curse rates on dungeon weapon/armor drops.",
@@ -1837,6 +1837,13 @@ def build_entry_acquisition(
             sources = [f"bones_remains:{','.join(hero_classes)}"]
             preconditions = "Drops from a previous run's hero bones pile for matching HeroClass."
             availability = "bones_remains"
+        elif class_name == f"{PKG}items.armor.ClothArmor":
+            preconditions = (
+                "All classes start with identified cloth armor unless blocked. UNENCUMBERED_SPIRIT at 3 points "
+                "grants another identified suit (dropped if the backpack is full). ARMOR lists tier 1 with "
+                "zero weight on ordinary floors. Shops stock higher tiers."
+            )
+            availability = "universal"
         elif category == "melee_weapon" and "WEP_T1" in positive_gen_cats:
             preconditions = (
                 "Starting weapon or same-tier transmutation via WEP_T1, not rolled by ordinary floors or shops."
@@ -1886,6 +1893,71 @@ def build_entry_acquisition(
         "preconditions": preconditions,
         "availability": availability,
     }
+
+
+# Successful action timing and execution checks. Menu visibility stays in _ACTION_RULES.
+_ARTIFACT_USE = {
+    "AlchemistsToolkit": (
+        "0 turns to open BREW or confirm ENERGIZE",
+        "BREW must finish warm-up. ENERGIZE costs 6 alchemical energy per level. Neither needs artifact charge.",
+    ),
+    "ChaliceOfBlood": (
+        "PRICK 1 turn on confirmation",
+        "PRICK needs no charge. Decline to avoid damage. A confirmed prick can kill the hero.",
+    ),
+    "CloakOfShadows": (
+        "STEALTH 1 turn to start, 0 to stop",
+        "Starting requires positive charge and either the equipped cloak or Light Cloak. Stopping an active buff needs no remaining charge.",
+    ),
+    "DriedRose": (
+        "SUMMON 1 turn, DIRECT and opening OUTFIT 0 turns",
+        "SUMMON needs a free adjacent passable or avoid tile and drains a full charge. DIRECT requires a ghost outside "
+        "stasis. DIRECT and OUTFIT have no charge or equipment requirement.",
+    ),
+    "EtherealChains": (
+        "CAST 1 turn on a successful pull",
+        "Select a visited or mapped tile. Charge must cover pull distance. A rooted hero cannot pull themselves "
+        "and immovable targets cannot be pulled.",
+    ),
+    "HolyTome": (
+        "CAST 0 turns to open, then spell-specific",
+        "Opening needs no charge. Casting requires the equipped tome or a carried tome with Light Reading, no MagicImmune, "
+        "enough charge for spell.chargeUse and a successful spell.canCast check.",
+    ),
+    "HornOfPlenty": (
+        "SNACK/EAT 3 turns (1 with Iron Stomach, Energizing, Mystical, Invigorating, Focused or Enlightening Meal), STORE 3 turns",
+        "SNACK and EAT need positive charge even when cursed. STORE works at zero charge below the cap "
+        "on an equipped uncursed horn and rejects uncooked Blandfruit.",
+    ),
+    "MasterThievesArmband": (
+        "STEAL 0 turns (successful collection offsets pickup delay)",
+        "Target an adjacent enemy mob or neutral Mimic. Shopkeepers are invalid. A valid attempt consumes "
+        "one charge even without loot.",
+    ),
+    "SandalsOfNature": (
+        "FEED or ROOT 1 turn on success",
+        "FEED needs no charge and rejects repeated seed types in the current growth stage or the active type at cap. "
+        "ROOT needs the active seed's charge cost and a visible tile within 3 cells.",
+    ),
+    "SkeletonKey": (
+        "INSERT 1 turn on success",
+        "Reopening an adjacent self-locked door (HERO_LKD_DR) costs 0 charge. Iron doors cost 1, "
+        "locking a door, creating a wall or opening a locked chest costs 2, and crystal locks cost 5.",
+    ),
+    "TalismanOfForesight": (
+        "SCRY 1 turn on a completed scan",
+        "SCRY execution needs at least 5 charge. Cancel or self-target skips the scan. Charge spent depends on distance.",
+    ),
+    "TimekeepersHourglass": (
+        "ACTIVATE starts a freeze instantly (2 turns per charge) or applies a stasis buff for 5 turns per charge",
+        "Starting needs positive charge. Stasis spends min(2, charge). Reactivating can end a freeze but cannot interrupt stasis.",
+    ),
+    "UnstableSpellbook": (
+        "READ follows the scroll (normally 1 turn), ADD 2 turns on success",
+        "Blindness blocks READ. READ spends one charge before the scroll effect. ADD needs no charge. It allows "
+        "selecting any identified scroll in the remaining list but only consumes one of the first two entries.",
+    ),
+}
 
 
 # Conditions govern menu visibility. Execution (including curse rejection) can still fail.
@@ -1947,6 +2019,13 @@ def action_conditions(class_name: str, classes: dict[str, dict[str, object]]) ->
     return conditions
 
 
+# EquipableItem.doUnequip is shared by weapons, armor and rings.
+_CURSED_UNEQUIP = (
+    "A curse prevents unequipping only without MagicImmune and if (inventory is not lost "
+    "or keptThroughLostInventory is true)."
+)
+
+
 def build_entry_behavior(
     classes: dict[str, dict[str, object]],
     class_name: str,
@@ -1980,14 +2059,13 @@ def build_entry_behavior(
         elif category == "melee_weapon":
             actions = ["DROP", "THROW", "EQUIP"]
             passive_effects = ["Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."]
-            failure_or_cancel = (
-                "A curse prevents unequipping only without MagicImmune and if (inventory is not lost "
-                "or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty."
-            )
+            failure_or_cancel = _CURSED_UNEQUIP + " Insufficient STR incurs speed/accuracy penalty."
         elif category == "armor":
             actions = ["DROP", "THROW", "EQUIP"]
             passive_effects = ["Provides physical damage reduction and Armor.Glyph procs while equipped."]
-            failure_or_cancel = "Cursed armor cannot be unequipped; insufficient STR slows movement and drains satiety."
+            failure_or_cancel = _CURSED_UNEQUIP + (
+                " Each point of missing STR divides base speed by 1.2 and evasion by 1.5."
+            )
         elif category == "thrown_weapon":
             actions = ["DROP", "THROW"]
             turn_cost = "1.0 turn (0 turns for Shuriken after movement)"
@@ -2019,13 +2097,12 @@ def build_entry_behavior(
         elif category == "ring":
             actions = ["DROP", "THROW", "EQUIP"]
             passive_effects = [summary]
-            failure_or_cancel = "Cursed rings cannot be unequipped and apply inverse/negative scaling."
+            failure_or_cancel = _CURSED_UNEQUIP + " A cursed ring's solo bonus is min(0, level - 2)."
         elif category == "artifact":
             actions = ["DROP", "THROW", "EQUIP"]
             if default_action:
                 actions.append(str(default_action))
             passive_effects = ["Uniquely spawns once per run; upgrades through artifact-specific conditions instead of ScrollOfUpgrade."]
-            failure_or_cancel = "Must be equipped (unless Rogue/Cleric talent allows unequipped activation) and have sufficient charge."
         elif category == "trinket":
             actions = ["DROP", "THROW"]
             passive_effects = [summary]
@@ -2081,6 +2158,9 @@ def build_entry_behavior(
             actions = ["DROP", "THROW"]
             if default_action and default_action not in actions:
                 actions.append(str(default_action))
+
+    if category == "artifact":
+        turn_cost, failure_or_cancel = _ARTIFACT_USE[class_name.removeprefix(f"{PKG}items.artifacts.")]
 
     if variant_spec is not None:
         if "actions" in variant_spec:

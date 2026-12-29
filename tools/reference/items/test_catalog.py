@@ -1131,6 +1131,47 @@ class ReportPathProtectionTests(_BaselineIntegrityMixin, unittest.TestCase):
             self.assertEqual(custom_cat.read_bytes(), original_cat_bytes)
 
 
+class EquipmentSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_ring_and_ordinary_armor_removal_exceptions(self) -> None:
+        catalog, *_ = _load_committed()
+        rings = [e for e in catalog["playable_entries"] if e["category"] == "ring"]
+        armor = [e for e in catalog["playable_entries"] if e["id"].startswith("armor_")]
+        self.assertEqual((len(rings), len(armor)), (12, 5))
+        for entry in rings + armor:
+            with self.subTest(item=entry["id"]):
+                rule = entry["behavior"]["failure_or_cancel"]
+                for token in ("without MagicImmune", "inventory is not lost", "keptThroughLostInventory is true"):
+                    self.assertIn(token, rule)
+                if entry["category"] == "ring":
+                    self.assertIn("min(0, level - 2)", rule)
+                else:
+                    self.assertIn("speed by 1.2 and evasion by 1.5", rule)
+                    self.assertNotIn("satiety", rule)
+
+    def test_ordinary_armor_upgrades_and_cloth_sources(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for tier, name in enumerate(("cloth", "leather", "mail", "scale", "plate"), start=1):
+            with self.subTest(armor=name):
+                summary = entries["armor_" + name]["behavior"]["summary"]
+                self.assertIn(f"0..{2*tier} base DR (+1..{tier} per upgrade", summary)
+                self.assertIn("unaugmented without NO_ARMOR", summary)
+        cloth = entries["armor_cloth"]["acquisition"]
+        self.assertIn("generator:ARMOR", cloth["sources"])
+        self.assertEqual(len(cloth["hero_classes"]), 6)
+        for token in ("identified", "zero weight", "UNENCUMBERED_SPIRIT", "3 points", "full"):
+            self.assertIn(token, cloth["preconditions"])
+
+    def test_spirit_bow_level_is_not_its_minimum_damage(self) -> None:
+        catalog, *_ = _load_committed()
+        bow = next(e for e in catalog["playable_entries"] if e["id"] == "spirit_bow")
+        rule = bow["acquisition"]["preconditions"]
+        self.assertIn("L = floor(hero level / 5)", rule)
+        self.assertIn("Curse Infusion adds 1 + floor(L / 6)", rule)
+        self.assertIn("base minimum damage is 1 + L", rule)
+        self.assertNotIn("1 + lvl/5", rule)
+
+
 class RandomPoolAndDartBehaviorRegressionTests(_BaselineIntegrityMixin, unittest.TestCase):
     """P1-02 R1 regressions: zero-weight random outputs, Sungrass positive controls, and TippedDart branches."""
 
@@ -1316,6 +1357,59 @@ class RandomPoolAndDartBehaviorRegressionTests(_BaselineIntegrityMixin, unittest
         for token in ("0 damage", "PotionOfHealing.cure()", "0.5*HT+30", "ChargedShot"):
             self.assertIn(token, healing_text, f"HealingDart behavior missing upstream branch detail {token!r}")
         self.assertNotIn("anti-undead", healing_text.lower())
+
+
+class ArtifactBehaviorTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_artifact_menu_and_execution_are_separate(self) -> None:
+        catalog, *_ = _load_committed()
+        artifacts = {e["id"]: e["behavior"] for e in catalog["playable_entries"] if e["category"] == "artifact"}
+        # Menu action, charge requirement in actions(), successful timing and execute()/selector checks.
+        examples = {
+            "alchemists_toolkit": ("ENERGIZE", False, "0 turns", "warm-up", "6 alchemical energy"),
+            "chalice_of_blood": ("PRICK", False, "1 turn", "no charge", "confirm"),
+            "cloak_of_shadows": ("STEALTH", True, "0 to stop", "Light Cloak", "positive charge"),
+            "dried_rose": ("DIRECT", False, "SUMMON 1 turn", "stasis", "OUTFIT"),
+            "ethereal_chains": ("CAST", True, "1 turn", "distance", "rooted"),
+            "holy_tome": ("CAST", False, "spell", "Light Reading", "chargeUse"),
+            "horn_of_plenty": ("STORE", False, "STORE 3 turns", "zero charge", "uncooked Blandfruit"),
+            "master_thieves_armband": ("STEAL", True, "0 turns", "adjacent", "even without loot"),
+            "sandals_of_nature": ("FEED", False, "1 turn", "no charge", "ROOT"),
+            "skeleton_key": ("INSERT", False, "1 turn", "HERO_LKD_DR", "0 charge"),
+            "talisman_of_foresight": ("SCRY", False, "1 turn", "at least 5 charge", "distance"),
+            "timekeepers_hourglass": ("ACTIVATE", True, "5 turns", "stasis", "freeze"),
+            "unstable_spellbook": ("ADD", False, "ADD 2 turns", "first two", "Blindness"),
+        }
+        self.assertEqual(set(artifacts), set(examples))
+        for key, (action, needs_charge, timing, *checks) in examples.items():
+            with self.subTest(key=key):
+                behavior = artifacts[key]
+                self.assertEqual("charge" in behavior["action_conditions"][action], needs_charge)
+                self.assertIn(timing, behavior["turn_cost"])
+                for check in checks:
+                    self.assertIn(check, behavior["failure_or_cancel"])
+                if key not in ("cloak_of_shadows", "holy_tome"):
+                    self.assertNotIn("unequipped activation", behavior["failure_or_cancel"])
+
+    def test_artifact_charging_and_class_sources(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key, hero in (("cloak_of_shadows", "ROGUE"), ("holy_tome", "CLERIC")):
+            with self.subTest(key=key):
+                sources = entries[key]["acquisition"]
+                self.assertEqual(sources["generator_categories"], ["ARTIFACT"])
+                self.assertIn("default weight 0", sources["preconditions"])
+                self.assertIn(f"starting_inventory:{hero}", sources["sources"])
+                self.assertIn(f"quest_reward:VaultMirror:{hero}", sources["sources"])
+        self.assertIn("tiers 1-4", entries["holy_tome"]["behavior"]["summary"])
+        horn = entries["horn_of_plenty"]["behavior"]
+        self.assertIn("SNACK/EAT 3 turns", horn["turn_cost"])
+        self.assertIn("1 with", horn["turn_cost"])
+        self.assertIn("Stored food upgrades", horn["summary"])
+        armband = entries["master_thieves_armband"]["behavior"]
+        self.assertIn("pickup delay", armband["turn_cost"])
+        self.assertIn("lose gold", armband["summary"])
+        for behavior in (horn, armband):
+            self.assertIn("XP recharges", behavior["summary"])
 
 
 class ActionCoverageTests(_BaselineIntegrityMixin, unittest.TestCase):
