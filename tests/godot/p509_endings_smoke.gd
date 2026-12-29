@@ -218,7 +218,7 @@ func _death() -> bool:
 		for i in 300:
 			await process_frame
 			if _visible("Record0"): break
-		if not await _ranking(): return false
+		if not await _ranking(record): return false
 	if FileAccess.get_sha256(other) != digest or JSON.parse_string(FileAccess.get_file_as_string(profile)).Rankings.size() != 1:
 		_fail("Changed another slot or submitted twice")
 		return false
@@ -230,8 +230,26 @@ func _back() -> void:
 	await _wait_frames(5)
 
 
-func _ranking() -> bool:
+func _rank_digits(parent: String, id: String, expected: String) -> bool:
+	var row := game.find_child(parent, true, false)
+	var label := row.find_child(id, true, false) as Label if row else null
+	var font := label.get_theme_font("font") as FontFile if label else null
+	if not font or font.fixed_size != 8 or label.get_theme_font_size("font_size") != 8 \
+			or label.get_theme_constant("outline_size") != 0 or label.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST \
+			or label.text != expected or not label.is_visible_in_tree():
+		_fail("Expected pixel digits %s on %s/%s" % [expected, parent, id])
+		return false
+	if parent == "Record0" and label.get_rect().get_center() != Vector2(8, 9):
+		_fail("Misaligned ranking icon number: " + id)
+		return false
+	return true
+
+
+func _ranking(record: Dictionary) -> bool:
 	await _frame("ranking")
+	if not _rank_digits("Record0", "RankNumber", "1") or not _rank_digits("Record0", "DepthNumber", str(int(record.Depth))) \
+			or not _rank_digits("Record0", "LevelNumber", str(int(record.Level))):
+		return false
 	await _tap("Record0")
 	await _frame("record")
 	if game.find_child("Stat_score", true, false).text != "133" or _visible("CopySeed"):
@@ -265,6 +283,8 @@ func _ranking() -> bool:
 			if not _visible("Quick1") or not _visible("Quick2") or not _visible("Equipped1"):
 				_fail("Lost ranked equipment")
 				return false
+			if not _rank_digits("Quick1", "Quantity", "3") or not _rank_digits("Quick2", "Quantity", "0/20"):
+				return false
 			await _tap("Equipped0")
 			if not _visible("RankedItem"):
 				_fail("Missing ranked item detail")
@@ -284,5 +304,6 @@ func _ranking() -> bool:
 	if not _visible("Record0") or _visible("RankingDetails"):
 		_fail("Title rankings reopened stale detail")
 		return false
+	if not _rank_digits("Record0", "RankNumber", "1"): return false
 	await _back()
 	return true

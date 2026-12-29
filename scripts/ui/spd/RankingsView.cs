@@ -34,7 +34,8 @@ internal static class RankingsView
         {
             var row = Btn(page.Surface, "Record" + buttons.Count, "", 0, 0, 160, 20, () => Open(host, entry), "");
             buttons.Add(row);
-            var color = entry.Won ? SpdUiAtlas.TitleGold : Colors.White;
+            bool dim = buttons.Count % 2 == 0;
+            var color = entry.Won ? new Color(dim ? "b2b25f" : "ffff88") : new Color(dim ? "888888" : "dddddd");
             if (entry.Id == profile.LastGame)
             {
                 var rays = new Polygon2D { Name = "Latest", Position = new(11, 10), Color = new(color, .15f) };
@@ -50,16 +51,13 @@ internal static class RankingsView
                 row.AddChild(rays);
                 rays.CreateTween().SetLoops().TweenProperty(rays, "rotation", Mathf.Tau, 4).From(0f);
             }
-            Art(row, entry.CustomSeed != null ? "seed" : entry.Won ? "items/amulet" : "items/tomb", 2, 2, 16);
-            Text(row, buttons.Count.ToString(), 2, 2, 16, 16, 8, color);
-            Text(row, Cause(entry), 23, 2, 97, 16, 8, color, Left);
-            if (!entry.Won)
-            {
-                Art(row, "stairs", 124, 2, 16);
-                Text(row, entry.Depth.ToString(), 124, 2, 16, 16, 7);
-            }
-            Art(row, "items/" + HeroPreview.ClassIcon(entry.Hero), 141, 2, 16);
-            Text(row, entry.Level.ToString(), 141, 2, 16, 16, 7);
+            string icon = entry.CustomSeed != null ? "seed" : entry.Won ? "items/amulet" : "items/tomb";
+            // 满榜时第十一条保留记录只显示图标，不标名次。
+            int? rank = buttons.Count < PlayerProgress.TableSize ? buttons.Count : null;
+            RecordNumber(row, icon, 2, "RankNumber", rank, color);
+            Text(row, Cause(entry), 20, 2, 104, 16, 7, color, Left);
+            if (!entry.Won) RecordNumber(row, "stairs", 124, "DepthNumber", entry.Depth, color);
+            RecordNumber(row, "items/" + HeroPreview.ClassIcon(entry.Hero), 141, "LevelNumber", entry.Level, color);
         }
 
         var total = Text(page.Surface, $"{T(Scene + "total")} {profile.Wins}/{profile.Games}", 0, 0, 170, 12, 8);
@@ -78,6 +76,28 @@ internal static class RankingsView
             }
             total.Position = new(Mathf.Round(size.X / 2) - 85, y + count * step + 3);
         });
+    }
+
+    private static void RecordNumber(Button row, string icon, int x, string name, int? value, Color color)
+    {
+        // 行高会随记录数变化。数字随图标一起移动，中心始终比图标低一个逻辑像素。
+        var image = Art(row, icon, x, 2, 16);
+        if (value is int number) Digits(image, name, number.ToString(), 5, HorizontalAlignment.Center, color);
+    }
+
+    private static void Digits(Control icon, string name, string text, float y, HorizontalAlignment align, Color? color = null)
+    {
+        if (text.Length == 0) return;
+        var label = new Label
+        {
+            Name = name, Text = text, HorizontalAlignment = align, MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        SpdTypography.ApplyBitmap(label);
+        label.AddThemeColorOverride("font_color", color ?? Colors.White);
+        Put(icon, label, 0, y, align == Right ? icon.Size.X - 1 : icon.Size.X, 8);
+        // 水袋的 10/20 等长角标保留完整字形和末尾描边，仅在超宽时横向缩放。
+        float width = label.GetMinimumSize().X + 1;
+        if (width > icon.Size.X) label.Scale = new(Math.Min(.8f, icon.Size.X / width), 1);
     }
 
     private static string Cause(RankingEntry entry)
@@ -261,8 +281,9 @@ internal static class RankingsView
                 MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
             }, equipped ? 2 : 0, equipped ? 2 : 0, 16, 16);
-            Text(bg, quantity, 0, 0, 16, 7, 5, null, Left);
-            Text(bg, level, 1, 10, 15, 7, 6, item.Level > 0 ? Colors.LimeGreen : Colors.Red, Right);
+            Digits(bg, "Quantity", quantity, 0, Left);
+            Digits(bg, "UpgradeBadge", level, bg.Size.Y - 7, Right,
+                item.Level > 0 ? new Color("44ff44") : new Color("ff4444"));
             if (equipped) Text(button, name + level, 22, 0, 93, 20, 8, null, Left);
         }
     }
