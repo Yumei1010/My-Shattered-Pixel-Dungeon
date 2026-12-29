@@ -22,7 +22,7 @@ using Xunit.Abstractions;
 
 namespace MyShatteredPixelDungeon.Tests.persistence;
 
-public sealed class SewerCheckpointTests(ITestOutputHelper output)
+public sealed partial class SewerCheckpointTests(ITestOutputHelper output)
 {
     // 只在分叉处落盘。其余输入借用正式保存命令取完整 DTO，不向生产系统增加测试入口。
     private sealed class Probe(AtomicFileRunSaveStore disk) : IRunSaveStore, IAsyncDisposable
@@ -103,12 +103,12 @@ public sealed class SewerCheckpointTests(ITestOutputHelper output)
     }
 
     // FAST-003 跨进程比较同种子的不同新局。保留版本、调度、随机栈和所有模拟数据。
-    private void WriteReference(long seed, int step, RunSaveDocument document)
+    private void WriteReference(long seed, int step, RunSaveDocument document, string marker = "FAST003")
     {
         var normalized = document with { SavedAtUtc = "", Run = document.Run! with { RunId = "" } };
         string json = RunSaveCodec.Serialize(normalized).ReplaceLineEndings("\n");
         var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json));
-        output.WriteLine($"FAST003 seed={seed} step={step} sha256={Convert.ToHexString(hash)}");
+        output.WriteLine($"{marker} seed={seed} step={step} sha256={Convert.ToHexString(hash)}");
     }
 
     [Fact]
