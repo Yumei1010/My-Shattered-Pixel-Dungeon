@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `ef07516b` 接手，产品更新至 `3ca4097a`。无待接手的未提交文件。
+
+- 第 4 项 [FAST-002](submissions/P6-01-fast002.md) 的 A、B 在修订版[独立复核通过](../acceptance/reports/P6-01-fast002.md)。fast2_a 退回并复验取消通知越序。fast2_v 实施修复和 `decc93ae` 的双档保存回归，Dot 主任务补查询顺序回归并集成。fast2_save 独立复核首写故障及保存，fast2_b 的前期记录只作引用。
+- 接手先核对北京时间、工作区、并发、远端和共同历史。Linux 下一项可按[历史记录](../acceptance/reports/P2-02.md)复核 [P2-02 行动、战斗与状态](../work-packages/phases/p2.md#p2-02)。前置 FAST-002 和 [P2-01](../acceptance/reports/P6-01-creation-warrior.md) 已有独立结论。比对 `b69cfb6`、`b78b847` 和当前候选的冰冻与麻痹、失明视野、治疗叠加和重复完成，按 ACT、COMBAT、BUFF、TURN 核对耗时与事件。
+- 仍需 Windows 正式包 FAST-003、P3-10 同环境复跑、其余历史独立复核和 P5 双端材料。保留[早期开发档边界](../acceptance/reports/P6-01-boss.md#旧档兼容边界)。P6-02 至 04 和 P7 尚未开放。
+
+### 前次交接 · 第五层生成与存读
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `63a48f47` 接手，产品更新至 `1d4a28e0`，无待接手的未提交文件。
 
 - 第 4 项 [P1-07 第五层生成与存读](submissions/P6-01-boss.md) 的 A、B 和返层测试 `13fb8012` 已[独立复核](../acceptance/reports/P6-01-boss.md)。boss_a 复核原版生成与返层测试，boss_b 退回并复验第五层错行、额外楼梯和楼梯错位。boss_v 实施测试和产品修订，Dot 主任务补损坏档用例并集成。
@@ -699,6 +707,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · FAST-002 串行通知、调度与存读 | [交付](submissions/P6-01-fast002.md) · [独立复核](../acceptance/reports/P6-01-fast002.md) |
 | P6-01-B · P1-07 第五层生成与存读 | [交付](submissions/P6-01-boss.md) · [独立复核](../acceptance/reports/P6-01-boss.md) |
 | P6-01-B · P1-06 一区放置、重入与幽灵任务选格 | [交付](submissions/P6-01-placement.md) · [独立复核](../acceptance/reports/P6-01-placement.md) |
 | P6-01-B 历史补核 | [P1-05 受控绘制、地形缓存与标题冒烟修订](submissions/P6-01-paint.md) |

@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。第 4 项 [FAST-002 串行通知、调度与存读](../acceptance/reports/P6-01-fast002.md) 分项 Accepted。保存回归 `decc93ae`，产品 `3ca4097a`。[下一步](../execution/README.md#当前交接)可核对 P2-02 行动、战斗与状态。
+
 2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。第 4 项 [P1-07 第五层生成与存读](../acceptance/reports/P6-01-boss.md) 分项 Accepted。返层测试 `13fb8012`，产品 `1d4a28e0`。[下一步](../execution/README.md#当前交接)可核对 FAST-002 业务一致性与存读。
 
 2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。第 4 项 [P1-06 一区放置与幽灵任务选格](../acceptance/reports/P6-01-placement.md) 分项 Accepted。隔离测试 `98a9e3e9`，产品 `3dc49768`。[下一步](../execution/README.md#当前交接)可核对 P1-07 第五层生成及存读。
@@ -124,9 +126,9 @@
 
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
-| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 候选 `1d4a28e0`。第 3 项已解决，第 4 项已补 [P1-03、P2-01](../acceptance/reports/P6-01-creation-warrior.md)、[P1-04](../acceptance/reports/P6-01-layout.md)、[P1-05](../acceptance/reports/P6-01-paint.md)、[P1-06](../acceptance/reports/P6-01-placement.md) 和 [P1-07](../acceptance/reports/P6-01-boss.md)。继续补 Windows 正式包、P3-10 同环境及[其余历史证据](../execution/README.md#当前交接)。 |
+| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 候选 `3ca4097a`。第 3 项已解决，第 4 项已补 [P1-03、P2-01](../acceptance/reports/P6-01-creation-warrior.md)、[P1-04](../acceptance/reports/P6-01-layout.md)、[P1-05](../acceptance/reports/P6-01-paint.md)、[P1-06](../acceptance/reports/P6-01-placement.md)、[P1-07](../acceptance/reports/P6-01-boss.md) 和 [FAST-002](../acceptance/reports/P6-01-fast002.md)。继续补 Windows 正式包、P3-10 同环境及[其余历史证据](../execution/README.md#当前交接)。 |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
-| [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted（R1）](../acceptance/reports/FAST-002.md) | 用户指定 Codex 单人复验，36c5ada，A/B 通过 |
+| [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted](../acceptance/reports/P6-01-fast002.md) | `3ca4097a` A/B 独立复验通过，保留 [36c5ada 单人 R1](../acceptance/reports/FAST-002.md) |
 | [FAST-003 战士一区流程](phases/p4.md#fast-003) | [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) | cdab1da · 用户授权 Codex 单人验收，正式包 1,374 条输入、40 份存档一致 |
 | [FAST-004 下水道生成对照](FAST-004-sewer-generation.md) | 手动开发，待独立复核 | 已有分段对照和桌面接入记录，完整随机消费和交互仍有缺口 |
 | [全物品与一区开发环境](item-coverage.md) | Planned | 清单由 P1-02 建立，开发入口见 P2-05，逐项实现见 P3 |
