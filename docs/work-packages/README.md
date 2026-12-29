@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。第 4 项 [P2-02 行动、战斗与状态](../acceptance/reports/P6-01-combat.md) 分项 Accepted。回调测试 `8d5ac497`，产品 `8a71c9d3`。[下一步](../execution/README.md#当前交接)可核对 P2-04 环境与跨层交互。
+
 2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。第 4 项 [FAST-002 串行通知、调度与存读](../acceptance/reports/P6-01-fast002.md) 分项 Accepted。保存回归 `decc93ae`，产品 `3ca4097a`。[下一步](../execution/README.md#当前交接)可核对 P2-02 行动、战斗与状态。
 
 2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。第 4 项 [P1-07 第五层生成与存读](../acceptance/reports/P6-01-boss.md) 分项 Accepted。返层测试 `13fb8012`，产品 `1d4a28e0`。[下一步](../execution/README.md#当前交接)可核对 FAST-002 业务一致性与存读。
@@ -110,7 +112,7 @@
 
 [P2-05](phases/p2.md#p2-05) [Accepted（R1，单人复验）](../acceptance/reports/P2-05.md)（ec3f2da） · 2026-12-16 用户指定 Codex 接手 dev@111f7a7。FAST-002、P1-02 R2、P1-07 R1、P1-06 R1 已通过。T/I/S/D 限开发入口与命令、物品工厂、地牢装配、隔离存读和托管验证。A 验证五层投放与重放，B 验证正式构建缺席、随机与存档隔离及拒绝路径。
 
-[P2-02](phases/p2.md#p2-02) [Accepted（R1，单人复验）](../acceptance/reports/P2-02.md)（b78b847） · 2026-12-16 用户指定 Codex 接手 dev@eb5bc60。FAST-002、P2-01 R1 已通过。D 限行动意图、地牢系统、战斗与状态规则及托管验证。A 对照 ACT、COMBAT、BUFF、TURN，B 检查失效、控制、死亡和重复结算。
+[P2-02](phases/p2.md#p2-02) [Accepted（R1，单人复验）](../acceptance/reports/P2-02.md)（b78b847） · 2026-12-16 用户指定 Codex 接手 dev@eb5bc60。FAST-002、P2-01 R1 已通过。D 限行动意图、地牢系统、战斗与状态规则及托管验证。A 对照 ACT、COMBAT、BUFF、TURN，B 检查失效、控制、死亡和重复结算。另见 [refactor 修订版独立复验](../acceptance/reports/P6-01-combat.md)。
 
 [P1 阶段收尾](../acceptance/reports/P1.md) · 2026-12-16 七包均已通过。
 
@@ -126,7 +128,7 @@
 
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
-| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 候选 `3ca4097a`。第 3 项已解决，第 4 项已补 [P1-03、P2-01](../acceptance/reports/P6-01-creation-warrior.md)、[P1-04](../acceptance/reports/P6-01-layout.md)、[P1-05](../acceptance/reports/P6-01-paint.md)、[P1-06](../acceptance/reports/P6-01-placement.md)、[P1-07](../acceptance/reports/P6-01-boss.md) 和 [FAST-002](../acceptance/reports/P6-01-fast002.md)。继续补 Windows 正式包、P3-10 同环境及[其余历史证据](../execution/README.md#当前交接)。 |
+| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 候选 `8a71c9d3`。第 3 项已解决，第 4 项已补 [P1-03、P2-01](../acceptance/reports/P6-01-creation-warrior.md)、[P1-04](../acceptance/reports/P6-01-layout.md)、[P1-05](../acceptance/reports/P6-01-paint.md)、[P1-06](../acceptance/reports/P6-01-placement.md)、[P1-07](../acceptance/reports/P6-01-boss.md)、[FAST-002](../acceptance/reports/P6-01-fast002.md) 和 [P2-02](../acceptance/reports/P6-01-combat.md)。继续补 Windows 正式包、P3-10 同环境及[其余历史证据](../execution/README.md#当前交接)。 |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
 | [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted](../acceptance/reports/P6-01-fast002.md) | `3ca4097a` A/B 独立复验通过，保留 [36c5ada 单人 R1](../acceptance/reports/FAST-002.md) |
 | [FAST-003 战士一区流程](phases/p4.md#fast-003) | [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) | cdab1da · 用户授权 Codex 单人验收，正式包 1,374 条输入、40 份存档一致 |

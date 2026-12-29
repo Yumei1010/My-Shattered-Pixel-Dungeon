@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `6103c8c7` 接手，产品更新至 `8a71c9d3`。无待接手的未提交文件。
+
+- 第 4 项 [P2-02 行动、战斗与状态](submissions/P6-01-combat.md) 的 A、B 在修订版[独立复核通过](../acceptance/reports/P6-01-combat.md)。p202_a 退回并复验隐身攻击，p202_b 退回并复验等待期间退场的攻击者。p202_v 实施产品修订和 `8d5ac497` 的双攻击回调测试，Dot 主任务补回归并集成。第五层 Boss 路线存读前后 364 行与上一批记录一致。
+- 接手先核对北京时间、工作区、并发、真实远端和共同历史。Linux 下一项可按[历史报告](../acceptance/reports/P2-04.md)复核 [P2-04 环境与跨层交互](../work-packages/phases/p2.md#p2-04)。前置 P2-02 与 [P1-06](../acceptance/reports/P6-01-placement.md) 均已独立复核。比较 `a883b20`、`2c49ddb` 与当前产品，按种子 40406 检查关闭的门作为唯一落点、淤泥落水和浮空到期打断。再核对拒绝、返层和存读。
+- Windows 正式包 FAST-003、P3-10 同环境差分、其余历史独立复核及 P5 双端原始材料仍待补。保留[早期开发档边界](../acceptance/reports/P6-01-boss.md#旧档兼容边界)。P6-02 至 04 和 P7 尚未开放。
+
+### 前次交接 · FAST-002 串行通知与存读
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `ef07516b` 接手，产品更新至 `3ca4097a`。无待接手的未提交文件。
 
 - 第 4 项 [FAST-002](submissions/P6-01-fast002.md) 的 A、B 在修订版[独立复核通过](../acceptance/reports/P6-01-fast002.md)。fast2_a 退回并复验取消通知越序。fast2_v 实施修复和 `decc93ae` 的双档保存回归，Dot 主任务补查询顺序回归并集成。fast2_save 独立复核首写故障及保存，fast2_b 的前期记录只作引用。
@@ -707,6 +715,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P2-02 行动、战斗与状态 | [交付](submissions/P6-01-combat.md) · [独立复核](../acceptance/reports/P6-01-combat.md) |
 | P6-01-B · FAST-002 串行通知、调度与存读 | [交付](submissions/P6-01-fast002.md) · [独立复核](../acceptance/reports/P6-01-fast002.md) |
 | P6-01-B · P1-07 第五层生成与存读 | [交付](submissions/P6-01-boss.md) · [独立复核](../acceptance/reports/P6-01-boss.md) |
 | P6-01-B · P1-06 一区放置、重入与幽灵任务选格 | [交付](submissions/P6-01-placement.md) · [独立复核](../acceptance/reports/P6-01-placement.md) |
