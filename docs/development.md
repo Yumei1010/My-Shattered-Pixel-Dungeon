@@ -614,6 +614,17 @@ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=true \
   python3 -B tools/reference/items/verify_catalog.py --source "$source_dir" --print-hashes
 ```
 
+## 楼层创建与布局复验
+
+在项目根目录用 [P1-03 / P1-04 复验工具](../tools/verify/p103_creation.py)对照固定版 4.0.3。原版 Git 路径和依赖同上。默认使用当前 HEAD 的归档，可加 `--revision` 指定其他提交。未提交的修改不会进入对照。下面两条分别跑创建计划和房间布局。
+
+```bash
+bash tools/cloud/dev.sh run python3 -B tools/verify/p103_creation.py "$source_dir" --cache artifacts/map-probe
+bash tools/cloud/dev.sh run python3 -B tools/verify/p103_creation.py "$source_dir" --cache artifacts/map-probe --layout
+```
+
+每次都在新临时目录运行，双 JVM 输出需逐行一致并匹配固定摘要。根种子 64–191 各对应一个托管用例，创建覆盖第 1–5 层，布局覆盖第 1–4 层。布局门位按受控顺序抽取，整层绘制另查 P1-05。终端首行给出提交和保留目录，内含 `jvm-1.txt`、`jvm-2.txt`、`dotnet.log` 及 `creation.trx` 或 `layout.trx`。核对 128 项均通过、无跳过、命令退出 0。仅运行工具单测时执行 `python3 -B -m unittest -v tools.verify.test_p103_creation`。
+
 ## 设置窗口
 
 从 [SettingsMenu](../scenes/ui/menu/settings_menu/settings_menu.tscn) 调整外框和底部标签栏。标题页和地牢共用此场景。单独打开下列场景即可预览对应内容，横屏内容区为 223 × 86 逻辑像素。

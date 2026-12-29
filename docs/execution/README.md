@@ -2,6 +2,13 @@
 
 ## 当前交接
 
+2026-12-29 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。本轮从 `07fd5b18` 接手，产品保持 `23cc4da3`。无待接手的未提交文件。
+
+- 第 4 项 [P1-04 房型选择与布局重试](submissions/P6-01-layout.md) 的 A、B 已[独立复核](../acceptance/reports/P6-01-layout.md)。layout_replay 和 Dot 主任务实施[扩展重放](../development.md#楼层创建与布局复验) `47a88552`，layout_review 复核两版与工具，layout_coverage 复核房型和拓扑。普通层记录到受控门位。产品和存档未改。
+- 接手先核时间、并发、工作区和远端共同历史。Linux 可接 [P1-05](../work-packages/phases/p1.md#p1-05) 的受控绘制与 GRID-03 局部更新，核对[区域、四向水晶房、迷宫和 4,000 次地形变更](../acceptance/reports/P1-05.md)。独立支线可补 FAST-002。具备原 Windows 环境时优先复跑 FAST-003 正式包和 P3-10 差分。其他历史证据和 P5 双端材料仍待补齐。P6-02、P6-03、P6-04 与 P7 尚未开放。
+
+### 前次交接 · 楼层创建与战士规格
+
 2026-12-29 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `11afea3c` 接手，产品仍为 `23cc4da3`。本轮只改 V 工具、R 规格、参考数据和交接文档，无待接手的未提交文件。
 
 - 第 4 项新增 [P1-03 和 P2-01 的 A、B 独立结论](../acceptance/reports/P6-01-creation-warrior.md)。creation_replay 与 Dot 主任务[实施和集成](submissions/P6-01-creation-warrior.md)，floor_independent、warrior_independent 分别复核。楼层扩展工具 `86155ef4` 重建 128 个根种子 × 5 层。战士规格 `f8aa1745` 修订普通攻击、初甲和窃贼逃脱。历史单人记录保留。回放采用隔离数据，无真机结论。
@@ -668,6 +675,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B 历史补核 | [P1-04 房间布局、重试和重放工具](submissions/P6-01-layout.md) |
 | P6-01-B 历史补核 | [P1-03 楼层重放工具与 P2-01 战士规格 R2](submissions/P6-01-creation-warrior.md) |
 | P3-03、P3-05 联动 | [备用口粮与斗篷](submissions/P3-ration.md) |
 | P6-01-B 物品目录 | [P1-02 R3、R4 与 P3-09 引用](submissions/P1-02-R3-R4.md) |
