@@ -64,7 +64,7 @@ func _run() -> void:
 	if not _check(ui.visible and ui.modulate.a > 0.0 and ui.modulate.a < 1.0, "Hide must fade over time: visible=%s alpha=%f hovered=%s." % [str(ui.visible), ui.modulate.a, str(root.gui_get_hovered_control())]):
 		return
 	Engine.time_scale = 1.0
-	await create_timer(0.6).timeout
+	await _after_title_fade(0.6)
 	if not _check(not ui.visible and is_zero_approx(ui.modulate.a), "Title UI did not finish fading out."):
 		return
 	if not _check(background.visible and moving_sprite.position.y != background_y, "Parallax background stopped while title UI was hidden."):
@@ -78,7 +78,7 @@ func _run() -> void:
 	if not _check(not ui.visible, "Pointer down should not restore or activate the hidden menu."):
 		return
 	_mouse_button(settings_position, false)
-	await create_timer(0.65).timeout
+	await _after_title_fade(0.65)
 	if not _check(ui.visible and is_equal_approx(ui.modulate.a, 1.0), "Pointer release did not restore the title UI."):
 		return
 	if not _check(_settings_clicks == 0 and page.find_child("SpdChromeWindow", true, false) == null, "Restore click leaked through to the Settings button."):
@@ -104,11 +104,11 @@ func _run() -> void:
 	]
 	for position in positions:
 		await _click(fade.get_global_rect().get_center())
-		await create_timer(0.6).timeout
+		await _after_title_fade(0.6)
 		if not _check(not ui.visible, "Fade click did not hide UI before restore at %s (hovered=%s)." % [str(position), str(root.gui_get_hovered_control())]):
 			return
 		await _click(position)
-		await create_timer(0.6).timeout
+		await _after_title_fade(0.6)
 		if not _check(current_scene == page and ui.visible and is_equal_approx(ui.modulate.a, 1.0), "Restore gesture failed at %s: visible=%s alpha=%f scene=%s." % [str(position), str(ui.visible), ui.modulate.a, str(current_scene)]):
 			return
 
@@ -117,19 +117,19 @@ func _run() -> void:
 	await create_timer(0.1).timeout
 	_restore_mouse()
 	await _click(Vector2(4, 300))
-	await create_timer(0.65).timeout
+	await _after_title_fade(0.65)
 	if not _check(ui.visible and is_equal_approx(ui.modulate.a, 1.0), "Interrupted fade-out did not restore cleanly."):
 		return
 
 	await _click(fade.get_global_rect().get_center())
-	await create_timer(0.6).timeout
+	await _after_title_fade(0.6)
 	_mouse_button(Vector2(4, 300), true, MOUSE_BUTTON_WHEEL_DOWN)
 	_mouse_button(Vector2(4, 300), false, MOUSE_BUTTON_WHEEL_DOWN)
 	await _frames(3)
 	if not _check(not ui.visible, "Scrolling must not restore title UI."):
 		return
 	await _click(Vector2(4, 300), MOUSE_BUTTON_RIGHT)
-	await create_timer(0.6).timeout
+	await _after_title_fade(0.6)
 	if not _check(ui.visible and is_equal_approx(ui.modulate.a, 1.0), "Right-click did not restore title UI."):
 		return
 
@@ -233,6 +233,12 @@ func _dispatch_input(event: InputEvent) -> void:
 func _restore_mouse() -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.warp_mouse(_original_mouse_position)
+
+
+func _after_title_fade(seconds: float) -> void:
+	await create_timer(seconds).timeout
+	# 同一帧内 SceneTreeTimer 先于 Tween 回调，等淡入淡出更新透明度和可见性。
+	await process_frame
 
 
 func _frames(count: int) -> void:
