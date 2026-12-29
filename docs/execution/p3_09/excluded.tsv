@@ -38,7 +38,7 @@ com.shatteredpixel.shatteredpixeldungeon.items.stones.InventoryStone	abstract_cl
 com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone	abstract_class	Abstract runestone base class.	33fe7aed4dd6b9a2b66bf9b6d7b627fb1a365480
 com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any Runestone.	33fe7aed4dd6b9a2b66bf9b6d7b627fb1a365480
 com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket	abstract_class	Abstract trinket base class.	c764f176de1f5c6f58ffd8dcbb165995daf98ba8
-com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst$RandomTrinket	placeholder_stub	UI choice-window placeholder icon representing an unrevealed 4th random trinket option.	e8596860f284245e5d06a79c27f85663adf6ce77
+com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst$RandomTrinket	placeholder_stub	RewardWindow checks for this placeholder. WndTrinket fills all four choices with rolled trinkets.	e8596860f284245e5d06a79c27f85663adf6ce77
 com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any Trinket.	c764f176de1f5c6f58ffd8dcbb165995daf98ba8
 com.shatteredpixel.shatteredpixeldungeon.items.wands.DamageWand	abstract_class	Abstract damaging wand base class.	843a7bf96f7c07e00434dbbc38fc393357775b01
 com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand	abstract_class	Abstract wand base class.	fada9c5d4468bdaec0a50f8de6c9512f13ce9021
@@ -57,7 +57,7 @@ com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed	non_abstract_base_cla
 com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed$PlaceHolder	placeholder_stub	UI/quickrecipe placeholder matching any Plant.Seed.	bd630ba455bc17458e2a8547685c0770393df5a7
 com.shatteredpixel.shatteredpixeldungeon.sprites.ScorpioSprite$ScorpioShot	internal_transient_or_vfx_helper	Internal sprite-only projectile carrier for Scorpio attack animation.	0440c1bc86e68831f9d00a7a9fcd8df1142dfbe7
 com.shatteredpixel.shatteredpixeldungeon.sprites.TenguSprite$TenguShuriken	internal_transient_or_vfx_helper	Internal sprite-only projectile carrier for Tengu shuriken attack animation.	64f3a6be91e8bc6998159b6c00b48878c0034487
-com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$1	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI empty/blocked states.	982cd2f4331251677f2b4f8e7a154047d692ff73
+com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$1	anonymous_ui_or_recipe_stub	LootIndicator uses the virtual item ItemSlot.CHEST as the icon for Heap.Type.CHEST.	982cd2f4331251677f2b4f8e7a154047d692ff73
 com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$2	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI states.	982cd2f4331251677f2b4f8e7a154047d692ff73
 com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$3	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI states.	982cd2f4331251677f2b4f8e7a154047d692ff73
 com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot$4	anonymous_ui_or_recipe_stub	Anonymous static Item sentinel for ItemSlot UI states.	982cd2f4331251677f2b4f8e7a154047d692ff73

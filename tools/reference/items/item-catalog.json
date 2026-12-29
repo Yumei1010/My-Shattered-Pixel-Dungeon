@@ -2012,7 +2012,7 @@
       "exclusion_category": "placeholder_stub",
       "id": "excluded__items_trinkets_trinket_catalyst_random_trinket",
       "outside_items_dir": false,
-      "rationale": "UI choice-window placeholder icon representing an unrevealed 4th random trinket option.",
+      "rationale": "RewardWindow checks for this placeholder. WndTrinket fills all four choices with rolled trinkets.",
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/TrinketCatalyst.java",
       "source_git_blob": "e8596860f284245e5d06a79c27f85663adf6ce77",
       "super_class": "com.shatteredpixel.shatteredpixeldungeon.items.Item"
@@ -2259,7 +2259,7 @@
       "exclusion_category": "anonymous_ui_or_recipe_stub",
       "id": "excluded__ui_item_slot_1",
       "outside_items_dir": true,
-      "rationale": "Anonymous static Item sentinel for ItemSlot UI empty/blocked states.",
+      "rationale": "LootIndicator uses the virtual item ItemSlot.CHEST as the icon for Heap.Type.CHEST.",
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/ItemSlot.java",
       "source_git_blob": "982cd2f4331251677f2b4f8e7a154047d692ff73",
       "super_class": "com.shatteredpixel.shatteredpixeldungeon.items.Item"
