@@ -1276,10 +1276,11 @@ public partial class DungeonPage : Control
                 menu.Close();
                 action();
             }, "red_button");
-            float width = Math.Min(100, Mathf.Ceil(MenuWidgets.Font.GetStringSize(caption, fontSize: 9).X) + 2);
+            var font = SpdTypography.DialogFont(9);
+            float width = Math.Min(100, Mathf.Ceil(font.GetStringSize(caption, fontSize: 9).X) + 2);
             float left = (120 - 18 - width) / 2;
             var image = MenuWidgets.Art(button, icon, left, 2, 16);
-            var label = MenuWidgets.Text(button, caption, left + 18, 0, width, 20, color: color);
+            var label = MenuWidgets.Text(button, caption, left + 18, 0, width, 20, color: color, font: font);
             if (!enabled)
             {
                 // 原版 StyledButton.enable 只淡化图标和文字，红色底板保持不变。

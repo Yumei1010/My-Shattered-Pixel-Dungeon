@@ -137,7 +137,9 @@ public partial class HeroSelectPage : Control
         _shade = GetNode<TextureRect>("HeroShade");
         _uiLayer = new Control { Name = "HeroControls" };
         AddChild(_uiLayer);
-        _heading = Text(_uiLayer, T("scenes.heroselectscene.title"), 0, 0, 120, 15, 11, SpdUiAtlas.TitleGold);
+        _heading = Text(_uiLayer, T("scenes.heroselectscene.title"), 0, 0, 120, 15, 12, SpdUiAtlas.TitleGold,
+            font: SpdTypography.DialogFont(12));
+        _heading.Name = "HeroSelectTitle";
         _exit = Btn(_uiLayer, "ExitButton", "", 0, 0, 20, 20, Back, "");
         _exit.Visible = !SpdSessionNavigation.Tutorial;
         Art(_exit, "exit", 2, 2, 16);
@@ -150,10 +152,11 @@ public partial class HeroSelectPage : Control
             _heroButtons.Add((hero, b, portrait));
         }
         _selection = Put(_uiLayer, new Control { Visible = false, MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 120, 160);
-        _heroNameLabel = Text(_selection, "", 19, 0, 60, 14, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Right);
+        var captionFont = SpdTypography.DialogFont(9);
+        _heroNameLabel = Text(_selection, "", 19, 0, 60, 14, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Right, captionFont);
         _heroNameLabel.Name = "HeroNameLabel";
         _infoButton = Btn(_selection, "HeroInfoButton", "", 81, 0, 14, 14, OnInfoPressed, "");
-        Art(_infoButton, "info", 1, 1, 12);
+        Art(_infoButton, "info", 0, 0, 14);
         _heroDescLabel = Rich(_selection, "");
         _heroDescLabel.Name = "HeroDescription";
         _heroDescLabel.FitContent = false;
@@ -165,9 +168,14 @@ public partial class HeroSelectPage : Control
             _heroDescLabel.AddThemeFontOverride("normal_font", text);
             _heroDescLabel.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 1, ContentMarginRight = 1 });
         }
+        else if (Language is "zhs" or "zht")
+        {
+            // 80 宽的简介每行容纳 12 个汉字，两侧预留描边和原版逐字排版的间距。
+            _heroDescLabel.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 2, ContentMarginRight = 2 });
+        }
         _startButton = Btn(_selection, "StartButton", "", 36, 0, 48, 21, OnStartPressed);
         Art(_startButton, "enter", 5, 3, 15);
-        Text(_startButton, T("scenes.heroselectscene.start"), 21, 0, 26, 21, 9, SpdUiAtlas.TitleGold);
+        Text(_startButton, T("scenes.heroselectscene.start"), 21, 0, 26, 21, 9, SpdUiAtlas.TitleGold, font: captionFont);
         var hide = Btn(_selection, "HideHeroUi", "", 16, 0, 20, 21, () => SetUiHidden(true), "");
         var arrow = Art(hide, "chevron", 4, 4, 12);
         arrow.PivotOffset = new(6, 6);
@@ -220,7 +228,7 @@ public partial class HeroSelectPage : Control
         float cx = Math.Max(60, s.X / 6);
         float y = Math.Clamp(s.Y / 2 - 62, 18, Math.Max(18, s.Y - 157));
         float top = Math.Max(10, (s.Y - 300) / 2);
-        _heading.Position = new(Math.Max(0, cx - 60), Mathf.Round(top - 2));
+        _heading.Position = new(Math.Max(0, cx - 60), Mathf.Round(top - 3));
         _exit.Position = new(s.X - 20, 0);
         for (int i = 0; i < _heroButtons.Count; i++)
             _heroButtons[i].Button.Position = new(Mathf.Round(cx - 52 + i % 3 * 36), Mathf.Round(y + i / 3 * 31));
@@ -234,8 +242,10 @@ public partial class HeroSelectPage : Control
         _splashLeft = Mathf.Max(0, Size.X * 2 / 3 - Size.Y * 8 / 9);
         _splashRect.Position = new(_uiHidden ? 0 : _splashLeft, 0);
         _splashRect.Size = new(_uiHidden ? Size.X : Math.Max(Size.X - _splashLeft, Size.Y * 16 / 9), Size.Y);
-        float edge = Math.Max(_splashLeft, (_heroButtons.Max(h => h.Button.GetRect().End.X) + 3) * z);
-        float width = Math.Min(Size.X, edge + Math.Clamp(Size.X / 24, 14 * z, 30 * z));
+        // 渐变覆盖最后一列头像的宽度，超宽窗口仍从立绘的左边缘开始过渡。
+        var last = _heroButtons[^1].Button.GetRect();
+        float edge = Math.Max(_splashLeft, last.Position.X * z);
+        float width = Math.Min(Size.X, edge + last.Size.X * z);
         _shade.OffsetRight = width;
         ((GradientTexture2D)_shade.Texture).FillFrom = new(Math.Min(.98f, edge / width), 0);
     }
@@ -462,7 +472,7 @@ public partial class HeroSelectPage : Control
     private void LayoutHeroDescription()
     {
         if (!_hasSelection) return;
-        const int y = 14;
+        const int y = 13;
         float limit = (_seedHintLabel.Text.Length == 0 ? _startButton : (Control)_seedHintLabel).Position.Y - y;
         for (int width = 80; width <= 120; width += 10)
         {

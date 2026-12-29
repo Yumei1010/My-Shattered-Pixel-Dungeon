@@ -172,7 +172,13 @@ internal static class MenuWidgets
         }
         Skin(b, style);
         Put(host, b, x, y, w, h);
-        if (caption != "") Text(b, caption, 0, 0, w, h);
+        if (caption != "")
+        {
+            var font = SpdTypography.DialogFont(9);
+            // 窄按钮优先保留完整文案。
+            if (font != Font && font.GetStringSize(caption, fontSize: 9).X > w) font = Font;
+            Text(b, caption, 0, 0, w, h, font: font);
+        }
         if (action != null)
         {
             if (highlightOnHover)

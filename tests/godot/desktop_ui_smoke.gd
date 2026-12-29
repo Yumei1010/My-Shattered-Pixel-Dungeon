@@ -25,6 +25,13 @@ func _run() -> void:
 		if flag in OS.get_cmdline_user_args():
 			route = true
 	preload("res://tests/godot/profile_fixture.gd").unlocked(smoke_save_dir, false, route, _route_seed() == "295")
+	if "--pixel-font" in OS.get_cmdline_user_args():
+		var prefs := FileAccess.open(smoke_save_dir.path_join("desktop.json"), FileAccess.WRITE)
+		if not prefs:
+			_fail("Cannot prepare isolated font settings")
+			return
+		prefs.store_string(JSON.stringify({"SystemFont": false}))
+		prefs.close()
 
 	var err := change_scene_to_file(TITLE_SCENE_PATH)
 	if err != OK:
@@ -329,6 +336,8 @@ func _verify_hero_select_and_start(page: Node) -> bool:
 	if name_label == null:
 		_fail("HeroSelectPage missing HeroNameLabel.")
 		return false
+	if not _check_ui_font(page.get_node("HeroControls/HeroSelectTitle"), 12, true): return false
+	if not _check_ui_font(name_label, 9, true): return false
 
 	_find_button(page, "HeroBtn_mage").emit_signal("pressed")
 	await _wait_frames(1)
@@ -390,6 +399,19 @@ func _route_seed() -> String:
 	return "11" if "--sewer-return" in args else "20260401"
 
 
+func _check_ui_font(label: Label, size: int, dialog := false) -> bool:
+	var pixel := "--pixel-font" in OS.get_cmdline_user_args()
+	var expected := "pixel_font.ttf" if pixel else "droid_sans_fallback.ttf"
+	var font := label.get_theme_font("font") as FontVariation
+	if not font or not font.base_font or not font.base_font.resource_path.ends_with(expected) \
+			or label.get_theme_font_size("font_size") != size \
+			or label.get_theme_constant("outline_size") != roundi(size / 3.0) \
+			or (dialog and not pixel and font.spacing_glyph != 1):
+		_fail("Unexpected typography for %s, expected %s at %d" % [label.get_path(), expected, size])
+		return false
+	return true
+
+
 func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	var live_ready := false
 	for _i in range(300):
@@ -414,6 +436,11 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	if not _find_button(entry, "Continue").is_visible_in_tree():
 		_fail("New run missing interlevel story")
 		return {}
+	if not _check_ui_font(entry.get_node("Overlay/Story/StoryText"), 6): return {}
+	if not _check_ui_font(entry.get_node("Overlay/Loading"), 9): return {}
+	if not _check_ui_font(_find_button(entry, "Continue").get_node("Caption"), 9, true): return {}
+	for panel in ["ThrowPrompt", "ExaminePrompt"]:
+		if not _check_ui_font(page.get_node("DungeonHud/" + panel + "/Prompt"), 8): return {}
 	var backdrop := entry.get_node("Sewers") as TextureRect
 	if backdrop.texture == null or not backdrop.is_visible_in_tree() or backdrop.get_global_rect() != page.get_global_rect():
 		_fail("Interlevel backdrop %s must cover %s" % [backdrop.get_global_rect(), page.get_global_rect()])
@@ -461,9 +488,20 @@ func _verify_live_dungeon_and_save_return(page: Node) -> Dictionary:
 	if stats.get_node("Seed").text != _route_seed() or stats.get_node("SeedTitle").text != "自定义种子":
 		_fail("Hero sheet did not retain custom seed text")
 		return {}
+	if not _check_ui_font(stats.get_node("Name"), 9, true): return {}
+	for tab in ["StatsTab", "TalentsTab", "EffectsTab"]:
+		var icon := stats.get_node("../" + tab + "/Glyph") as TextureRect
+		if icon.size != icon.texture.get_size():
+			_fail("Hero tab distorted its icon: " + tab)
+			return {}
+	for field in ["StrengthTitle", "Health", "SeedTitle"]:
+		if not _check_ui_font(stats.get_node(field), 8): return {}
 	await _capture_save("stats")
 	await _click_control(_find_button(page, "TalentsTab"))
 	await _wait_frames(3)
+	var talents := stats.get_node("../Talents")
+	if not _check_ui_font(talents.get_node("Tier1/TierName"), 9, true): return {}
+	if not _check_ui_font(talents.get_node("Lock/Hint"), 6): return {}
 	await _capture_save("talents")
 	var perk := page.find_child("Talent_hearty_meal", true, false) as TextureButton
 	if not perk or not perk.is_visible_in_tree():
@@ -1224,6 +1262,7 @@ func _verify_slots(folder: String) -> void:
 	if rows_effect.get_child_count() != 1:
 		_fail("Restored healing effect missing")
 		return
+	if not _check_ui_font(rows_effect.get_child(0).get_node("Name"), 8): return
 	await _capture_save("effects")
 	await _click_control(rows_effect.get_child(0))
 	await _wait_frames(3)

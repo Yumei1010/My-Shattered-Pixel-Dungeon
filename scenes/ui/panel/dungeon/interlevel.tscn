@@ -12,14 +12,9 @@
 
 [ext_resource type="Texture2D" path="res://resource/art/icons/chevron.tres" id="6"]
 
-[sub_resource type="StyleBoxFlat" id="shade"]
-bg_color = Color(0,0,0,0.42)
-expand_margin_left = 6
-expand_margin_right = 6
-expand_margin_top = 6
-expand_margin_bottom = 6
-shadow_color = Color(0,0,0,0.63)
-shadow_size = 10
+[sub_resource type="StyleBoxEmpty" id="shade"]
+content_margin_left = 1.0
+content_margin_right = 1.0
 
 [node name="Interlevel" type="Control"]
 anchor_right = 1.0
@@ -83,9 +78,9 @@ anchor_top = 1
 anchor_right = 0.5
 anchor_bottom = 1
 offset_left = -24
-offset_top = 10
+offset_top = 6
 offset_right = 24
-offset_bottom = 32
+offset_bottom = 28
 
 [node name="Continue" parent="Overlay/Story/StoryText/Actions" type="Button"]
 anchor_right = 1.0

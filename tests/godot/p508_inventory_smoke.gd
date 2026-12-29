@@ -67,6 +67,20 @@ func _checking_selection() -> bool:
 		and not pane.get_node("GoldLabel").visible and not page.find_child("InventoryWindow", true, false)
 
 
+func _check_badges(slot: Button) -> bool:
+	var bitmap := pane.get_node("GoldLabel").get_theme_font("font") as FontFile
+	if not bitmap or bitmap.fixed_size != 8:
+		_fail("Expected the HUD bitmap font")
+		return false
+	for label in [slot.get_node("Badge"), slot.get_node("StrengthBadge"), slot.get_node("UpgradeBadge"),
+			pane.get_node("EnergyCount")]:
+		if label.get_theme_font("font") != bitmap or label.get_theme_font_size("font_size") != 8 \
+				or label.get_theme_constant("outline_size") != 0:
+			_fail("Expected bitmap counter in " + str(label.get_path()))
+			return false
+	return true
+
+
 func _select() -> bool:
 	await _click_control(_btn("QuickSlotButton_4"), MOUSE_BUTTON_RIGHT)
 	await _capture("pick")
@@ -93,6 +107,7 @@ func _window() -> bool:
 	await _key(KEY_4)
 	await _capture("window")
 	if not _check(not pane.visible and _btn("BagSlot0").disabled and not _btn("BagSlot5").disabled, "Separate bag window"): return false
+	if not _check_badges(_btn("BagSlot5")): return false
 	await _key(KEY_F2)
 	await _capture("window-other")
 	if not _check(_btn("BagSlot6").disabled, "Separate pouch"): return false
@@ -179,6 +194,7 @@ func _quick_bag() -> bool:
 	await _capture("quick")
 	if not _check(pane.visible and _btn("QuickBagSlot0").get_node("Badge").text == "3"
 			and not page.find_child("QuickBagSlot3", true, false), "Quick bag items"): return false
+	if not _check_badges(_btn("QuickBagSlot0")): return false
 	await _hold(_btn("QuickBagSlot0"))
 	await _capture("details")
 	if not _check(page.find_child("ActionThrow", true, false) != null, "Quick bag hold"): return false

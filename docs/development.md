@@ -158,7 +158,7 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 无存档时直接选人。有存档时，[列表](../scenes/ui/menu/start_menu/start_menu.tscn)、[详情](../scenes/ui/panel/saved_run/saved_run_panel.tscn)和[确认框](../scenes/ui/panel/saved_run/confirm_panel.tscn)各自使用独立场景。位置由中心锚点控制，详情和确认框由容器按内容撑开。页面在 [TitlePage.Saves.cs](../scripts/ui/spd/TitlePage.Saves.cs) 绑定存档摘要和命令。列表最多六个[存档条目](../scenes/ui/menu/start_menu/save_slot.tscn)，新游戏使用首个空槽。异常存档仍占用槽位。两个及以上存档可切换按等级或时间降序，同等级按最近保存时间排列。排序偏好在当前进程内保留。读档、保存、删除均按槽位 ID 路由，删除最后一个存档后返回标题页。种子显示可再次输入的十进制值，金币显示当前余额。
 
-[选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 覆盖最右列头像后开始渐隐，立绘单独按窗口裁切。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。加 `-- --multi-test` 验证第二局分配、六槽排序、指定槽删除和重存。三种模式共用隔离目录，需依次运行。
+[选人页](../scenes/ui/spd/hero_select_page.tscn) 的 HeroShade 从最右列头像左侧开始渐隐，过渡宽度为一列头像。超宽窗口下，若立绘左缘更靠右，渐隐从立绘左缘开始。详情页签按各状态九宫格边距计算图标可用区域。调整皮肤后运行 `menu_layers_smoke.gd` 检查边界。给 `desktop_ui_smoke.gd` 加 `-- --delete-test` 可验证确认删除路径，默认路径验证取消删除和续玩。加 `-- --multi-test` 验证第二局分配、六槽排序、指定槽删除和重存。三种模式共用隔离目录，需依次运行。可附加 `--pixel-font` 检查像素字体模式。
 
 在 `desktop_ui_smoke.gd` 命令后加 `-- --sewer-goo`，从标题输入种子 295，按[桌面路线表](../tests/godot/sewer_goo_p510.tsv)推进战士。第 274 条输入后在第一拍蓄力时保存返回，续玩至第 364 条输入，检查 `P4-03 GOO EXIT PASS` 和 `DESKTOP UI SMOKE PASS`。数字对应小键盘方向，5 表示点击时钟等待。后缀 `!` 表示开始走向物品后按 Esc 取消自动拾取。第 42、74、138 条分别经过种子、金币和口粮，第 339、340 条分别拾取钥匙和粘咕球，各多耗一回合。表内 E 表示点击脚下楼梯，F 表示按两次 E 搜索。托管端执行 `dotnet test tests/managed -c Release --filter FullyQualifiedName~P403`，另跑连续路线、返层、死亡重开和受控分支。
 

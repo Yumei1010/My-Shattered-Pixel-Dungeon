@@ -85,7 +85,7 @@ public partial class DungeonPage
         string text = item ? ItemTitle(OwnedItem(snapshot.Hero, id), includeLevel: false) : _hudHints[slot];
         var caption = hint.GetNode<Label>("Caption");
         if (hint.Visible && caption.Text == text) return;
-        caption.AddThemeFontOverride("font", MenuWidgets.Font);
+        SpdTypography.StyleLabel(caption);
         bool depth = slot == _depthButton;
         caption.AutowrapMode = depth ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
         if (depth)
@@ -594,9 +594,8 @@ public partial class DungeonPage
         var button = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
         int size = context ? 6 : 8;
         if (context) button.CustomMinimumSize = new(0, 12);
-        button.AddThemeFontOverride("font", SpdTypography.DialogFont(size));
         button.AddThemeFontSizeOverride("font_size", size);
-        button.AddThemeConstantOverride("outline_size", SpdTypography.Outline(size));
+        SpdTypography.StyleLabel(button, dialog: true);
         return button;
     }
 

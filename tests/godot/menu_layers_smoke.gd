@@ -145,8 +145,18 @@ func _run() -> void:
 	var shade := current_scene.get_node("HeroShade") as TextureRect
 	var fade := shade.texture as GradientTexture2D
 	var rightmost := current_scene.find_child("HeroBtn_cleric", true, false) as Button
-	if shade.size.x * fade.fill_from.x < rightmost.get_global_rect().end.x:
-		push_error("Hero shade fades before the last portrait")
+	var portrait := rightmost.get_global_rect()
+	var splash := current_scene.get_node("HeroSplash") as TextureRect
+	if splash.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
+		push_error("Hero splash should preserve pixel edges")
+		quit(1)
+		return
+	var start := maxf(portrait.position.x, splash.get_global_rect().position.x)
+	var shade_rect := shade.get_global_rect()
+	var fade_start := shade_rect.position.x + shade_rect.size.x * fade.fill_from.x
+	var fade_end := shade_rect.position.x + shade_rect.size.x * fade.fill_to.x
+	if absf(fade_start - start) > 1 or absf(fade_end - start - portrait.size.x) > 1:
+		push_error("Hero shade should fade across the last portrait column")
 		quit(1)
 		return
 	await _capture("selection")

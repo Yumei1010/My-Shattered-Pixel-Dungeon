@@ -145,6 +145,10 @@ public partial class DungeonPage
     private void RefreshHudText()
     {
         _gameLogLabel.AddThemeFontOverride("normal_font", SpdTypography.Text);
+        SpdTypography.StyleLabel(_throwPrompt.GetNode<Label>("Prompt"));
+        SpdTypography.StyleLabel(_examinePrompt.GetNode<Label>("Prompt"));
+        SpdTypography.StyleLabel(_bagPrompt);
+        RefreshEntryText();
         RefreshAimPrompt();
         _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
         string Hint(string action) => MenuWidgets.T(DesktopBindings.Prefix + action) + DesktopBindings.Hint(action);
@@ -168,6 +172,24 @@ public partial class DungeonPage
         LayoutHud();
     }
 
+    private void RefreshEntryText()
+    {
+        var text = _entryStory!.GetNode<Label>("StoryText");
+        SpdTypography.StyleLabel(text);
+        SpdTypography.StyleLabel(_entryLoading);
+        // 英文介绍有十行，按六像素行距排版。
+        text.AddThemeConstantOverride("line_spacing", MenuWidgets.Language == "eng" ? -3 : -2);
+        var actions = text.GetNode<Control>("Actions");
+        var caption = actions.GetNode<Label>("Continue/Caption");
+        SpdTypography.StyleLabel(caption, dialog: true);
+        caption.Text = MenuWidgets.T("scenes.interlevelscene.continue");
+        float width = Mathf.Max(48, caption.Position.X + caption.GetCombinedMinimumSize().X + 6);
+        actions.OffsetLeft = -width / 2;
+        actions.OffsetRight = width / 2;
+        caption.OffsetRight = width - 4;
+        actions.GetNode<Button>("Fold").Position = new(width + 2, 0);
+    }
+
     private void BindHud()
     {
         _hud = GetNode<Control>("DungeonHud");
@@ -183,26 +205,19 @@ public partial class DungeonPage
         _entry.Show();
         var story = _entry.GetNode<Control>("Overlay/Story");
         _entryStory = story;
+        var shade = MenuLayer.AddWindowShadow(story.GetParent<Control>());
+        void FitStoryShadow() => MenuLayer.FitShadow(shade, story);
+        story.ItemRectChanged += FitStoryShadow;
+        story.VisibilityChanged += FitStoryShadow;
         _entryLoading = _entry.GetNode<Label>("Overlay/Loading");
         story.Hide();
+        FitStoryShadow();
         var text = story.GetNode<Label>("StoryText");
-        text.Text = MenuWidgets.T("journal.document.intros.sewers.body");
-        // 英文介绍有十行，按六像素行距排版，保留正文下方十像素间隙。
-        if (MenuWidgets.Language == "eng")
-            text.AddThemeConstantOverride("line_spacing", -3);
         var next = text.GetNode<Button>("Actions/Continue");
-        var caption = next.GetNode<Label>("Caption");
-        caption.Text = MenuWidgets.T("scenes.interlevelscene.continue");
-        var actions = next.GetParent<Control>();
-        var width = Mathf.Max(actions.Size.X, caption.Position.X + caption.GetCombinedMinimumSize().X + 6);
-        actions.OffsetLeft = -width / 2;
-        actions.OffsetRight = width / 2;
-        caption.OffsetRight = width - 4;
         ConfigureEntry(1, "descend");
         MenuWidgets.Skin(next, "grey_button_tr");
         next.Pressed += ContinueEntry;
         var fold = text.GetNode<Button>("Actions/Fold");
-        fold.Position = new(width + 2, 0);
         fold.GetNode<TextureRect>("Glyph").FlipV = true;
         _restoreStory = _entry.GetNode<Button>("RestoreStory");
         fold.Pressed += () => SetStoryFolded(true);
@@ -301,6 +316,7 @@ public partial class DungeonPage
         _items.Add(overflow);
         foreach (var slot in _gear.Concat(_items).Concat(_quickSlotButtons))
         {
+            SpdTypography.ApplySlotBadges(slot);
             _slotForeground.Add(slot.GetNode<TextureRect>("Glyph"));
             _slotForeground.Add(slot.GetNode<TextureRect>("TypeIcon"));
             _slotForeground.Add(slot.GetNode<Label>("Badge"));

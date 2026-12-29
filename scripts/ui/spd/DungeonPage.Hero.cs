@@ -132,7 +132,13 @@ public partial class DungeonPage
             var icon = button.GetNode<TextureRect>("Glyph");
             icon.Texture = effect.Icon.Texture;
             icon.Modulate = effect.Icon.Tint;
-            button.GetNode<Label>("Name").Text = compact ? "" : effect.Name;
+            if (!compact)
+            {
+                var name = button.GetNode<Label>("Name");
+                SpdTypography.StyleLabel(name);
+                name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                name.Text = effect.Name;
+            }
             parent.AddChild(button);
             if (compact && effect.Value.Length > 0)
             {
@@ -163,8 +169,7 @@ public partial class DungeonPage
                 title.Text = effect.Name;
                 var scroll = detail.GetNode<ScrollContainer>("Body/Scroll");
                 var description = scroll.GetNode<Label>("Description");
-                description.AddThemeFontOverride("font", MenuWidgets.Font);
-                description.AddThemeConstantOverride("outline_size", SpdTypography.Outline(6));
+                SpdTypography.StyleLabel(description);
                 description.Text = effect.Description;
                 // WndInfoBuff 的正文宽度为 120，沿用场景含边框的首选尺寸，窄屏再随可用空间收缩。
                 float preferredWidth = detail.Size.X;
@@ -307,10 +312,12 @@ public partial class DungeonPage
                 pages[i].Visible = selected;
                 var tab = menu.GetNode<Button>(pages[i].Name + "Tab");
                 MenuWidgets.Skin(tab, selected ? "tab_selected" : "tab_unselected");
-                tab.Size = new(44, selected ? 26 : 23);
+                tab.Size = new(44, selected ? 25 : 23);
                 var icon = tab.GetNode<TextureRect>("Glyph");
+                // 三枚图标的原始尺寸各异，统一压成 14×14 会使柱条和箭头变形。
+                icon.Size = icon.Texture.GetSize();
                 icon.Position = ((tab.Size - icon.Size) / 2).Round();
-                icon.Modulate = selected ? Colors.White : Colors.Gray;
+                icon.Modulate = selected ? Colors.White : Colors.White.Darkened(.4f);
             }
         }
         var layer = MenuLayer.Open(this, "HeroMenuLayer");
@@ -331,6 +338,8 @@ public partial class DungeonPage
         var level = StatText("title").Replace("%1$d", hero.Level.ToString())
             .Replace("%2$s", MenuWidgets.T("actors.hero.heroclass." + definition.Id));
         var title = stats.GetNode<Label>("Name");
+        SpdTypography.StyleDialogTitle(title);
+        title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         title.Text = (hero.NameZh == definition.TitleZh ? level : $"{hero.NameZh}\n{level}").ToUpperInvariant();
         void Stat(string id, string key, string value)
         {
@@ -344,12 +353,21 @@ public partial class DungeonPage
         Stat("Depth", "depth", _deepest.ToString());
         stats.GetNode<Label>("SeedTitle").Text = StatText(hero.CustomSeed == null ? "dungeon_seed" : "custom_seed");
         RunDetails.Seed(stats.GetNode<Label>("Seed"), _seed, hero.CustomSeed, stats.GetNode<Label>("SeedTitle"));
-        foreach (var titleLabel in stats.GetChildren().OfType<Label>().Where(l => l.Name.ToString().EndsWith("Title", StringComparison.Ordinal)))
-            titleLabel.Size = new(SpdTypography.CaptionWidth(titleLabel), titleLabel.Size.Y);
+        // 长种子会改用小字号，先确定字号和字体，再计算各行标题的字距。
+        foreach (var field in stats.GetChildren().OfType<Label>())
+        {
+            if (field == title) continue;
+            SpdTypography.StyleLabel(field);
+            if (field.Name.ToString().EndsWith("Title", StringComparison.Ordinal))
+                field.Size = new(SpdTypography.CaptionWidth(field), field.Size.Y);
+        }
         stats.GetNode<Button>("Info").Pressed += () => HeroPreview.Open(this, definition.Id);
         stats.GetNode<Button>("Scroll").Pressed += () => MenuLayer.Open(this).Detail(
             MenuWidgets.Local("冒险记录", "冒險記錄", "Adventure log"), "icons/scroll_grey",
             string.Join("\n", AdventureText.Read(snapshot).Select(line => line.Text)), story: true);
+        SpdTypography.StyleDialogTitle(talents.GetNode<Label>("Tier1/TierName"));
+        SpdTypography.StyleDialogTitle(talents.GetNode<Label>("Tier2/TierName"));
+        SpdTypography.StyleLabel(talents.GetNode<Label>("Lock/Hint"));
         _openTalents = talents;
         talents.TreeExiting += () =>
         {
@@ -479,10 +497,11 @@ public partial class DungeonPage
             var button = MenuWidgets.Btn(MenuWidgets.Row(rows, 19), "TrainTalent", "", 0, 0, 120, 18,
                 () => ConfirmTraining(detail, snapshot, panel, intent), "red_button");
             string caption = MenuWidgets.T("windows.wndinfotalent.upgrade");
-            int w = Math.Min(102, 2 + Mathf.CeilToInt(MenuWidgets.Font.GetStringSize(caption, fontSize: 9).X));
+            var font = SpdTypography.DialogFont(9);
+            int w = Math.Min(102, 2 + Mathf.CeilToInt(font.GetStringSize(caption, fontSize: 9).X));
             int left = (120 - w - 15) / 2;
             MenuWidgets.Art(button, "talent", left, 2, 13);
-            MenuWidgets.Text(button, caption, left + 15, 0, w, 18);
+            MenuWidgets.Text(button, caption, left + 15, 0, w, 18, font: font);
         });
     }
 }

@@ -25,6 +25,14 @@ public partial class TitlePage
         return layer;
     }
 
+    private static void StyleSaveText(Control view)
+    {
+        // 存档行会随排序重建。只覆盖当前实例，保留场景中的字号、颜色和布局。
+        foreach (var control in view.FindChildren("*", "Control", owned: false).OfType<Control>())
+            if (control is Label or Button { Text.Length: > 0 })
+                SpdTypography.StyleLabel(control, dialog: control.GetThemeFontSize("font_size") == 9);
+    }
+
     private static void BindAction(Control view, string name, Action action, string? text = null)
     {
         var button = view.GetNode<Button>("%" + name);
@@ -87,6 +95,7 @@ public partial class TitlePage
             DesktopPreferences.Save();
             RefreshSlots();
         });
+        StyleSaveText(_list);
         RefreshSlots();
     }
 
@@ -104,6 +113,7 @@ public partial class TitlePage
             var row = template.Instantiate<Button>();
             row.Name = "SavedRun_" + slot.SlotId;
             rows.AddChild(row);
+            StyleSaveText(row);
             if (slot.Summary is { } summary)
             {
                 var hero = SpdHeroCatalog.All.First(h => h.Id == summary.HeroClassId);
@@ -176,6 +186,7 @@ public partial class TitlePage
             this.SendCommandDetached(new LoadSavedRunCommand(_loadRequestId.Value, save.SlotId));
         }, SaveText("continue"));
         BindAction(view, "DeleteSavedRunButton", () => ConfirmDeletion(save.SlotId), SaveText("erase"));
+        StyleSaveText(view);
     }
 
     private void ConfirmDeletion(string slotId)
@@ -194,6 +205,7 @@ public partial class TitlePage
             _deleteRequestId = RequestId.NewId();
             this.SendCommandDetached(new DeleteSaveSlotCommand(_deleteRequestId.Value, slotId));
         }, SaveText("erase_warn_yes"));
+        StyleSaveText(view);
     }
 
     private void CompleteDeletion(SaveSlotSummaryReadyEvent result)

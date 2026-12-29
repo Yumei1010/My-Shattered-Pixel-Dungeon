@@ -96,6 +96,14 @@ func _delete(invalid: bool) -> bool:
 		await _sewer_key(KEY_BACKSPACE)
 		if not await _until(remove, false) or not await _tap("SavedRun_slot_1"): return false
 	if not await _tap(remove) or not await _until("ConfirmButton"): return false
+	var confirmation := _control("ConfirmPanel")
+	var prompt := _control("Prompt", confirmation)
+	var description := _control("Description", confirmation)
+	var heading := prompt.get_theme_font("font") as FontVariation if prompt else null
+	if not heading or heading.spacing_glyph != 1 or prompt.get_theme_constant("outline_size") != 3 \
+			or not description or description.get_theme_constant("outline_size") != 2:
+		_fail("Incorrect Chinese save confirmation heading or body style")
+		return false
 	await _shot("confirm")
 	await _sewer_key(KEY_ESCAPE)
 	if not await _until("ConfirmButton", false): return false
@@ -486,6 +494,26 @@ func _sorting(reloaded: bool) -> bool:
 		_fail("Deleted wrong row after sorting")
 		return false
 	await _shot("released")
+	return await _check_save_fonts()
+
+
+func _check_save_fonts() -> bool:
+	# 关闭系统字体后重新排序，检查新实例和两层弹窗。只在隔离的英文 sorting 档中执行。
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("StartMenu", false): return false
+	if not await _tap("SettingsButton") or not await _tap("Tab1"): return false
+	if not await _until("system_font") or not await _tap("Toggle", _control("system_font")): return false
+	await _sewer_key(KEY_ESCAPE)
+	if not await _until("SettingsMenu", false): return false
+	for action in ["PlayButton", "SortButton", "SavedRun_slot_1", "DeleteSavedRunButton"]:
+		if not await _tap(action): return false
+	if not await _until("ConfirmButton"): return false
+	for id in ["StartTitle", "HeroName", "SavedAt", "SortButton", "ClassLevel", "HealthTitle", "Prompt", "ConfirmButton"]:
+		var field := _control(id)
+		var font := field.get_theme_font("font") as FontVariation if field else null
+		if not font or not font.base_font.resource_path.ends_with("/pixel_font.ttf"):
+			_fail("Save menu ignored the font preference for " + id)
+			return false
 	return true
 
 

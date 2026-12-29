@@ -252,6 +252,7 @@ public partial class DungeonPage
         var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<Button>();
         slot.Name = name;
         slot.Theme = _inventory.Theme;
+        SpdTypography.ApplySlotBadges(slot);
         slot.CustomMinimumSize = size;
         slot.Size = size;
         slot.Position = at;

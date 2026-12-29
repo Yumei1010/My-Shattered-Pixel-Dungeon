@@ -27,12 +27,19 @@ internal static class SpdTypography
     public static Font DialogFont(int size) =>
         size >= 8 && MenuWidgets.SystemFont && MenuWidgets.Language is "zhs" or "zht" ? Spaced : Text;
 
+    // 先由场景或内容决定字号，再应用偏好。颜色由各控件保留，例如自定义种子和禁用按钮。
+    public static void StyleLabel(Control control, bool dialog = false)
+    {
+        int size = control.GetThemeFontSize("font_size");
+        control.AddThemeFontOverride("font", dialog ? DialogFont(size) : Text);
+        control.AddThemeColorOverride("font_outline_color", Colors.Black);
+        control.AddThemeConstantOverride("outline_size", Outline(size));
+    }
+
     public static void StyleDialogTitle(Label title)
     {
-        int size = title.GetThemeFontSize("font_size");
-        title.AddThemeFontOverride("font", DialogFont(size));
+        StyleLabel(title, dialog: true);
         title.AddThemeColorOverride("font_color", SpdUiAtlas.TitleGold);
-        title.AddThemeConstantOverride("outline_size", Outline(size));
     }
 
     // 原版按实际像素字号无微调栅格化。HUD 在逻辑坐标下布局，按窗口倍率更新字形缓存。
@@ -70,8 +77,8 @@ internal static class SpdTypography
         foreach (var node in hud.FindChildren("*", "Label", owned: false))
         {
             var label = (Label)node;
-            if (label.Name.ToString() is not ("Badge" or "StrengthBadge" or "UpgradeBadge" or "HpLabel" or "ExpLabel" or "LevelLabel"
-                or "Count" or "Quantity" or "GoldLabel" or "DepthLabel")) continue;
+            if (label.Name.ToString() is not ("HpLabel" or "ExpLabel" or "LevelLabel"
+                or "Count" or "Quantity" or "GoldLabel" or "EnergyCount" or "DepthLabel")) continue;
             ApplyBitmap(label);
         }
         var version = hud.GetNode<Label>("MenuPane/Version");
@@ -80,6 +87,14 @@ internal static class SpdTypography
         version.Scale = depth.Scale = Vector2.One * .5f;
         depth.PivotOffset = new Vector2(depth.Size.X / 2, 0);
         version.Modulate = depth.Modulate = new Color("cacfc2");
+    }
+
+    // 常驻与弹窗物品格在首次测量角标宽度前共用同一套位图字形。
+    public static void ApplySlotBadges(Button slot)
+    {
+        ApplyBitmap(slot.GetNode<Label>("Badge"));
+        ApplyBitmap(slot.GetNode<Label>("StrengthBadge"));
+        ApplyBitmap(slot.GetNode<Label>("UpgradeBadge"));
     }
 
     public static void ApplyBitmap(Label label)
