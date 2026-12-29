@@ -54,15 +54,21 @@ func _run() -> void:
 	await _click_control(_find_button(page, "SaveAndReturnButton"))
 	var title := await _wait_for_scene_name("TitlePage", 500)
 	if not title: return
-	for frame in 300:
-		if title.get("HasCachedSave"):
-			print("FAST003 DESKTOP PASS %s %d %d" % [route, first, last])
-			_find_button(title, "ExitButton").pressed.emit()
-			await create_timer(2).timeout
-			_fail("Desktop did not exit")
-			return
+	if not await _wait_for_slot(title): return
+	print("FAST003 DESKTOP PASS %s %d %d" % [route, first, last])
+	_find_button(title, "ExitButton").pressed.emit()
+	await create_timer(2).timeout
+	_fail("Desktop did not exit")
+
+
+func _wait_for_slot(title: Node) -> bool:
+	# 标题要等玩家档案和全部槽位的异步查询完成。按真实时间限制磁盘等待。
+	var deadline := Time.get_ticks_msec() + 15000
+	while is_instance_valid(title) and title == current_scene and Time.get_ticks_msec() < deadline:
+		if title.get("HasCachedSave"): return true
 		await process_frame
-	_fail("Missing saved run at title")
+	_fail("Title did not report the saved run within 15 seconds")
+	return false
 
 
 func _enter(resume: bool) -> Node:
@@ -72,13 +78,7 @@ func _enter(resume: bool) -> Node:
 	var title := await _wait_for_scene_name("TitlePage", 300)
 	if not title: return null
 	await _wait_frames(5)
-	if resume:
-		for frame in 300:
-			if title.get("HasCachedSave"): break
-			await process_frame
-		if not title.get("HasCachedSave"):
-			_fail("Missing cold start slot")
-			return null
+	if resume and not await _wait_for_slot(title): return null
 	for button in (["PlayButton", "SavedRun_slot_1", "ContinueSavedRunButton"] if resume else ["PlayButton"]):
 		_find_button(title, button).pressed.emit()
 		await _wait_frames(5)
