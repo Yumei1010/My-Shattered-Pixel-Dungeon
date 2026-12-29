@@ -1402,7 +1402,7 @@ STARTING_HERO_CLASSES: dict[str, list[str]] = {
 SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.quest.Pickaxe": {
         "sources": ["quest_giver:Troll_Blacksmith"],
-        "preconditions": "Given by Troll Blacksmith in Caves MiningLevel sub-branch (depth 11-14, branch 1).",
+        "preconditions": "Accept the Troll Blacksmith's quest on CavesLevel (depths 12-14, branch 0). A full backpack leaves the pickaxe on the hero's tile. MiningLevel is on branch 1.",
         "availability": "quest_gated",
         "actions": ["DROP", "THROW", "EQUIP"],
         "summary": "Tier-2 mining tool and weapon used to mine dark gold ore and soft walls in the Blacksmith quest.",
@@ -1510,12 +1510,12 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
 
 CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     # Melee weapons (31 remaining; MagesStaff and Pickaxe handled above)
-    f"{PKG}items.weapon.melee.WornShortsword": "Tier-1 Warrior starting melee sword with balanced stats and Lunge ability.",
+    f"{PKG}items.weapon.melee.WornShortsword": "Tier-1 Warrior starting melee sword with balanced stats and Cleave ability.",
     f"{PKG}items.weapon.melee.Dagger": "Tier-1 Rogue starting melee dagger dealing bonus surprise-attack damage with Sneak ability.",
     f"{PKG}items.weapon.melee.Gloves": "Tier-1 Huntress starting fast melee weapon (0.5x delay) with Combo Strike ability.",
-    f"{PKG}items.weapon.melee.Rapier": "Tier-1 Duelist starting rapier with bonus defensive evasion and Lunge dash ability.",
-    f"{PKG}items.weapon.melee.Cudgel": "Tier-1 Cleric starting accurate melee mace (+40% accuracy) with Lash ability.",
-    f"{PKG}items.weapon.melee.Shortsword": "Tier-2 standard sword with balanced damage and Lunge weapon ability.",
+    f"{PKG}items.weapon.melee.Rapier": "Tier-1 Duelist starting rapier with 0-1 physical damage reduction and Lunge dash ability.",
+    f"{PKG}items.weapon.melee.Cudgel": "Tier-1 Cleric starting accurate melee mace (+40% accuracy) with Heavy Blow ability.",
+    f"{PKG}items.weapon.melee.Shortsword": "Tier-2 standard sword with balanced damage and Cleave weapon ability.",
     f"{PKG}items.weapon.melee.HandAxe": "Tier-2 accurate melee axe (+32% accuracy) with Heavy Blow ability.",
     f"{PKG}items.weapon.melee.Spear": "Tier-2 reach polearm (reach 2, 1.5x delay, +damage) with Spike ability.",
     f"{PKG}items.weapon.melee.Quarterstaff": "Tier-2 defensive staff (+2 blocking armor) with Defensive Stance ability.",
@@ -1533,11 +1533,11 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.weapon.melee.RunicBlade": "Tier-4 magical blade gaining +1/+6 scaling per upgrade with Runic Slash ability.",
     f"{PKG}items.weapon.melee.AssassinsBlade": "Tier-4 stealth blade dealing high minimum damage on surprise attacks with Sneak ability.",
     f"{PKG}items.weapon.melee.Crossbow": "Tier-4 melee weapon that empowers fired Dart/TippedDart shots with Charged Shot ability.",
-    f"{PKG}items.weapon.melee.Katana": "Tier-4 defensive blocking sword (+0..3 DR) with Lash ability.",
+    f"{PKG}items.weapon.melee.Katana": "Tier-4 defensive blocking sword (+0..3 DR) with Lunge ability.",
     f"{PKG}items.weapon.melee.Greatsword": "Tier-5 balanced heavy sword with Cleave weapon ability.",
     f"{PKG}items.weapon.melee.WarHammer": "Tier-5 accurate heavy hammer (+20% accuracy) with Heavy Blow ability.",
     f"{PKG}items.weapon.melee.Glaive": "Tier-5 heavy reach polearm (reach 2, 1.5x delay) with Spike ability.",
-    f"{PKG}items.weapon.melee.Greataxe": "Tier-5 massive-damage axe with +2 higher STR requirement (20) and Heavy Blow ability.",
+    f"{PKG}items.weapon.melee.Greataxe": "Tier-5 massive-damage axe with +2 higher STR requirement (20) and Retribution ability usable only below 50% HP.",
     f"{PKG}items.weapon.melee.Greatshield": "Tier-5 heavy shield blocking high physical damage with Guard ability.",
     f"{PKG}items.weapon.melee.Gauntlet": "Tier-5 rapid martial weapon (0.5x delay) with Combo Strike ability.",
     f"{PKG}items.weapon.melee.WarScythe": "Tier-5 inaccurate (0.8x acc) bleeding scythe with Harvest ability.",
@@ -1837,6 +1837,13 @@ def build_entry_acquisition(
             sources = [f"bones_remains:{','.join(hero_classes)}"]
             preconditions = "Drops from a previous run's hero bones pile for matching HeroClass."
             availability = "bones_remains"
+        elif category == "melee_weapon" and "WEP_T1" in positive_gen_cats:
+            preconditions = (
+                "Starting weapon or same-tier transmutation via WEP_T1, not rolled by ordinary floors or shops."
+            )
+            if class_name == f"{PKG}items.weapon.melee.Gloves":
+                preconditions += " The third point in UNENCUMBERED_SPIRIT also grants identified gloves."
+            availability = "universal"
         elif category == "tipped_dart":
             if class_name in random_tipped_darts:
                 sources = ["tip_dart:Dart+Seed", "shop:2_random_tipped_darts", *sources]
@@ -1973,7 +1980,10 @@ def build_entry_behavior(
         elif category == "melee_weapon":
             actions = ["DROP", "THROW", "EQUIP"]
             passive_effects = ["Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."]
-            failure_or_cancel = "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty."
+            failure_or_cancel = (
+                "A curse prevents unequipping only without MagicImmune and if (inventory is not lost "
+                "or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty."
+            )
         elif category == "armor":
             actions = ["DROP", "THROW", "EQUIP"]
             passive_effects = ["Provides physical damage reduction and Armor.Glyph procs while equipped."]

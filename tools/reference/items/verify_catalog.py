@@ -1131,6 +1131,22 @@ def verify_catalog_data(
 
         in_refs = tx.get("input_class_refs")
         out_refs = tx.get("output_class_refs")
+        if tid == "tx__transmute_melee_weapon":
+            # ScrollOfTransmutation handles staffs separately. VaultMirror's sword is outside the journal.
+            expected_inputs = {cls for cls, group in catalog_group_of_class.items() if group == "MELEE_WEAPONS"}
+            expected_inputs.discard(f"{PKG}items.weapon.melee.MagesStaff")
+            expected_inputs.add(f"{PKG}actors.mobs.npcs.VaultMirror$MirrorSword")
+            if not isinstance(in_refs, list) or sorted(map(str, in_refs)) != sorted(expected_inputs):
+                errors.append(_err(
+                    "non_alchemy_transformations", tid, "input_class_refs", sorted(expected_inputs), in_refs,
+                    "expected each melee weapon except MagesStaff exactly once, including MirrorSword",
+                ))
+            # The separate positive-weight output check below compares sets, so check multiplicity here.
+            if isinstance(out_refs, list) and len(out_refs) != len(set(map(str, out_refs))):
+                errors.append(_err(
+                    "non_alchemy_transformations", tid, "output_class_refs", "unique outputs", out_refs,
+                    "duplicate melee weapon transmutation output",
+                ))
         if not isinstance(in_refs, list) or not in_refs or not isinstance(out_refs, list) or not out_refs:
             errors.append(_err("non_alchemy_transformations", tid, "output_class_refs", "non-empty input/output_class_refs", out_refs, "transformation missing input/output refs"))
             continue

@@ -257,6 +257,8 @@ def _expand_refs(
         ]
     elif spec == "transmute_melee_inputs":
         refs = [c for c in class_groups["MELEE_WEAPONS"] if c != f"{PKG}items.weapon.melee.MagesStaff"]
+        # VaultMirror grants a Greatsword subclass outside the journal and generator pools.
+        refs.append(f"{PKG}actors.mobs.npcs.VaultMirror$MirrorSword")
     elif spec == "positive_default_melee_weapons":
         refs = [
             c

@@ -438,6 +438,45 @@ class TamperAndAuditTests(_BaselineIntegrityMixin, unittest.TestCase):
             report = json.loads(report_path.read_text(encoding="utf-8"))
             return rc, stderr.getvalue(), report
 
+    def test_melee_transmutation_rejects_wrong_or_duplicate_inputs(self) -> None:
+        catalog, _, blobs, _ = _load_committed()
+        tx_id = "tx__transmute_melee_weapon"
+        tx = next(row for row in catalog["non_alchemy_transformations"] if row["id"] == tx_id)
+        classes = {entry["id"]: entry["class_name"] for entry in catalog["playable_entries"]}
+        mirror, staff = classes["mirror_sword"], classes["mages_staff"]
+        inputs = tx["input_class_refs"]
+        for case, changed in (
+            ("missing mirror", [c for c in inputs if c != mirror]),
+            ("added staff", inputs + [staff]),
+            ("replaced mirror", [staff if c == mirror else c for c in inputs]),
+            ("duplicate mirror", inputs + [mirror]),
+            ("missing pickaxe", [c for c in inputs if c != classes["pickaxe"]]),
+            ("missing sword", [c for c in inputs if c != classes["sword"]]),
+        ):
+            with self.subTest(case=case):
+                tx["input_class_refs"] = changed
+                rc, stderr, report = self._run_cli_expect_mismatch(catalog, blobs)
+                self.assertEqual(rc, 1)
+                self.assertIn("MISMATCH:", stderr)
+                self.assertEqual(report["first_error"]["id"], tx_id)
+                self.assertEqual(report["first_error"]["field"], "input_class_refs")
+
+    def test_melee_transmutation_allows_reordering_but_not_duplicate_outputs(self) -> None:
+        catalog, snapshot, blobs, csharp = _load_committed()
+        tx_id = "tx__transmute_melee_weapon"
+        tx = next(row for row in catalog["non_alchemy_transformations"] if row["id"] == tx_id)
+        for field in ("input_class_refs", "output_class_refs"):
+            with self.subTest(field=field):
+                tx[field].reverse()
+                self.assertEqual(verify_catalog_data(catalog, snapshot, blobs, csharp), [])
+                tx[field].reverse()
+        outputs = tx["output_class_refs"]
+        outputs.append(outputs[0])
+        rc, _, report = self._run_cli_expect_mismatch(catalog, blobs)
+        self.assertEqual(rc, 1)
+        self.assertEqual(report["first_error"]["id"], tx_id)
+        self.assertEqual(report["first_error"]["field"], "output_class_refs")
+
     def test_p1_02_b_removed_product_faults(self) -> None:
         base_catalog, snapshot, blobs, csharp_parsed = _load_committed()
 
@@ -1296,6 +1335,60 @@ class ActionCoverageTests(_BaselineIntegrityMixin, unittest.TestCase):
             if entry["category"] == "melee_weapon":
                 self.assertIn("Duelist", behavior["action_conditions"]["ABILITY"])
             self.assertFalse({"CLEAVE", "STAFF_STRIKE", "WEAPON_ABILITY", "MINE", "AUGMENT"} & set(actions))
+
+    def test_melee_ability_names_and_effects(self) -> None:
+        catalog, *_ = _load_committed()
+        weapons = {entry["id"]: entry["behavior"] for entry in catalog["playable_entries"]
+                   if entry["category"] == "melee_weapon"}
+        # ABILITY is the shared action key. The weapon determines its displayed name and effect.
+        for key, ability in (
+            ("worn_shortsword", "Cleave"),
+            ("shortsword", "Cleave"),
+            ("cudgel", "Heavy Blow"),
+            ("katana", "Lunge"),
+            ("greataxe", "Retribution"),
+            ("rapier", "Lunge"),
+        ):
+            with self.subTest(weapon=key):
+                self.assertIn(ability, weapons[key]["summary"])
+        with self.subTest(effect="greataxe"):
+            self.assertIn("below 50% HP", weapons["greataxe"]["summary"])
+        with self.subTest(effect="rapier"):
+            self.assertIn("0-1 physical damage reduction", weapons["rapier"]["summary"])
+            self.assertNotIn("evasion", weapons["rapier"]["summary"])
+        with self.subTest(effect="unequip"):
+            rule = weapons["shortsword"]["failure_or_cancel"]
+            for token in ("without MagicImmune", "inventory is not lost", "keptThroughLostInventory"):
+                self.assertIn(token, rule)
+
+    def test_pickaxe_is_given_before_entering_the_mine(self) -> None:
+        catalog, *_ = _load_committed()
+        pickaxe = next(entry for entry in catalog["playable_entries"] if entry["id"] == "pickaxe")
+        self.assertEqual(pickaxe["acquisition"]["sources"], ["quest_giver:Troll_Blacksmith"])
+        for token in ("CavesLevel", "depths 12-14", "branch 0", "full backpack"):
+            self.assertIn(token, pickaxe["acquisition"]["preconditions"])
+        for action in ("DROP", "THROW"):
+            self.assertEqual(pickaxe["behavior"]["action_conditions"][action], "outside MiningLevel")
+
+    def test_starting_weapons_use_tier_one_for_transmutation(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {entry["id"]: entry for entry in catalog["playable_entries"]}
+        for key in ("worn_shortsword", "dagger", "gloves", "rapier", "cudgel"):
+            with self.subTest(weapon=key):
+                acquisition = entries[key]["acquisition"]
+                self.assertIn("generator:WEP_T1", acquisition["sources"])
+                self.assertIn("tx__transmute_melee_weapon", acquisition["transformations_producing"])
+                self.assertIn("not rolled by ordinary floors or shops", acquisition["preconditions"])
+        self.assertIn("UNENCUMBERED_SPIRIT", entries["gloves"]["acquisition"]["preconditions"])
+
+    def test_melee_transmutation_includes_mirror_sword_only_as_input(self) -> None:
+        catalog, *_ = _load_committed()
+        transmute = next(tx for tx in catalog["non_alchemy_transformations"]
+                         if tx["id"] == "tx__transmute_melee_weapon")
+        weapons = {entry["id"]: entry["class_name"] for entry in catalog["playable_entries"]
+                   if entry["category"] == "melee_weapon"}
+        self.assertEqual(set(transmute["input_class_refs"]), set(weapons.values()) - {weapons["mages_staff"]})
+        self.assertNotIn(weapons["mirror_sword"], transmute["output_class_refs"])
 
     def test_explicit_action_branches(self) -> None:
         catalog, *_ = _load_committed()

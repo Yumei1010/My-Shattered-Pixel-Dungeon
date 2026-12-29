@@ -3684,6 +3684,7 @@
       "effect_summary": "Transforms MeleeWeapon into a different positive-weight MeleeWeapon of the same tier via Generator.randomUsingDefaults(wepTiers[tier-1]) (excludes prob-0 MagesStaff and Pickaxe from outputs), preserving level, enchantment, and augmentation.",
       "id": "tx__transmute_melee_weapon",
       "input_class_refs": [
+        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultMirror$MirrorSword",
         "com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe",
         "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.AssassinsBlade",
         "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.BattleAxe",
@@ -5217,7 +5218,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -5356,7 +5357,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -7868,7 +7869,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -7974,7 +7975,7 @@
         "hero_classes": [
           "CLERIC"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "Starting weapon or same-tier transmutation via WEP_T1, not rolled by ordinary floors or shops.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:CLERIC",
@@ -8001,11 +8002,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
-        "summary": "Tier-1 Cleric starting accurate melee mace (+40% accuracy) with Lash ability.",
+        "summary": "Tier-1 Cleric starting accurate melee mace (+40% accuracy) with Heavy Blow ability.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -8111,7 +8112,7 @@
         "hero_classes": [
           "ROGUE"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "Starting weapon or same-tier transmutation via WEP_T1, not rolled by ordinary floors or shops.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:ROGUE",
@@ -8138,7 +8139,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -8461,7 +8462,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -10034,7 +10035,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -10361,7 +10362,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -10434,7 +10435,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -10483,7 +10484,7 @@
         "hero_classes": [
           "HUNTRESS"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "Starting weapon or same-tier transmutation via WEP_T1, not rolled by ordinary floors or shops. The third point in UNENCUMBERED_SPIRIT also grants identified gloves.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:HUNTRESS",
@@ -10510,7 +10511,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -10761,11 +10762,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
-        "summary": "Tier-5 massive-damage axe with +2 higher STR requirement (20) and Heavy Blow ability.",
+        "summary": "Tier-5 massive-damage axe with +2 higher STR requirement (20) and Retribution ability usable only below 50% HP.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -10834,7 +10835,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -10907,7 +10908,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -11098,7 +11099,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -12098,11 +12099,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
-        "summary": "Tier-4 defensive blocking sword (+0..3 DR) with Lash ability.",
+        "summary": "Tier-4 defensive blocking sword (+0..3 DR) with Lunge ability.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -12354,7 +12355,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -12492,7 +12493,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -12650,7 +12651,7 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -12733,7 +12734,7 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -14378,7 +14379,7 @@
           "WEP_T2"
         ],
         "hero_classes": [],
-        "preconditions": "Given by Troll Blacksmith in Caves MiningLevel sub-branch (depth 11-14, branch 1).",
+        "preconditions": "Accept the Troll Blacksmith's quest on CavesLevel (depths 12-14, branch 0). A full backpack leaves the pickaxe on the hero's tile. MiningLevel is on branch 1.",
         "recipes_producing": [],
         "sources": [
           "quest_giver:Troll_Blacksmith"
@@ -16268,7 +16269,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -16317,7 +16318,7 @@
         "hero_classes": [
           "DUELIST"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "Starting weapon or same-tier transmutation via WEP_T1, not rolled by ordinary floors or shops.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:DUELIST",
@@ -16344,11 +16345,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
-        "summary": "Tier-1 Duelist starting rapier with bonus defensive evasion and Lunge dash ability.",
+        "summary": "Tier-1 Duelist starting rapier with 0-1 physical damage reduction and Lunge dash ability.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -18171,7 +18172,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -18244,7 +18245,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -18317,7 +18318,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -18536,7 +18537,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -21467,11 +21468,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
-        "summary": "Tier-2 standard sword with balanced damage and Lunge weapon ability.",
+        "summary": "Tier-2 standard sword with balanced damage and Cleave weapon ability.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -21668,7 +21669,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -21939,7 +21940,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -23439,7 +23440,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -25868,7 +25869,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -25941,7 +25942,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -26158,7 +26159,7 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
@@ -26461,7 +26462,7 @@
         "hero_classes": [
           "WARRIOR"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "Starting weapon or same-tier transmutation via WEP_T1, not rolled by ordinary floors or shops.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:WARRIOR",
@@ -26488,11 +26489,11 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cursed weapons cannot be unequipped; insufficient STR incurs speed/accuracy penalty.",
+        "failure_or_cancel": "A curse prevents unequipping only without MagicImmune and if (inventory is not lost or keptThroughLostInventory is true). Insufficient STR incurs speed/accuracy penalty.",
         "passive_effects": [
           "Grants melee attack damage, accuracy/reach/delay modifiers, and weapon enchantment procs while equipped."
         ],
-        "summary": "Tier-1 Warrior starting melee sword with balanced stats and Lunge ability.",
+        "summary": "Tier-1 Warrior starting melee sword with balanced stats and Cleave ability.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
