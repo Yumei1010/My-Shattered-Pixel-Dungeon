@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P1-05](submissions/P6-01-paint.md) 的 A、B 和 V 测试 `a084455f` [独立复核通过](../acceptance/reports/P6-01-paint.md)。41 组区域图、四向水晶房、迷宫、地形局部更新与失败重试均通过。另修正标题冒烟采样时序 `98e73f78`。产品保持 `23cc4da3`，其余历史和平台证据待补。
+
 2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P1-04](submissions/P6-01-layout.md) 的 A、B 和工具 `47a88552` [独立复核通过](../acceptance/reports/P6-01-layout.md)。两组共 768 层，另核对 32 个 Boss 层样本。产品保持 `23cc4da3`，其余历史和平台材料待补。
 
 2026-12-29 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P1-03、P2-01](submissions/P6-01-creation-warrior.md) 的 A、B [独立复核通过](../acceptance/reports/P6-01-creation-warrior.md)。工具 `86155ef4` 与独立重建的 640 条记录一致。规格 R2 `f8aa1745` 修订 4 条，核对全部 75 条的结构并重放返工分支。产品仍为 `23cc4da3`。其余历史和平台材料继续补核。

@@ -2,6 +2,13 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `14535e1f` 接手，产品保持 `23cc4da3`，无待接手的未提交文件。
+
+- 第 4 项 [P1-05 受控绘制与静态地形](submissions/P6-01-paint.md) 的 A、B 和新增测试 `a084455f` 已[独立复核](../acceptance/reports/P6-01-paint.md)。p105_grid_v 实施测试，Dot 主任务集成，p105_paint_check、p105_grid_check 分别核对绘制和地形。四图 4,000 次变更可在仓库重放。另按 p105_paint_check 退回修正[标题动画终态检查](submissions/P6-01-paint.md#附带返工--标题页冒烟) `98e73f78`。未改游戏或存档。
+- 接手先核北京时间、并发、工作区、远端及共同历史。Linux 可接 [P1-06 实体与任务放置](../work-packages/phases/p1.md#p1-06)，前置 P1-05 和 [P2-01 R2](../acceptance/reports/P6-01-creation-warrior.md#p2-01-r2--accepted) 均已补核。按[历史报告](../acceptance/reports/P1-06.md)复查 0–63 的 320 层和 `ba59692` 对种子 0 首层奖励回调重入的修复。P1-07、FAST-002 可独立补核。具备历史 Windows 环境时优先补 FAST-003 正式包和 P3-10 同环境差分。其余历史复验和 P5 双端实证仍待补。P6-02、P6-03、P6-04 和 P7 尚未开放。
+
+### 前次交接 · 楼层布局与重试
+
 2026-12-29 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。本轮从 `07fd5b18` 接手，产品保持 `23cc4da3`。无待接手的未提交文件。
 
 - 第 4 项 [P1-04 房型选择与布局重试](submissions/P6-01-layout.md) 的 A、B 已[独立复核](../acceptance/reports/P6-01-layout.md)。layout_replay 和 Dot 主任务实施[扩展重放](../development.md#楼层创建与布局复验) `47a88552`，layout_review 复核两版与工具，layout_coverage 复核房型和拓扑。普通层记录到受控门位。产品和存档未改。
@@ -675,6 +682,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B 历史补核 | [P1-05 受控绘制、地形缓存与标题冒烟修订](submissions/P6-01-paint.md) |
 | P6-01-B 历史补核 | [P1-04 房间布局、重试和重放工具](submissions/P6-01-layout.md) |
 | P6-01-B 历史补核 | [P1-03 楼层重放工具与 P2-01 战士规格 R2](submissions/P6-01-creation-warrior.md) |
 | P3-03、P3-05 联动 | [备用口粮与斗篷](submissions/P3-ration.md) |
