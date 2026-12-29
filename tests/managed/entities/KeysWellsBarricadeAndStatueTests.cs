@@ -10,6 +10,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.cqrs.run.command;
 using MyShatteredPixelDungeon.scripts.model.actor;
 using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.model.random;
 using MyShatteredPixelDungeon.scripts.model.run;
 using MyShatteredPixelDungeon.scripts.model.simulation;
 using MyShatteredPixelDungeon.scripts.persistence;
@@ -20,6 +21,7 @@ using MyShatteredPixelDungeon.scripts.world.generation;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.plants;
+using MyShatteredPixelDungeon.scripts.world.random;
 using MyShatteredPixelDungeon.scripts.world.traps;
 using MyShatteredPixelDungeon.Tests.run;
 using Xunit;
@@ -372,6 +374,100 @@ public sealed class KeysWellsBarricadeAndStatueTests : IDisposable
             Assert.Equal(TerrainType.Embers, below.Terrain[landing]);
         }
         finally { await arch.DestroyAsync(); }
+    }
+
+    [Fact]
+    public async Task FailedFall_SaveAndReload_RetryMatchesUninterruptedRun()
+    {
+        var store = new AtomicFileRunSaveStore(_tempDir);
+        var arch = RunTestArchitecture.CreateWithProductionModule(store);
+        await arch.InitializeAsync();
+        int itemId, landing;
+        (int Hp, int Turns, float Time, RandomStackState Random) expected;
+        try
+        {
+            var ctx = arch.Context;
+            await ctx.SendCommandAsync(new BeginRunInitializationCommand(RequestId.NewId(), rawRunSeed: 40406L));
+            var id = ctx.GetModel<RunModel>()!.CurrentRunId!.Value;
+            RunRequestContext Request() => RunRequestContext.Create(id, RequestId.NewId());
+            await ctx.SendCommandAsync(new EnterDungeonCommand(Request(), "warrior"));
+            async Task Act(HeroIntent intent) => await ctx.SendCommandAsync(new SubmitHeroIntentCommand(Request(), intent));
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var source = dungeon.CurrentFloor;
+            hero.Cell = source.ExitCell;
+            await Act(HeroIntent.Descend());
+            var below = dungeon.CurrentFloor;
+            await Act(HeroIntent.Ascend());
+            Assert.Same(source, dungeon.CurrentFloor);
+
+            // 保留两层楼梯和居民，关闭下层所有普通落点。
+            landing = Enumerable.Range(0, below.Size.Length).First(c => below.Terrain[c] == TerrainType.Empty
+                && !below.Mobs.Values.Any(m => m.Cell == c) && !below.Heaps.ContainsKey(c));
+            for (int i = 0; i < below.Size.Length; i++)
+                if (i != below.EntranceCell && i != below.ExitCell && !below.Mobs.Values.Any(m => m.Cell == i))
+                    below.SetTerrain(i, TerrainType.Wall);
+            hero.Cell = Enumerable.Range(0, source.Size.Length).First(c => source.Terrain[c] == TerrainType.Empty
+                && !source.Mobs.Values.Any(m => m.Cell == c) && !source.Heaps.ContainsKey(c));
+            source.SetTerrain(hero.Cell, TerrainType.Chasm);
+            itemId = dungeon.AllocateItemId(id);
+            Assert.True(hero.Belongings.TryCollect(new ItemInstance { ItemId = itemId, DefinitionId = ItemDefinitionId.RingMight, Quantity = 1 }));
+            BuffRules.ApplyDurationBuff(hero.Buffs, BuffKind.Levitation, 1f);
+            await Act(HeroIntent.Drop(itemId));
+            Assert.Same(source, dungeon.CurrentFloor);
+            Assert.Equal(itemId, Assert.Single(source.FallingItems).ItemId);
+
+            RunSaveCompletedEvent? save = null;
+            ctx.RegisterEvent<RunSaveCompletedEvent>(e => save = e);
+            await ctx.SendCommandAsync(new SaveActiveRunCommand(Request(), "blocked"));
+            Assert.True(save?.Success, save?.DiagnosticMessage);
+            expected = await Retry(arch);
+        }
+        finally { await arch.DestroyAsync(); }
+
+        var restored = RunTestArchitecture.CreateWithProductionModule(store);
+        await restored.InitializeAsync();
+        try
+        {
+            RunLoadCompletedEvent? load = null;
+            restored.Context.RegisterEvent<RunLoadCompletedEvent>(e => load = e);
+            await restored.Context.SendCommandAsync(new LoadSavedRunCommand(RequestId.NewId(), "blocked"));
+            Assert.True(load?.Success, load?.DiagnosticMessage);
+            Assert.Equal(expected, await Retry(restored));
+        }
+        finally { await restored.DestroyAsync(); }
+
+        async Task<(int Hp, int Turns, float Time, RandomStackState Random)> Retry(RunTestArchitecture current)
+        {
+            var ctx = current.Context;
+            var run = ctx.GetModel<RunModel>()!;
+            var id = run.CurrentRunId!.Value;
+            var dungeon = ctx.GetModel<DungeonModel>()!;
+            var hero = dungeon.Hero!;
+            var source = dungeon.CurrentFloor;
+            var sim = ctx.GetModel<SimulationModel>()!;
+            Assert.Equal(1, source.Depth);
+            Assert.Equal(TerrainType.Chasm, source.Terrain[hero.Cell]);
+            Assert.Equal(1f, BuffRules.GetBuff(hero.Buffs, BuffKind.Levitation)!.Remaining);
+            Assert.Equal(itemId, Assert.Single(source.FallingItems).ItemId);
+            Assert.True(dungeon.TryGetFloor(2, out var below));
+            Assert.Equal(TerrainType.Wall, below.Terrain[landing]);
+            below.SetTerrain(landing, TerrainType.Empty);
+            var before = (sim.Now, dungeon.TurnCount);
+            await ctx.SendCommandAsync(new SubmitHeroIntentCommand(
+                RunRequestContext.Create(id, RequestId.NewId()), HeroIntent.Wait()));
+            Assert.Same(below, dungeon.CurrentFloor);
+            Assert.Equal(below.FloorId, run.CurrentFloorId);
+            Assert.Equal((before.Now + 1f, before.TurnCount + 1), (sim.Now, dungeon.TurnCount));
+            Assert.Equal(landing, hero.Cell);
+            Assert.Empty(source.FallingItems);
+            Assert.Equal(landing, Assert.Single(below.Items, i => i.ItemId == itemId).Cell);
+            var actors = ctx.GetModel<ActorModel>()!;
+            Assert.All(source.Mobs.Keys, actor => Assert.False(actors.TryGetEntry(actor, out _)));
+            Assert.True(actors.TryGetEntry(hero.ActorId, out var entry));
+            Assert.Equal(sim.Now, entry.Time);
+            return (hero.Hp, dungeon.TurnCount, sim.Now, ctx.GetModel<RandomModel>()!.CaptureStack(id));
+        }
     }
 
     [Fact]
