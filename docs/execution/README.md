@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接手 `a8c254a4`，参考资料和核验工具更新到 `4f70d66f`。产品仍为 `5008d7dd`。无待接手的未提交文件。
+
+- 第 4 项 [P1-02 R5](submissions/P1-02-R5.md) 完成历史 91 条动作增量复核。r2_weapons 退回并复验近战 35 条及嬗变校验器，r2_actions 复核非近战 56 条及 P3-09 本次引用。r2_impl 修订近战资料、校验器与回归。Dot 主任务同步 33 条卸装限制，集成和自测。
+- 开始先核北京时间、工作区、并发、实时远端和共同历史。按[明确退回清单](../acceptance/reports/P1-02-R5.md#非近战资料返工)处理 P1-02-A，优先把 13 个神器的菜单、执行条件、耗时、充能和来源分开核实，再查 12 个戒指、5 件普通甲与灵能短弓。只修被退回的参考资料及受影响的测试和下游表。每批按提交重放，区分旧观测差异与本批差异。
+- 复验剩余 31 条后，继续核对 [P1-02](../work-packages/phases/p1.md#p1-02) 的其余 243 条记录，复用已核实的 [R3、R4 分项](../acceptance/reports/P1-02-R3-R4.md)。核对语义和双向引用后再进入 [P2-05](../work-packages/phases/p2.md#p2-05)，详见上次交接。Windows 正式包 FAST-003、P3-10 同环境差分、其他历史复验及 P5 双端证据仍待补。P6-02 至 04 和 P7 保持未开放。
+
+### 前次交接 · P2-04 环境与跨层交互
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `5f067453` 接手，产品更新至 `5008d7dd`。无待接手的未提交文件。
 
 - 第 4 项 [P2-04 环境与跨层交互](submissions/P6-01-environment.md) 的 A、B 已在修订版[独立复核通过](../acceptance/reports/P6-01-environment.md)。p204_a 退回并复验单瓶羽落扣时和蜂蜜罐跨层释放守蜂，p204_b 复核失败重试、守蜂占格与返层。p204_v 实施修订和 `28f1b701` 的存读重试测试，Dot 主任务补物品回归及集成。多瓶羽落的实例语义留给 P3-07 复核。
@@ -725,6 +733,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P1-02 R5 近战资料 | [交付](submissions/P1-02-R5.md) · [独立复核](../acceptance/reports/P1-02-R5.md) |
 | P6-01-B · P2-04 环境与跨层交互 | [交付](submissions/P6-01-environment.md) · [独立复核](../acceptance/reports/P6-01-environment.md) |
 | P6-01-B · P2-02 行动、战斗与状态 | [交付](submissions/P6-01-combat.md) · [独立复核](../acceptance/reports/P6-01-combat.md) |
 | P6-01-B · FAST-002 串行通知、调度与存读 | [交付](submissions/P6-01-fast002.md) · [独立复核](../acceptance/reports/P6-01-fast002.md) |

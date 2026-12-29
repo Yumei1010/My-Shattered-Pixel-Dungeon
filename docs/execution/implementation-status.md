@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。[P1-02 R5](submissions/P1-02-R5.md) 的 91 条动作增量、近战与 P3-09 本次引用已[分项复验](../acceptance/reports/P1-02-R5.md)。参考提交 `4f70d66f`，产品 `5008d7dd`。P1-02-A 非近战资料 31 条 Rework。另有 243 条的完整语义仍待核。
+
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P2-04](submissions/P6-01-environment.md) 已[独立复核通过](../acceptance/reports/P6-01-environment.md)。`28f1b701` 覆盖坠落失败后存读重试，`5008d7dd` 修正单瓶羽落的剩余时长与蜂蜜罐跨层落地。P2-05 前先复核 P1-02 剩余历史证据。其余平台和双端材料待补。
 
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。第 4 项 [P2-02](submissions/P6-01-combat.md) 已[独立复核通过](../acceptance/reports/P6-01-combat.md)。`8d5ac497` 验证迟到的英雄回调不会释放反击。`8a71c9d3` 修复隐身怪的命中与表现时机，阻止过期攻击消耗随机或改写替换者的行动时间。后续核对 P2-04。其余历史与平台证据待补。
