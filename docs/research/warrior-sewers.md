@@ -13,7 +13,7 @@ N 表示正常规则可形成的局部状态，含低概率分支，不保证同
 | 编号 | 模式 | 输入与触发 | 时序、代价与预期 | 随机 | 类与符号 |
 | --- | --- | --- | --- | --- | --- |
 | A-H1 | N | 新建战士，水袋快捷开 | L1，经验0，20/20，力10，攻10防5。先初始化天赋，已鉴定布甲、食物、绒布袋并记限掉、水袋，已知鉴定卷轴。装备已鉴定旧短剑，已鉴定投石3枚入槽0，每枚基础5次、不粘。布甲附零级破损纹章并记已见，已知治疗药剂、狂怒卷轴。水袋进首空槽1 | 装备分配0，投掷组独立身份 | Hero.STARTING_STR HeroClass.initHero HeroClass.initWarrior MissileWeapon.defaultQuantity ThrowingStone.baseUses |
-| B-H1 | N | 关闭水袋快捷，重开 | 水袋仍在包内，槽1不自动放入，旧局点数与纹章不沿用。挑战阻止初甲时跳过附着，不能额外补一枚 | 0 | HeroClass.initWarrior HeroClass.quickslotWaterskin |
+| B-H1 | N | 关闭水袋快捷，分别在无挑战和仅 NO_ARMOR 下重开战士 | 水袋仍入包，槽1不自动放入，旧局点数与纹章不沿用。NO_ARMOR 不阻止初始布甲，两局均装备已鉴定布甲并附一枚零级破损纹章 | 0 | HeroClass.initHero Challenges.isItemBlocked HeroClass.initWarrior HeroClass.quickslotWaterskin |
 | A-H2 | N | L1 经验9，获1 | 每次扣5+5L再升一级，HT=20+5(L−1)，当前HP随上限增量增加，攻防各+1。得 L2、0经验、25/25、11/6。多级循环 | 0 | Hero.earnExp Hero.maxExp Hero.updateHT |
 | B-H2 | D | L30 再满155经验 | 等级封顶，经验清零，延长 Bless，不加攻防 | 0 | Hero.MAX_LEVEL Hero.earnExp |
 | A-T0 | N | L1/2/3/6/7/8，无奖励点 | 一阶总点0/1/2/5/5/5，二阶0/0/0/0/1/2。扣本阶已花，按钮确认才升一级。逐项分别建局，一阶用 L2/3，二阶用 L7/8 | 0 | Hero.talentPointsAvailable Talent.tierLevelThresholds TalentButton.upgradeTalent |
@@ -57,8 +57,8 @@ N 表示正常规则可形成的局部状态，含低概率分支，不保证同
 | A-C3 | N | 沿用标准面板的近战阶t等级l，无增幅，力量缺口k取正部，英雄防御同理 | 伤害H(t+l,(5+l)(t+1))，超力s再加H(0,s)。命中取至少1的 round(基础攻×ACC/1.5^k)，延迟DLY×1.2^k。普通无增幅甲防范围为l到t×(2+l)，初始布甲0–2。甲闪避除1.5^缺口，麻痹先减半，通常四舍五入至少1。甲和武器各自掷防后减2倍各自缺力，负值不累入，最后坚守 | 防御依次树肤N、甲N(DRMin,DRMax)、武器N(0,防御值)、坚守N | Weapon.accuracyFactor Weapon.baseDelay MeleeWeapon.damageRoll Armor.evasionFactor Hero.drRoll Hero.heroDamageIntRange |
 | A-C4 | N | 投石，近邻/隔一格，力10 | 命中倍率0.5/1.5，攻5/15。需力9，伤害H(2,5)+H(0,1)，全0.5得5。投掷完成照付 delay | throwPos先I(3)，命中后两次H，proc另I(3) | MissileWeapon.throwPos MissileWeapon.proc MissileWeapon.adjacentAccFactor MissileWeapon.damageRoll MissileWeapon.STRReq Item.cast |
 | B-C2 | D | 防御钩子分别返回−1、0、7，DR3，易伤，另令目标钩子中死亡 | 负值跳过普通命中钩子。其余先扣甲下限0，再延迟伤害、易伤×1.33截断得0/5，再攻击钩子。目标已死不二次 damage | DR与基础伤害已取 | Char.attack Char.defenseProc |
-| A-C5 | N | COMBAT-03 普通怪可见/不可见攻击，英雄普通近战 | 可见怪等回调，不可见直接执行。均攻击、解除隐身、支付一次延迟。英雄完成后清动作及目标，空目标回调只清动作 | 各一次C1，命中才继续 | Mob.doAttack Mob.onAttackComplete Hero.onAttackComplete |
-| B-C5 | D | 回调前已清英雄目标，或模拟重复完成 | 英雄空目标不再付费。怪物回调自身没有同等防重，P2-02 应由调度保证一次派发 | 空目标0 | Hero.onAttackComplete Mob.onAttackComplete |
+| A-C5 | N | COMBAT-03 普通怪攻击，按攻击者、目标顺序取双方 sprite.visible 为00/01/10/11。另试英雄普通近战 | 00 同步结算并返回 true。01/10/11 播放攻击动画，返回 false，等完成回调结算。英雄在完成回调结算后清动作和目标。每次结算依次攻击、解除隐身、支付一次攻击延迟 | 各一次C1，命中才继续 | Mob.doAttack Mob.onAttackComplete Hero.onAttackComplete |
+| B-C5 | D | 普通怪无精灵，另试回调前清空英雄目标或重复派发完成回调 | 怪物无精灵时同步结算一次并返回 true。英雄空目标只清动作，不再攻击或付时。怪物完成回调本身不防重，P2-02 应由调度保证只派发一次 | 无精灵沿用A-C5，空目标0 | Mob.doAttack Hero.onAttackComplete Mob.onAttackComplete |
 | A-M0 | N | 单敌距2、隐匿0，睡眠/漫游，F=0.4 | 睡眠发现率1/(距离+隐匿)，醒来付1，可见转追猎否则漫游。漫游按1/(距离/2+隐匿)，刚警觉短路，锁定转追猎不额外付时。追猎优先可攻击目标，否则更新最后位置再走 | 发现F，刚警觉漫游0，漫游目的地委托 randomDestination | Mob.Sleeping Mob.Wandering Mob.Hunting |
 | B-M0 | N | 麻痹，或追猎丢失且路径阻断，无替代敌 | 麻痹付1跳过。追猎可改追可见近期攻击者，重选递归有保护，失败付1，不可见转漫游。逃跑失视距6且I(6)=5触发逃脱，Passive 默认付1 | 重选与目的地委托，逃跑失视才I(距离) | Mob.act Mob.handleUnreachableTarget Mob.Fleeing Mob.Passive |
 | A-M1 | N | Rat 8/8/2/1/5，Albino 12/8/2/2/5 | 普鼠普通攻防。白鼠正伤且I=0加流血，肉概率1。零伤跳过流血抽取 | 伤N(1,4)，防N(0,1)，白鼠I(2)成功再NormalFloat(2,3) | Rat.damageRoll Albino.attackProc |
@@ -70,7 +70,7 @@ N 表示正常规则可形成的局部状态，含低概率分支，不保证同
 | A-M6 | N | Crab 15/12/5/4/9，HermitCrab 25/12/5/4/9 | 移动0.5/1，攻击均1，肉率0.167/0.5。寄居蟹额外固定防2，等级合格另掉随机甲 | 伤N(1,7)，防N(0,4)，寄居蟹另randomArmor | Crab.baseSpeed HermitCrab.drRoll HermitCrab.rollToDropLoot |
 | A-M7 | N | Slime 20/12/5/4/9，CausticSlime 20/12/5/4/9，入伤10 | 入伤x≥5取截断(4+(√(8(x−4)+1)−1)/2)，10→7，小于5不变。二阶零级近战率0.2×0.25^已掉数。酸液变体命中I=0附Ooze，等级合格另掉一团 | 伤N(2,5)，变体I(2)，掉落I(8)重抽实心且不可走格 | Slime.damage Slime.createLoot CausticSlime.attackProc CausticSlime.rollToDropLoot |
 | A-M8 | N | Thief 20/12/12/5/11 或 Bandit 20/12/12/5/11，空手偷普通未装备物 | 攻击延迟0.5。命中偷一件，持物速度5/6转逃跑，被打掉金币，死亡先还物。杂物率0.03/1再乘(1/3)^已掉数。强盗成功另半时致盲、毒6–7、半时残废 | 构造oneOf戒指/神器，伤N(1,10)，防N(0,3)，randomUnequipped，强盗成功IntRange(6,7) | Thief.steal Thief.attackDelay Bandit.steal |
-| B-M8 | N | 抽到唯一或+1物品，再试已持物逃脱 | 偷取失败不追抽也不施强盗效果。携物逃脱且视野外距≥6尝试重置位置，成功清物转漫游，未逃走前击杀可追回 | 一次选物，逃脱委托randomRespawnCell | Thief.escaped Thief.rollToDropLoot |
+| B-M8 | N | 选中唯一或+1物品。另试逃跑触发 escaped，分测空手、在英雄视野内、视野外距英雄5/6。再试持物死亡 | 偷取失败不追抽，强盗不施效果。仅持物且在英雄视野外、距英雄≥6才取点。前32次拒绝 -1、英雄可见格和距原位小于⌊(32−次数)/3⌋的格，首个合格点即移位。第33次非 -1 直接移位，不再复筛。连续33次 -1 留在原位。取点后均清物，前置不符则不取点、不清物。两支均转漫游并付1。持物死亡先掉回赃物再走常规掉落 | 选物一次。无敌人直接触发，否则按B-M0失视判定。逐次委托 randomRespawnCell，普通层已排除可见及占用格 | Thief.steal Bandit.steal Mob.Fleeing Thief.escaped RegularLevel.randomRespawnCell Thief.rollToDropLoot |
 
 ## P 放置与轮换 · Q 幽灵
 

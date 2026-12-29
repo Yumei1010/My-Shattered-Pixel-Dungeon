@@ -26,6 +26,10 @@
       "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CausticSlime.java",
       "blob": "cde1b5be3bfa69a51039353c3d9843289b815103"
     },
+    "Challenges": {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Challenges.java",
+      "blob": "59cea989c947fa2d408b9fc237d633e166bccc70"
+    },
     "ChampionEnemy": {
       "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.java",
       "blob": "6e00e8edeea09101c8417fda4f5b484c0f4cbac5"
@@ -390,10 +394,12 @@
     },
     "B-H1": {
       "mode": "N",
-      "input": "关闭水袋快捷，重开",
-      "expected": "水袋仍在包内，槽1不自动放入，旧局点数与纹章不沿用。挑战阻止初甲时跳过附着，不能额外补一枚",
+      "input": "关闭水袋快捷，分别在无挑战和仅 NO_ARMOR 下重开战士",
+      "expected": "水袋仍入包，槽1不自动放入，旧局点数与纹章不沿用。NO_ARMOR 不阻止初始布甲，两局均装备已鉴定布甲并附一枚零级破损纹章",
       "random": "0",
       "refs": [
+        "HeroClass.initHero",
+        "Challenges.isItemBlocked",
         "HeroClass.initWarrior",
         "HeroClass.quickslotWaterskin"
       ]
@@ -733,8 +739,8 @@
     },
     "A-C5": {
       "mode": "N",
-      "input": "COMBAT-03 普通怪可见/不可见攻击，英雄普通近战",
-      "expected": "可见怪等回调，不可见直接执行。均攻击、解除隐身、支付一次延迟。英雄完成后清动作及目标，空目标回调只清动作",
+      "input": "COMBAT-03 普通怪攻击，按攻击者、目标顺序取双方 sprite.visible 为00/01/10/11。另试英雄普通近战",
+      "expected": "00 同步结算并返回 true。01/10/11 播放攻击动画，返回 false，等完成回调结算。英雄在完成回调结算后清动作和目标。每次结算依次攻击、解除隐身、支付一次攻击延迟",
       "random": "各一次C1，命中才继续",
       "refs": [
         "Mob.doAttack",
@@ -744,10 +750,11 @@
     },
     "B-C5": {
       "mode": "D",
-      "input": "回调前已清英雄目标，或模拟重复完成",
-      "expected": "英雄空目标不再付费。怪物回调自身没有同等防重，P2-02 应由调度保证一次派发",
-      "random": "空目标0",
+      "input": "普通怪无精灵，另试回调前清空英雄目标或重复派发完成回调",
+      "expected": "怪物无精灵时同步结算一次并返回 true。英雄空目标只清动作，不再攻击或付时。怪物完成回调本身不防重，P2-02 应由调度保证只派发一次",
+      "random": "无精灵沿用A-C5，空目标0",
       "refs": [
+        "Mob.doAttack",
         "Hero.onAttackComplete",
         "Mob.onAttackComplete"
       ]
@@ -871,11 +878,15 @@
     },
     "B-M8": {
       "mode": "N",
-      "input": "抽到唯一或+1物品，再试已持物逃脱",
-      "expected": "偷取失败不追抽也不施强盗效果。携物逃脱且视野外距≥6尝试重置位置，成功清物转漫游，未逃走前击杀可追回",
-      "random": "一次选物，逃脱委托randomRespawnCell",
+      "input": "选中唯一或+1物品。另试逃跑触发 escaped，分测空手、在英雄视野内、视野外距英雄5/6。再试持物死亡",
+      "expected": "偷取失败不追抽，强盗不施效果。仅持物且在英雄视野外、距英雄≥6才取点。前32次拒绝 -1、英雄可见格和距原位小于⌊(32−次数)/3⌋的格，首个合格点即移位。第33次非 -1 直接移位，不再复筛。连续33次 -1 留在原位。取点后均清物，前置不符则不取点、不清物。两支均转漫游并付1。持物死亡先掉回赃物再走常规掉落",
+      "random": "选物一次。无敌人直接触发，否则按B-M0失视判定。逐次委托 randomRespawnCell，普通层已排除可见及占用格",
       "refs": [
+        "Thief.steal",
+        "Bandit.steal",
+        "Mob.Fleeing",
         "Thief.escaped",
+        "RegularLevel.randomRespawnCell",
         "Thief.rollToDropLoot"
       ]
     },
