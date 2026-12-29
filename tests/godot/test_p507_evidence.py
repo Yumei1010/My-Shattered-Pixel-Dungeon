@@ -138,18 +138,22 @@ class EvidenceTests(unittest.TestCase):
     def test_single_run_request_order_and_identity(self):
         marker = "P507 PASS repeat"
         first, second, third = request(1), request(2), request(3)
-        valid = first + second + third + [marker]
+        taps = request(4, "WalkToCell") + request(5, "WalkToCell")
+        valid = first + second + third + taps + [marker]
 
         def audit(rows):
             evidence.audit_requests("\n".join(rows), marker, evidence.EXPECTED["repeat"])
 
         audit(valid)
-        audit([first[0], second[0], first[1], second[1], *third, marker])
-        for rows in (first + request(2, run="r2") + third + [marker],
-                     first + first + third + [marker], [marker] + valid[:-1],
+        audit([first[0], second[0], first[1], second[1], *third, *taps, marker])
+        for rows in (first + request(2, run="r2") + third + taps + [marker],
+                     first + first + third + taps + [marker], [marker] + valid[:-1],
+                     first + second + third + [marker],
+                     valid[:-3] + request(5) + [marker],
+                     valid[:-1] + request(6, "WalkToCell") + [marker],
                      [s.replace("Intent=", "OtherIntent=") for s in valid],
                      [s.replace("Status=", "OtherStatus=") for s in valid],
-                     valid[1:], valid + request(4)):
+                     valid[1:], valid + request(6)):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 audit(rows)
 
