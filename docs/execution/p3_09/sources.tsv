@@ -6,7 +6,7 @@ alchemists_toolkit	generator:ARTIFACT	deck=9
 alchemists_toolkit	item_transformation	artifact=timekeepers_hourglass/0
 alchemize	alchemy_recipe	P307_FromIngredientsThroughUse
 alchemy_page	room:LaboratoryRoom	LabPagesAndEnergy
-amulet	boss_room:YogDzewa_depth26	LaterBoss
+amulet	level_spawn:LastLevel_depth26	LaterBoss
 ankh	shop:depths_6_11_16_20	stock=11/0,16/0,20/0,21/0,6/0
 ankh	secret_room	RECLASSIFIED shop_only (levels/rooms/special/ShopRoom) stock=11/0,16/0,20/0,21/0,6/0
 ankh__blessed	shop:depths_6_11_16_20	RECLASSIFIED bless_after_purchase (levels/rooms/special/ShopRoom) stock=11/0,16/0,20/0,21/0,6/0 + P303_WaterskinCollectHealAndBless
@@ -57,7 +57,7 @@ broken_seal__glyph	starting_inventory:WARRIOR	RECLASSIFIED plain_seal_at_start (
 broken_seal__glyph	quest_reward:VaultMirror:WARRIOR	WarriorMirrorInscription
 broken_staff	bones_remains:MAGE	Bones
 caustic_brew	alchemy_recipe	P307_FromIngredientsThroughUse
-ceremonial_candle	quest_item:Wandmaker_CorpseDust_or_Ritual	QuestSource
+ceremonial_candle	quest_item:Wandmaker_RitualSite	QuestSource
 chalice_of_blood	generator:ARTIFACT	deck=8
 chalice_of_blood	item_transformation	artifact=timekeepers_hourglass/7
 chaotic_censer	generator:TRINKET	catalyst=16/2
@@ -506,7 +506,7 @@ summon_elemental__chaos	alchemy_recipe	InfuseAndRecall
 summon_elemental__fire	alchemy_recipe	InfuseAndRecall
 summon_elemental__frost	alchemy_recipe	InfuseAndRecall
 summon_elemental__shock	alchemy_recipe	InfuseAndRecall
-supply_ration	talent:ROGUE_MYSTICAL_MEAL_OR_CACHE	CachedRations
+supply_ration	talent:ROGUE_CACHED_RATIONS	CachedRations
 sword	generator:WEP_T3	gear=1/4,11/2,16/18,6/0
 sword	item_transformation	transmute=sword/7
 talisman_of_foresight	generator:ARTIFACT	deck=2

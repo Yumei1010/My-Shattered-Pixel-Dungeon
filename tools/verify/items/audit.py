@@ -140,6 +140,16 @@ def brew(run, entry):
         return "MappedOutputs"
     return run.need("P307_FromIngredientsThroughUse", output=HOSTS.get(item, item))
 
+# These sources each have one regional witness. Match both item and source
+# before broader quest and boss checks can accept an unrelated label.
+REGIONAL_SOURCES = {
+    "amulet": ("level_spawn:LastLevel_depth26", 'LaterBoss(depth: 26, id: "amulet")'),
+    "ceremonial_candle": ("quest_item:Wandmaker_RitualSite",
+                          'QuestSource(depth: 8, trigger: RitualSite, id: "ceremonial_candle", count: 4)'),
+    "supply_ration": ("talent:ROGUE_CACHED_RATIONS", "CachedRations"),
+}
+REGIONAL_KEYS = {key for key, _ in REGIONAL_SOURCES.values()}
+
 SOURCE_CASES = {
     "level_guaranteed:LimitedDrops.STRENGTH_POTIONS": "CreationMatchesJvmBeforeLayout",
     "level_guaranteed:LimitedDrops.UPGRADE_SCROLLS": "CreationMatchesJvmBeforeLayout",
@@ -158,7 +168,6 @@ SOURCE_CASES = {
     "dungeon_loot:DemonHalls": "HallsTorches",
     "dungeon_drop:DriedRose_owned": "RoseProgress",
     "talent:HUNTRESS_NATURES_BOUNTY": "Bounty",
-    "talent:ROGUE_MYSTICAL_MEAL_OR_CACHE": "CachedRations",
     "generator_or_room:Bomb_random": "BombPool",
     "mob_or_wealth_drop:RingOfWealth": "WealthSources",
     "level_guaranteed:LimitedDrops.ENCH_STONE": "GuaranteedStone",
@@ -257,6 +266,16 @@ def corrected(run, item, key):
 def source(run, row, key):
     item, acq = row["id"], row["acquisition"]
     prefix, _, kind = key.partition(":")
+    if item in REGIONAL_SOURCES:
+        expected, case = REGIONAL_SOURCES[item]
+        if key != expected:
+            return None
+        method = case.partition("(")[0]
+        require(any(test.endswith(".RegionalLootTests." + case) for test in run.tests[method]),
+                f"missing test: {case}")
+        return method
+    if key in REGIONAL_KEYS:
+        return None
     if (item, key) in RECLASSIFIED:
         return corrected(run, item, key)
     if key in SOURCE_CASES:

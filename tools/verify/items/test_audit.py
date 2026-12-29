@@ -59,6 +59,29 @@ class AuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Crab"):
             source(run, row, "mob_drop:Piranha_Crab")
 
+    def test_regional_sources_require_matching_item_and_evidence(self):
+        run = self.results()
+        cases = (
+            ("amulet", "level_spawn:LastLevel_depth26", "boss_room:YogDzewa_depth26",
+             'LaterBoss(depth: 26, id: "amulet")', "26", "25"),
+            ("ceremonial_candle", "quest_item:Wandmaker_RitualSite", "quest_item:Wandmaker_CorpseDust_or_Ritual",
+             'QuestSource(depth: 8, trigger: RitualSite, id: "ceremonial_candle", count: 4)', "RitualSite", "MassGrave"),
+            ("supply_ration", "talent:ROGUE_CACHED_RATIONS", "talent:ROGUE_MYSTICAL_MEAL_OR_CACHE",
+             "CachedRations", "RegionalLootTests", "UnrelatedTests"),
+        )
+        for item, key, old_key, case, token, wrong in cases:
+            with self.subTest(item=item):
+                row = {"id": item, "acquisition": {}}
+                method = case.split("(")[0]
+                test = "Tests.items.RegionalLootTests." + case
+                run.tests[method] = [test]
+                self.assertEqual(source(run, row, key), method)
+                self.assertIsNone(source(run, row, old_key))
+                self.assertIsNone(source(run, dict(row, id="wand_frost"), key))
+                run.tests[method] = [test.replace(token, wrong)]
+                with self.assertRaisesRegex(ValueError, method):
+                    source(run, row, key)
+
     def test_partial_shop_or_unrelated_source_cannot_pass(self):
         run = self.results()
         row = {"id": "velvet_pouch", "acquisition": {}}

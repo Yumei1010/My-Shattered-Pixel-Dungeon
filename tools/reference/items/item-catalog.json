@@ -4461,10 +4461,10 @@
         "availability": "endgame_objective",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Collected on depth 26 after defeating Yog-Dzewa.",
+        "preconditions": "Placed at a fixed position on depth 26 after defeating Yog-Dzewa on depth 25.",
         "recipes_producing": [],
         "sources": [
-          "boss_room:YogDzewa_depth26"
+          "level_spawn:LastLevel_depth26"
         ],
         "transformations_producing": []
       },
@@ -5544,7 +5544,7 @@
         "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
         "passive_effects": [],
         "summary": "Quick-eat 100-hunger berry that drops a random Seed after eating two berries.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "1.0 turn (0.0 with meal talent)",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -7098,10 +7098,10 @@
         "availability": "quest_gated",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "4 candles spawn around the ritual room in Wandmaker's Elemental quest.",
+        "preconditions": "The Wandmaker's ritual quest adds four candles to the level's random drop queue.",
         "recipes_producing": [],
         "sources": [
-          "quest_item:Wandmaker_CorpseDust_or_Ritual"
+          "quest_item:Wandmaker_RitualSite"
         ],
         "transformations_producing": []
       },
@@ -7115,7 +7115,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
         "passive_effects": [],
-        "summary": "Placed on the 4 corners around the ritual center to summon the Newborn Fire Elemental.",
+        "summary": "Place one candle on each of the four cells directly north, east, south and west of the ritual center to summon the Newborn Fire Elemental.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -11778,7 +11778,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
         "passive_effects": [],
-        "summary": "Obsidian statuette guaranteeing full 4000 Vault score and +4 Ring reward on escape.",
+        "summary": "Escaping with the statuette grants 4000 points and lets the hero choose one eligible item to keep. The vault's ring candidate rolls +2 to +4.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -23350,10 +23350,10 @@
         "hero_classes": [
           "ROGUE"
         ],
-        "preconditions": "Granted by Rogue's Cached Rations talent.",
+        "preconditions": "The Rogue's Cached Rations talent places a chest in an eligible special room.",
         "recipes_producing": [],
         "sources": [
-          "talent:ROGUE_MYSTICAL_MEAL_OR_CACHE"
+          "talent:ROGUE_CACHED_RATIONS"
         ],
         "transformations_producing": []
       },
@@ -23368,8 +23368,8 @@
         "environment_effects": [],
         "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
         "passive_effects": [],
-        "summary": "Quick-eat 200-hunger ration that heals 5 HP and grants 1 Cloak/recharging charge.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "summary": "Restores 200 hunger and up to 5 HP. Adds one charge to a carried Cloak of Shadows up to its cap.",
+        "turn_cost": "1.0 turn (0.0 with meal talent)",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",

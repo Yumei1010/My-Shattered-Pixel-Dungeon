@@ -167,6 +167,15 @@ class CatalogBaselineAndDeterminismTests(_BaselineIntegrityMixin, unittest.TestC
         raw_text = (HERE / "item-catalog.json").read_text(encoding="utf-8")
         _assert_no_timestamps_or_abs_paths(self, raw_text, require_lf=True)
 
+    def test_snack_eating_time_overrides_regular_food(self) -> None:
+        catalog, *_ = _load_committed()
+        costs = {e["id"]: e["behavior"]["turn_cost"] for e in catalog["playable_entries"]}
+        for item in ("berry", "supply_ration", "ration", "small_ration"):
+            with self.subTest(item=item):
+                expected = ("1.0 turn (0.0 with meal talent)" if item in ("berry", "supply_ration")
+                            else "3.0 turns (1.0 with meal talent)")
+                self.assertEqual(costs[item], expected)
+
     def test_behavior_default_action_and_source_truth_invariants(self) -> None:
         catalog, _snapshot, _blobs, _csharp = _load_committed()
         by_id = {e["id"]: e for e in catalog["playable_entries"]}  # type: ignore[index]
