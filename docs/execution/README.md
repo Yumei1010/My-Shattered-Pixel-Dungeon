@@ -2,6 +2,16 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `5f067453` 接手，产品更新至 `5008d7dd`。无待接手的未提交文件。
+
+- 第 4 项 [P2-04 环境与跨层交互](submissions/P6-01-environment.md) 的 A、B 已在修订版[独立复核通过](../acceptance/reports/P6-01-environment.md)。p204_a 退回并复验单瓶羽落扣时和蜂蜜罐跨层释放守蜂，p204_b 复核失败重试、守蜂占格与返层。p204_v 实施修订和 `28f1b701` 的存读重试测试，Dot 主任务补物品回归及集成。多瓶羽落的实例语义留给 P3-07 复核。
+- p204_b 退回并[复验长按等待样本](../acceptance/reports/P6-01-environment.md#p5-06-a-01-与-b-01) `4108e83a`，p204_v 修正样本，Dot 主任务同步开发说明。无头输入 22/22，托管 Release 3,304/3,304、Debug 3,846/3,846。
+- 接手先核对北京时间、工作区、并发、真实远端和共同历史。进入 [P2-05 开发入口](../work-packages/phases/p2.md#p2-05) 前，优先补[前置 P1-02](../work-packages/phases/p1.md#p1-02) 的历史独立性。[R3、R4](../acceptance/reports/P1-02-R3-R4.md) 只签收所列分项。依照 [R2 报告](../acceptance/reports/P1-02-R2.md) 复查 `4048f4f`、`7575844` 与当前清单，核对 23 个条目的 24 个缺失动作、91 条行为差异、其余条目语义与双向引用，复用已核实的 B 组证据。分批记录实际覆盖。
+- P2-05 另需核对 [FAST-002](../acceptance/reports/P6-01-fast002.md)、[P1-06](../acceptance/reports/P6-01-placement.md) 和 [P1-07](../acceptance/reports/P6-01-boss.md)。按[历史记录](../acceptance/reports/P2-05.md)回放 `3b6f80c`、`ec3f2da` 和当前产品的配置拒绝、投放、随机及存档隔离。
+- Windows 正式包 FAST-003、P3-10 同环境差分、其余历史独立复核及 P5 双端原始材料仍待补。保留[早期开发档边界](../acceptance/reports/P6-01-boss.md#旧档兼容边界)。P6-02 至 04 和 P7 尚未开放。
+
+### 前次交接 · P2-02 战斗与状态结算
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `6103c8c7` 接手，产品更新至 `8a71c9d3`。无待接手的未提交文件。
 
 - 第 4 项 [P2-02 行动、战斗与状态](submissions/P6-01-combat.md) 的 A、B 在修订版[独立复核通过](../acceptance/reports/P6-01-combat.md)。p202_a 退回并复验隐身攻击，p202_b 退回并复验等待期间退场的攻击者。p202_v 实施产品修订和 `8d5ac497` 的双攻击回调测试，Dot 主任务补回归并集成。第五层 Boss 路线存读前后 364 行与上一批记录一致。
@@ -715,6 +725,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P2-04 环境与跨层交互 | [交付](submissions/P6-01-environment.md) · [独立复核](../acceptance/reports/P6-01-environment.md) |
 | P6-01-B · P2-02 行动、战斗与状态 | [交付](submissions/P6-01-combat.md) · [独立复核](../acceptance/reports/P6-01-combat.md) |
 | P6-01-B · FAST-002 串行通知、调度与存读 | [交付](submissions/P6-01-fast002.md) · [独立复核](../acceptance/reports/P6-01-fast002.md) |
 | P6-01-B · P1-07 第五层生成与存读 | [交付](submissions/P6-01-boss.md) · [独立复核](../acceptance/reports/P6-01-boss.md) |
