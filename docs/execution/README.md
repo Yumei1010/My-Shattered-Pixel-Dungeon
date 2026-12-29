@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接手 `9a0b89f5`，参考修订 `944a26e7`，产品仍为 `5008d7dd`。无待接手的未提交文件。
+
+- 第 4 项 [P1-02 R6](submissions/P1-02-R6.md) 处理完 R5 退回的 31 条非近战资料。r6_artdev 修订神器，Dot 主任务修订其余装备并集成，r6_semantics 和 r6_refs 分别完成[原版及下游复验](../acceptance/reports/P1-02-R6.md)。P1-02-B 沿用 [R3、R4](../acceptance/reports/P1-02-R3-R4.md)。
+- 接手先核北京时间、并发、工作区、实时远端与祖先关系。按[剩余范围](submissions/P1-02-R6.md#历史范围与下一批)继续 P1-02-A。R2 变更 91 条记录，含 90 个动作集合和治疗飞镖说明。另 243 条按主责拆分，先核 P3-01 的 5 个背包条目。仅修复明确退回项，按提交复验。完成语义和双向引用后再进 [P2-05](../work-packages/phases/p2.md#p2-05)。
+- Windows FAST-003 正式包、P3-10 同环境差分、其他历史复验与 P5-04 至 10 同版双端材料仍待补。详见[退回清单](submissions/P6-01.md#p6-01-b-退回清单)。P6-02 至 04 及 P7 未开放。
+
+### 前次交接 · P1-02 R5
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接手 `a8c254a4`，参考资料和核验工具更新到 `4f70d66f`。产品仍为 `5008d7dd`。无待接手的未提交文件。
 
 - 第 4 项 [P1-02 R5](submissions/P1-02-R5.md) 完成历史 91 条动作增量复核。r2_weapons 退回并复验近战 35 条及嬗变校验器，r2_actions 复核非近战 56 条及 P3-09 本次引用。r2_impl 修订近战资料、校验器与回归。Dot 主任务同步 33 条卸装限制，集成和自测。
@@ -733,6 +741,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P1-02 R6 非近战资料 | [交付](submissions/P1-02-R6.md) · [独立复核](../acceptance/reports/P1-02-R6.md) |
 | P6-01-B · P1-02 R5 近战资料 | [交付](submissions/P1-02-R5.md) · [独立复核](../acceptance/reports/P1-02-R5.md) |
 | P6-01-B · P2-04 环境与跨层交互 | [交付](submissions/P6-01-environment.md) · [独立复核](../acceptance/reports/P6-01-environment.md) |
 | P6-01-B · P2-02 行动、战斗与状态 | [交付](submissions/P6-01-combat.md) · [独立复核](../acceptance/reports/P6-01-combat.md) |
