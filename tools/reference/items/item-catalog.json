@@ -18739,7 +18739,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. ShopRoom also stocks one fixed copy.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -18759,12 +18759,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. At initial selection, known cancellation is free. Unknown identifies and consumes first, then allows reselecting or choosing to confirm abandonment for 1 turn.",
         "passive_effects": [],
-        "summary": "Identifies a chosen unknown item in inventory.",
-        "turn_cost": "1.0 turn",
+        "summary": "Identify one unidentified item. With passive identification disabled by ShardOfOblivion, weapons, armor, rings and wands only get setIDReady.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -18806,7 +18806,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -18826,12 +18826,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Puts visible enemies to Sleep and induces Drowsiness/healing on the hero.",
-        "turn_cost": "1.0 turn",
+        "summary": "Apply Drowsy for 5 turns to visible mobs and the hero, leading to MagicalSleep if uninterrupted.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -18873,7 +18873,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. ShopRoom also stocks one fixed copy.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -18893,12 +18893,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Reveals the entire floor layout, secrets, and traps.",
-        "turn_cost": "1.0 turn",
+        "summary": "Map discoverable tiles across the floor and reveal their secrets.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -18940,7 +18940,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -18960,12 +18960,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. With no space the scroll is still spent for 1 turn.",
         "passive_effects": [],
-        "summary": "Summons 2 invisible Mirror Image allies near the hero.",
-        "turn_cost": "1.0 turn",
+        "summary": "Spawn up to 2 MirrorImages on free adjacent passable cells.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -19002,10 +19002,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfRemoveCurse with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19027,12 +19027,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge does not block it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Grants Magic Immune buff blocking both incoming and outgoing magic effects.",
-        "turn_cost": "1.0 turn",
+        "summary": "Grant MagicImmune for 20 turns using AntiMagic.RESISTS and suppress magic use.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19071,10 +19071,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfRage with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19096,12 +19096,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Creates an arena buff granting 33% damage reduction while taunting enemies.",
-        "turn_cost": "1.0 turn",
+        "summary": "Beckon all mobs and set a 100-turn arena. Incoming attack damage is multiplied by 0.67. The buff ends on leaving the arena.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19140,10 +19140,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfIdentify with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19165,12 +19165,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. With no unknown types left, the scroll and turn are still spent.",
         "passive_effects": [],
-        "summary": "Identifies up to 4 unknown potion/scroll/ring item types automatically.",
-        "turn_cost": "1.0 turn",
+        "summary": "Reveal up to 4 unknown potion, scroll or ring types. Rings use setKnown.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19209,10 +19209,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfTerror with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19234,12 +19234,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Inflicts Dread forcing non-boss enemies to flee the floor permanently.",
-        "turn_cost": "1.0 turn",
+        "summary": "Visible non-allies receive Dread for 20 turns or Terror if immune to Dread. Dread removes a mob out of sight at distance 6 or more, halving its XP.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19281,7 +19281,7 @@
         "availability": "alchemy_or_transmutation",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from ScrollOfUpgrade (+6 energy) or transmuted from ScrollOfUpgrade via ScrollOfTransmutation; excluded from ExoticCrystals and Recycle because ScrollOfUpgrade has prob 0.",
+        "preconditions": "ScrollOfUpgrade plus 6 energy, or transmute ScrollOfUpgrade. Its zero weight excludes ExoticCrystals, RingOfWealth random scrolls and Recycle output.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19302,12 +19302,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning and heap fires skip this unique scroll."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. At initial selection, known cancellation is free. Unknown identifies and consumes first, then allows reselecting or choosing to confirm abandonment for 1 turn. After item selection the scroll is already consumed. Confirming a late cancel costs 0 turns.",
         "passive_effects": [],
-        "summary": "Offers a choice of 3 weapon enchantments or armor glyphs to apply.",
-        "turn_cost": "1.0 turn",
+        "summary": "Choose from 3 enchantments or glyphs for an upgradable weapon or armor, or SpiritBow.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19346,10 +19346,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfMagicMapping with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19371,12 +19371,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Grants Foresight buff automatically mapping tiles and secrets as hero moves.",
-        "turn_cost": "1.0 turn",
+        "summary": "Foresight for 400 turns maps cells and reveals secrets within search radius 8.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19415,10 +19415,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfTransmutation with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19440,12 +19440,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. At initial selection, known cancellation is free. Unknown identifies and consumes first, then allows reselecting or choosing to confirm abandonment for 1 turn. In the second window the scroll is already consumed. Confirming a late cancel costs 1 turn.",
         "passive_effects": [],
-        "summary": "Replaces a chosen hero talent with a random talent from another hero class.",
-        "turn_cost": "1.0 turn",
+        "summary": "Replace one class talent in the same tier, retaining points. Choose from one random option per eligible class.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19484,10 +19484,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfRecharging with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19509,12 +19509,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Grants Artifact Recharge buff restoring artifact charges over turns.",
-        "turn_cost": "1.0 turn",
+        "summary": "Set ArtifactRecharge to at least 30 turns for uncursed artifact buffs including HornOfPlenty.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19553,10 +19553,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfTeleportation with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19578,12 +19578,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. The scroll and 1 turn are spent even if travel is blocked by a locked floor, MiningLevel, VaultLevel or carrying the Amulet.",
         "passive_effects": [],
-        "summary": "Teleports hero quickly back toward the up-stairs / previous branch.",
-        "turn_cost": "1.0 turn",
+        "summary": "Return to branch 0 at depth max(1, depth - 1 - (depth - 2)%5).",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19622,10 +19622,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfMirrorImage with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19647,12 +19647,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Summons a durable Prismatic Image ally mirroring hero armor/attack.",
-        "turn_cost": "1.0 turn",
+        "summary": "Fully heal an existing PrismaticImage on the floor or in Stasis. Otherwise grant full PrismaticGuard.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19691,10 +19691,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfRetribution with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19716,12 +19716,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. A fatal blast consumes the scroll but skips readAnimation.",
         "passive_effects": [],
-        "summary": "Blasts all visible enemies for heavy damage (causing self-damage/blindness mitigated by crowd size).",
-        "turn_cost": "1.0 turn",
+        "summary": "Visible mobs take round((HT + HP)/2). Hero takes round(0.5*HT*0.9^targetCount). Survivors get Blindness and a surviving hero also gets Weakness for five times its duration.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19760,10 +19760,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew ScrollOfLullaby with 6 energy or transmute it. Other sources include ExoticCrystals on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll.",
         "recipes_producing": [
           "recipe__scroll_to_exotic"
         ],
@@ -19785,12 +19785,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. Unknown identifies and consumes first. A null cell costs 0 turns either way. An invalid non-null cell is free if known, otherwise it still charms bystanders for 1 turn of reading.",
         "passive_effects": [],
-        "summary": "Sings enemies to sleep and permanently charms one into a thrall ally.",
-        "turn_cost": "1.0 turn",
+        "summary": "Apply Enthralled to a selected non-allied mob or Charm if immune. Charm other visible non-allies for 10 turns.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_SCROLLS",
@@ -19834,7 +19834,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -19854,12 +19854,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Enrages visible enemies and alerts the floor toward the hero.",
-        "turn_cost": "1.0 turn",
+        "summary": "Beckon all mobs to the hero and prolong Amok for 5 turns on visible non-allies.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -19901,7 +19901,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -19921,12 +19921,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Grants Recharging buff restoring wand and artifact charges over turns.",
-        "turn_cost": "1.0 turn",
+        "summary": "Grant Recharging for 30 turns to accelerate wand charging.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -19968,7 +19968,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. ShopRoom also stocks one fixed copy.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -19988,12 +19988,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge does not block it. Blocked attempts cost no scroll or time. At initial selection, known cancellation is free. Unknown identifies and consumes first, then allows reselecting or choosing to confirm abandonment for 1 turn.",
         "passive_effects": [],
-        "summary": "Uncurses a chosen item (or all cursed items held if weak-cursed) and heals/damages wraiths.",
-        "turn_cost": "1.0 turn",
+        "summary": "Cleanse an adjacent TormentedSpirit if present, otherwise uncurse one eligible item including any curse enchantment or glyph. Both paths remove Degrade.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -20035,7 +20035,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -20055,12 +20055,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Deals massive damage to all visible enemies scaling inversely with hero HP, blinding them.",
-        "turn_cost": "1.0 turn",
+        "summary": "Visible mobs take round(HT/10 + HP*0.225*power), with power = min(4, 4.45*hero missing HP fraction). Survivors and hero get Blindness. Hero also gets Weakness.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -20102,7 +20102,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -20122,12 +20122,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. Failure consumes and identifies the scroll but skips readAnimation (0 turns).",
         "passive_effects": [],
-        "summary": "Teleports hero randomly to an unexplored/valid tile on the current floor.",
-        "turn_cost": "1.0 turn",
+        "summary": "Prefer unvisited valid cells on this floor, falling back to random placement. Locked or non-regular floors use a separate pathable-cell search.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -20169,7 +20169,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -20189,12 +20189,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time.",
         "passive_effects": [],
-        "summary": "Inflicts Terror on all visible enemies, causing them to flee.",
-        "turn_cost": "1.0 turn",
+        "summary": "Apply Terror for 20 turns to visible non-allies with the hero as source.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -20236,7 +20236,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. Only the first SCROLL deck has positive weight.",
         "recipes_producing": [],
         "sources": [
           "generator:SCROLL",
@@ -20256,12 +20256,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. A ScrollHolder protects its contents. A loose heap scroll can also burn."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. At initial selection, known cancellation is free. Unknown identifies and consumes first, then allows reselecting or choosing to confirm abandonment for 1 turn. Excludes the MiningLevel pickaxe, plain Dart, Elixir, Brew, unique artifacts and a single known copy targeting itself. A null result attempts to recover the scroll but still costs 1 turn.",
         "passive_effects": [],
-        "summary": "Transforms an item into another item of the same category (or Ring if Artifact pool empty).",
-        "turn_cost": "1.0 turn",
+        "summary": "Transform an eligible item by type. Potions and scrolls switch between regular and exotic forms. An exhausted artifact pool yields a ring.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",
@@ -20303,7 +20303,7 @@
           "SCROLL"
         ],
         "hero_classes": [],
-        "preconditions": "Guaranteed 3 per region via Level.create() (LimitedDrops.UPGRADE_SCROLLS, halved under Forbidden Runes); also transmuted from ScrollOfEnchantment; prob 0 in SCROLL so never rolled by random Generator or Recycle.",
+        "preconditions": "LimitedDrops.UPGRADE_SCROLLS schedules three per region on non-boss main floors. NO_SCROLLS skips every second scheduled copy. Also transmute ScrollOfEnchantment. Both SCROLL decks give this zero weight, excluding random drops and Recycle output.",
         "recipes_producing": [],
         "sources": [
           "level_guaranteed:LimitedDrops.UPGRADE_SCROLLS",
@@ -20322,12 +20322,12 @@
         ],
         "default_action": "READ",
         "environment_effects": [
-          "Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."
+          "Burning and heap fires skip this unique scroll."
         ],
-        "failure_or_cancel": "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge.",
+        "failure_or_cancel": "MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge also blocks it. Blocked attempts cost no scroll or time. At initial selection, known cancellation is free. Unknown identifies and consumes first, then allows reselecting or choosing to confirm abandonment for 1 turn. Back in WndUpgrade returns to selection. A known scroll is spent on confirmation.",
         "passive_effects": [],
-        "summary": "Upgrades a chosen item by +1 and removes/weakens curses.",
-        "turn_cost": "1.0 turn",
+        "summary": "Confirm an upgradable item in WndUpgrade to upgrade it and remove Degrade. Curses, enchantments, glyphs and hardening can change.",
+        "turn_cost": "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility.",
         "uses_targeting": false
       },
       "catalog_group": "SCROLLS",

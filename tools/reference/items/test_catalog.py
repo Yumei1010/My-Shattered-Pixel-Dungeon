@@ -1358,6 +1358,105 @@ class PotionSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         self.assertIn("COOKING_HP", self.entries["potion_healing"]["acquisition"]["preconditions"])
 
 
+class ScrollSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        catalog, snapshot, *_ = _load_committed()
+        self.entries = {e["id"]: e for e in catalog["playable_entries"]
+                        if e["category"] in ("scroll", "exotic_scroll")}
+        self.bases = {v: k.split(".")[-1] for k, v in snapshot["static_maps"]["exotic_scrolls"].items()}
+
+    def test_scroll_read_checks_and_fire(self) -> None:
+        for key, e in self.entries.items():
+            with self.subTest(item=key):
+                b = e["behavior"]
+                self.assertEqual(b["default_action"], "READ")
+                self.assertEqual(b["actions"], ["DROP", "THROW", "READ"])
+                self.assertIn("READ 1 turn", b["turn_cost"])
+                self.assertIn("dispel invisibility", b["turn_cost"])
+                failure = b["failure_or_cancel"]
+                self.assertIn("MagicImmune or Blindness", failure)
+                self.assertIn("no scroll or time", failure)
+                self.assertIn("cursed UnstableSpellbook", failure)
+                exempt = key in ("scroll_remove_curse", "scroll_of_anti_magic")
+                self.assertIn("does not block" if exempt else "also blocks", failure)
+                unique = key in ("scroll_upgrade", "scroll_of_enchantment")
+                self.assertIn("unique" if unique else "ScrollHolder", b["environment_effects"][0])
+
+    def test_inventory_and_multi_step_cancellation(self) -> None:
+        for key in ("scroll_identify", "scroll_remove_curse", "scroll_transmutation", "scroll_upgrade",
+                    "scroll_of_enchantment", "scroll_of_metamorphosis"):
+            with self.subTest(item=key):
+                failure = self.entries[key]["behavior"]["failure_or_cancel"]
+                self.assertIn("known cancellation is free", failure)
+                self.assertIn("Unknown identifies and consumes first", failure)
+                self.assertIn("confirm abandonment for 1 turn", failure)
+        checks = {
+            "scroll_upgrade": ("WndUpgrade", "returns to selection"),
+            "scroll_of_enchantment": ("already consumed", "0 turns"),
+            "scroll_of_metamorphosis": ("already consumed", "second window", "costs 1 turn"),
+            "scroll_of_sirens_song": ("null", "0 turns", "invalid", "Unknown", "consumes first"),
+            "scroll_mirror_image": ("no space", "1 turn"),
+            "scroll_of_passage": ("locked", "Amulet", "1 turn"),
+            "scroll_teleportation": ("consumes", "0 turns", "readAnimation"),
+            "scroll_of_psionic_blast": ("fatal", "readAnimation"),
+            "scroll_transmutation": ("MiningLevel", "plain Dart", "Elixir", "Brew", "unique", "single"),
+        }
+        for key, terms in checks.items():
+            with self.subTest(item=key):
+                for term in terms:
+                    self.assertIn(term, self.entries[key]["behavior"]["failure_or_cancel"])
+
+    def test_scroll_effects_and_sources(self) -> None:
+        effects = {
+            "scroll_upgrade": ("upgradable", "WndUpgrade", "Degrade"),
+            "scroll_identify": ("unidentified", "ShardOfOblivion", "setIDReady"),
+            "scroll_remove_curse": ("adjacent TormentedSpirit", "Degrade", "one"),
+            "scroll_mirror_image": ("up to 2", "passable"),
+            "scroll_recharging": ("Recharging", "30", "wand"),
+            "scroll_teleportation": ("unvisited", "random"),
+            "scroll_lullaby": ("Drowsy", "5", "visible mobs", "hero"),
+            "scroll_magic_mapping": ("discoverable", "secrets"),
+            "scroll_rage": ("all mobs", "Amok", "5", "non-allies"),
+            "scroll_retribution": ("missing", "4.45", "Blindness", "Weakness"),
+            "scroll_terror": ("Terror", "20", "non-allies"),
+            "scroll_transmutation": ("exotic", "ring"),
+            "scroll_of_enchantment": ("3", "SpiritBow", "glyph"),
+            "scroll_of_divination": ("up to 4", "setKnown"),
+            "scroll_of_anti_magic": ("MagicImmune", "20"),
+            "scroll_of_prismatic_image": ("Stasis", "PrismaticGuard"),
+            "scroll_of_mystical_energy": ("ArtifactRecharge", "30", "HornOfPlenty"),
+            "scroll_of_passage": ("branch 0", "max(1, depth - 1 - (depth - 2)%5)"),
+            "scroll_of_sirens_song": ("Enthralled", "Charm", "non-allies"),
+            "scroll_of_foresight": ("Foresight", "400", "8"),
+            "scroll_of_challenge": ("all mobs", "100", "0.67", "leaving"),
+            "scroll_of_psionic_blast": ("(HT + HP)/2", "0.9", "Weakness", "Blindness"),
+            "scroll_of_dread": ("non-allies", "Dread", "Terror", "immune"),
+            "scroll_of_metamorphosis": ("same tier", "eligible class", "points"),
+        }
+        self.assertEqual(set(effects), set(self.entries))
+        for key, e in self.entries.items():
+            with self.subTest(item=key):
+                for term in effects[key]:
+                    self.assertIn(term, e["behavior"]["summary"])
+                source = e["acquisition"]["preconditions"]
+                if e["category"] == "scroll":
+                    if key == "scroll_upgrade":
+                        self.assertIn("NO_SCROLLS", source)
+                    else:
+                        self.assertIn("ShopRoom", source)
+                        guaranteed = key in ("scroll_identify", "scroll_remove_curse", "scroll_magic_mapping")
+                        self.assertEqual("fixed copy" in source, guaranteed)
+                else:
+                    self.assertIn(self.bases[e["class_name"]], source)
+                    self.assertIn("6 energy", source)
+                    self.assertNotIn("4 energy", source)
+                if key in ("scroll_upgrade", "scroll_of_enchantment"):
+                    self.assertIn("zero weight", source)
+                else:
+                    self.assertIn("RingOfWealth", source)
+
+
 class StoneSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def test_inventory_use_and_throw_activation(self) -> None:
         catalog, *_ = _load_committed()

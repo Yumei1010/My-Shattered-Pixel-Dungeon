@@ -1567,12 +1567,19 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     },
     f"{PKG}items.scrolls.ScrollOfUpgrade": {
         "sources": ["level_guaranteed:LimitedDrops.UPGRADE_SCROLLS", "item_transformation"],
-        "preconditions": "Guaranteed 3 per region via Level.create() (LimitedDrops.UPGRADE_SCROLLS, halved under Forbidden Runes); also transmuted from ScrollOfEnchantment; prob 0 in SCROLL so never rolled by random Generator or Recycle.",
+        "preconditions": (
+            "LimitedDrops.UPGRADE_SCROLLS schedules three per region on non-boss main floors. NO_SCROLLS "
+            "skips every second scheduled copy. Also transmute ScrollOfEnchantment. Both SCROLL decks "
+            "give this zero weight, excluding random drops and Recycle output."
+        ),
         "availability": "guaranteed_progression",
     },
     f"{PKG}items.scrolls.exotic.ScrollOfEnchantment": {
         "sources": ["alchemy_recipe", "item_transformation"],
-        "preconditions": "Brewed from ScrollOfUpgrade (+6 energy) or transmuted from ScrollOfUpgrade via ScrollOfTransmutation; excluded from ExoticCrystals and Recycle because ScrollOfUpgrade has prob 0.",
+        "preconditions": (
+            "ScrollOfUpgrade plus 6 energy, or transmute ScrollOfUpgrade. Its zero weight excludes "
+            "ExoticCrystals, RingOfWealth random scrolls and Recycle output."
+        ),
         "availability": "alchemy_or_transmutation",
     },
     f"{PKG}items.stones.StoneOfEnchantment": {
@@ -2047,31 +2054,76 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}plants.Mageroyal$Seed": "Plants Mageroyal cleansing negative debuffs (brews PotionOfPurity).",
     f"{PKG}plants.Starflower$Seed": "Plants Starflower granting Bless buff (brews PotionOfExperience).",
     # Scrolls
-    f"{PKG}items.scrolls.ScrollOfUpgrade": "Upgrades a chosen item by +1 and removes/weakens curses.",
-    f"{PKG}items.scrolls.ScrollOfIdentify": "Identifies a chosen unknown item in inventory.",
-    f"{PKG}items.scrolls.ScrollOfRemoveCurse": "Uncurses a chosen item (or all cursed items held if weak-cursed) and heals/damages wraiths.",
-    f"{PKG}items.scrolls.ScrollOfMirrorImage": "Summons 2 invisible Mirror Image allies near the hero.",
-    f"{PKG}items.scrolls.ScrollOfRecharging": "Grants Recharging buff restoring wand and artifact charges over turns.",
-    f"{PKG}items.scrolls.ScrollOfTeleportation": "Teleports hero randomly to an unexplored/valid tile on the current floor.",
-    f"{PKG}items.scrolls.ScrollOfLullaby": "Puts visible enemies to Sleep and induces Drowsiness/healing on the hero.",
-    f"{PKG}items.scrolls.ScrollOfMagicMapping": "Reveals the entire floor layout, secrets, and traps.",
-    f"{PKG}items.scrolls.ScrollOfRage": "Enrages visible enemies and alerts the floor toward the hero.",
-    f"{PKG}items.scrolls.ScrollOfRetribution": "Deals massive damage to all visible enemies scaling inversely with hero HP, blinding them.",
-    f"{PKG}items.scrolls.ScrollOfTerror": "Inflicts Terror on all visible enemies, causing them to flee.",
-    f"{PKG}items.scrolls.ScrollOfTransmutation": "Transforms an item into another item of the same category (or Ring if Artifact pool empty).",
+    f"{PKG}items.scrolls.ScrollOfUpgrade": (
+        "Confirm an upgradable item in WndUpgrade to upgrade it and remove Degrade. "
+        "Curses, enchantments, glyphs and hardening can change."
+    ),
+    f"{PKG}items.scrolls.ScrollOfIdentify": (
+        "Identify one unidentified item. With passive identification disabled by ShardOfOblivion, "
+        "weapons, armor, rings and wands only get setIDReady."
+    ),
+    f"{PKG}items.scrolls.ScrollOfRemoveCurse": (
+        "Cleanse an adjacent TormentedSpirit if present, otherwise uncurse one eligible item "
+        "including any curse enchantment or glyph. Both paths remove Degrade."
+    ),
+    f"{PKG}items.scrolls.ScrollOfMirrorImage": "Spawn up to 2 MirrorImages on free adjacent passable cells.",
+    f"{PKG}items.scrolls.ScrollOfRecharging": "Grant Recharging for 30 turns to accelerate wand charging.",
+    f"{PKG}items.scrolls.ScrollOfTeleportation": (
+        "Prefer unvisited valid cells on this floor, falling back to random placement. "
+        "Locked or non-regular floors use a separate pathable-cell search."
+    ),
+    f"{PKG}items.scrolls.ScrollOfLullaby": (
+        "Apply Drowsy for 5 turns to visible mobs and the hero, leading to MagicalSleep if uninterrupted."
+    ),
+    f"{PKG}items.scrolls.ScrollOfMagicMapping": "Map discoverable tiles across the floor and reveal their secrets.",
+    f"{PKG}items.scrolls.ScrollOfRage": "Beckon all mobs to the hero and prolong Amok for 5 turns on visible non-allies.",
+    f"{PKG}items.scrolls.ScrollOfRetribution": (
+        "Visible mobs take round(HT/10 + HP*0.225*power), with power = min(4, 4.45*hero missing HP fraction). "
+        "Survivors and hero get Blindness. Hero also gets Weakness."
+    ),
+    f"{PKG}items.scrolls.ScrollOfTerror": "Apply Terror for 20 turns to visible non-allies with the hero as source.",
+    f"{PKG}items.scrolls.ScrollOfTransmutation": (
+        "Transform an eligible item by type. Potions and scrolls switch between regular and exotic forms. "
+        "An exhausted artifact pool yields a ring."
+    ),
     # Exotic Scrolls
-    f"{PKG}items.scrolls.exotic.ScrollOfEnchantment": "Offers a choice of 3 weapon enchantments or armor glyphs to apply.",
-    f"{PKG}items.scrolls.exotic.ScrollOfDivination": "Identifies up to 4 unknown potion/scroll/ring item types automatically.",
-    f"{PKG}items.scrolls.exotic.ScrollOfAntiMagic": "Grants Magic Immune buff blocking both incoming and outgoing magic effects.",
-    f"{PKG}items.scrolls.exotic.ScrollOfPrismaticImage": "Summons a durable Prismatic Image ally mirroring hero armor/attack.",
-    f"{PKG}items.scrolls.exotic.ScrollOfMysticalEnergy": "Grants Artifact Recharge buff restoring artifact charges over turns.",
-    f"{PKG}items.scrolls.exotic.ScrollOfPassage": "Teleports hero quickly back toward the up-stairs / previous branch.",
-    f"{PKG}items.scrolls.exotic.ScrollOfSirensSong": "Sings enemies to sleep and permanently charms one into a thrall ally.",
-    f"{PKG}items.scrolls.exotic.ScrollOfForesight": "Grants Foresight buff automatically mapping tiles and secrets as hero moves.",
-    f"{PKG}items.scrolls.exotic.ScrollOfChallenge": "Creates an arena buff granting 33% damage reduction while taunting enemies.",
-    f"{PKG}items.scrolls.exotic.ScrollOfPsionicBlast": "Blasts all visible enemies for heavy damage (causing self-damage/blindness mitigated by crowd size).",
-    f"{PKG}items.scrolls.exotic.ScrollOfDread": "Inflicts Dread forcing non-boss enemies to flee the floor permanently.",
-    f"{PKG}items.scrolls.exotic.ScrollOfMetamorphosis": "Replaces a chosen hero talent with a random talent from another hero class.",
+    f"{PKG}items.scrolls.exotic.ScrollOfEnchantment": (
+        "Choose from 3 enchantments or glyphs for an upgradable weapon or armor, or SpiritBow."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfDivination": (
+        "Reveal up to 4 unknown potion, scroll or ring types. Rings use setKnown."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfAntiMagic": (
+        "Grant MagicImmune for 20 turns using AntiMagic.RESISTS and suppress magic use."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfPrismaticImage": (
+        "Fully heal an existing PrismaticImage on the floor or in Stasis. Otherwise grant full PrismaticGuard."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfMysticalEnergy": (
+        "Set ArtifactRecharge to at least 30 turns for uncursed artifact buffs including HornOfPlenty."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfPassage": "Return to branch 0 at depth max(1, depth - 1 - (depth - 2)%5).",
+    f"{PKG}items.scrolls.exotic.ScrollOfSirensSong": (
+        "Apply Enthralled to a selected non-allied mob or Charm if immune. Charm other visible non-allies for 10 turns."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfForesight": (
+        "Foresight for 400 turns maps cells and reveals secrets within search radius 8."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfChallenge": (
+        "Beckon all mobs and set a 100-turn arena. Incoming attack damage is multiplied by 0.67. "
+        "The buff ends on leaving the arena."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfPsionicBlast": (
+        "Visible mobs take round((HT + HP)/2). Hero takes round(0.5*HT*0.9^targetCount). "
+        "Survivors get Blindness and a surviving hero also gets Weakness for five times its duration."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfDread": (
+        "Visible non-allies receive Dread for 20 turns or Terror if immune to Dread. "
+        "Dread removes a mob out of sight at distance 6 or more, halving its XP."
+    ),
+    f"{PKG}items.scrolls.exotic.ScrollOfMetamorphosis": (
+        "Replace one class talent in the same tier, retaining points. Choose from one random option per eligible class."
+    ),
     # Runestones
     f"{PKG}items.stones.StoneOfEnchantment": (
         "Enchants an upgradable weapon or inscribes an upgradable armor piece at random. SpiritBow is "
@@ -2365,9 +2417,27 @@ def build_entry_acquisition(
                 "on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion."
             )
             availability = "alchemy_or_random"
+        elif category == "scroll":
+            preconditions = (
+                "SCROLL pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form."
+            )
+            if class_name.endswith((".ScrollOfIdentify", ".ScrollOfRemoveCurse", ".ScrollOfMagicMapping")):
+                preconditions += " ShopRoom also stocks one fixed copy."
+            elif class_name.endswith(".ScrollOfTransmutation"):
+                preconditions += " Only the first SCROLL deck has positive weight."
+            availability = "universal"
         elif category == "exotic_scroll":
-            preconditions = "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers."
-            availability = "alchemy_or_trinket"
+            base = {
+                "Divination": "Identify", "AntiMagic": "RemoveCurse", "PrismaticImage": "MirrorImage",
+                "MysticalEnergy": "Recharging", "Passage": "Teleportation", "SirensSong": "Lullaby",
+                "Foresight": "MagicMapping", "Challenge": "Rage", "PsionicBlast": "Retribution",
+                "Dread": "Terror", "Metamorphosis": "Transmutation",
+            }[class_name.removeprefix(f"{PKG}items.scrolls.exotic.ScrollOf")]
+            preconditions = (
+                f"Brew ScrollOf{base} with 6 energy or transmute it. Other sources include ExoticCrystals "
+                "on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll."
+            )
+            availability = "alchemy_or_random"
         elif category == "stone":
             preconditions = "Brewed from matching Scroll (2 stones, 0 energy) or spawned via Generator.Category.STONE."
             availability = "universal"
@@ -2714,10 +2784,56 @@ def build_entry_behavior(
             actions = ["DROP", "THROW"]
             environment_effects = ["PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."]
             failure_or_cancel = "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting."
-        elif category == "scroll" or category == "exotic_scroll":
+        elif category in ("scroll", "exotic_scroll"):
             actions = ["DROP", "THROW", "READ"]
-            environment_effects = ["Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."]
-            failure_or_cancel = "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge."
+            scroll = class_name.rsplit(".", 1)[-1].removeprefix("ScrollOf")
+            turn_cost = "DROP or THROW 1 turn. READ 1 turn via readAnimation, which will dispel invisibility."
+            if snap_item.get("unique"):
+                environment_effects = ["Burning and heap fires skip this unique scroll."]
+            else:
+                environment_effects = [
+                    "Burning can destroy a scroll in the accessible main backpack outside VaultLevel. "
+                    "A ScrollHolder protects its contents. A loose heap scroll can also burn."
+                ]
+            book = "does not block" if scroll in ("RemoveCurse", "AntiMagic") else "also blocks"
+            failure_or_cancel = (
+                f"MagicImmune or Blindness blocks READ. A cursed UnstableSpellbook recharge {book} it. "
+                "Blocked attempts cost no scroll or time."
+            )
+            if scroll in ("Identify", "Upgrade", "RemoveCurse", "Transmutation", "Enchantment", "Metamorphosis"):
+                failure_or_cancel += (
+                    " At initial selection, known cancellation is free. Unknown identifies and consumes first, "
+                    "then allows reselecting or choosing to confirm abandonment for 1 turn."
+                )
+            if scroll == "Upgrade":
+                failure_or_cancel += " Back in WndUpgrade returns to selection. A known scroll is spent on confirmation."
+            elif scroll == "Transmutation":
+                failure_or_cancel += (
+                    " Excludes the MiningLevel pickaxe, plain Dart, Elixir, Brew, unique artifacts and a single "
+                    "known copy targeting itself. A null result attempts to recover the scroll but still costs 1 turn."
+                )
+            elif scroll == "Enchantment":
+                failure_or_cancel += " After item selection the scroll is already consumed. Confirming a late cancel costs 0 turns."
+            elif scroll == "Metamorphosis":
+                failure_or_cancel += " In the second window the scroll is already consumed. Confirming a late cancel costs 1 turn."
+            elif scroll == "SirensSong":
+                failure_or_cancel += (
+                    " Unknown identifies and consumes first. A null cell costs 0 turns either way. "
+                    "An invalid non-null cell is free if known, otherwise it still charms bystanders for 1 turn of reading."
+                )
+            elif scroll == "MirrorImage":
+                failure_or_cancel += " With no space the scroll is still spent for 1 turn."
+            elif scroll == "Passage":
+                failure_or_cancel += (
+                    " The scroll and 1 turn are spent even if travel is blocked by a locked floor, "
+                    "MiningLevel, VaultLevel or carrying the Amulet."
+                )
+            elif scroll == "Teleportation":
+                failure_or_cancel += " Failure consumes and identifies the scroll but skips readAnimation (0 turns)."
+            elif scroll == "PsionicBlast":
+                failure_or_cancel += " A fatal blast consumes the scroll but skips readAnimation."
+            elif scroll == "Divination":
+                failure_or_cancel += " With no unknown types left, the scroll and turn are still spent."
         elif category == "stone":
             if default_action == "USE":
                 actions = ["DROP", "THROW", "USE"]
