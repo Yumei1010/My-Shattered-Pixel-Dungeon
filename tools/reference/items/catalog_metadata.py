@@ -160,13 +160,13 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": ["P3-07"],
         "sources": ["world_event:Honeypot_shatter"],
         "hero_classes": [],
-        "preconditions": "Produced whenever a Honeypot is shattered or thrown onto solid ground.",
+        "preconditions": "Successful Honeypot shatter or direct placement in SecretHoneypotRoom.",
         "availability": "combat_or_throw",
         "actions": ["DROP", "THROW"],
-        "passive_effects": ["Anchors the allied/neutral Bee spawned by the Honeypot to its position or holder."],
+        "passive_effects": ["Tracks the home of a Bee by pot cell or holder."],
         "turn_cost": "1.0 turn (drop/throw)",
         "environment_effects": ["Redirecting bee home target to dropped cell or hero when picked up."],
-        "failure_or_cancel": "No direct use action; acts as Bee anchor and alchemy ingredient for ElixirOfHoneyedHealing.",
+        "failure_or_cancel": "No direct use action. Updates an enemy Bee on pickup or movement and can brew ElixirOfHoneyedHealing.",
         "summary": "Broken Honeypot remnant that anchors its spawned Bee and brews Elixir of Honeyed Healing.",
         "persistence_notes": "Stackable, bones=true; tracks bee home position across pickup, drop, and throw.",
     },
@@ -243,7 +243,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "passive_effects": ["Converts immediately into 2x standard Bomb on hero pickup."],
         "turn_cost": "1.0 turn (pickup)",
         "environment_effects": [],
-        "failure_or_cancel": "Never remains in inventory after pickup; becomes 2x Bomb.",
+        "failure_or_cancel": "If collection fails, the pair stays on the ground without a pickup delay.",
         "summary": "Paired floor bomb drop that converts into 2 standard Bombs upon pickup.",
         "persistence_notes": "Transient ground variant of Bomb; stackable=false before conversion.",
     },
@@ -512,16 +512,17 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_condition": "Default state (blessed == false) when bought or found.",
             "actions": ["DROP", "THROW", "BLESS"],
             "default_action": None,
-            "summary": "Resurrects hero on fatal damage at the cost of dropping most inventory into a LostBackpack and resetting depth HP.",
-            "failure_or_cancel": "BLESS requires a full Waterskin; unblessed death resurrection drops unkept items into LostBackpack.",
+            "summary": "Opens the resurrection choice on death. Recovery of lost belongings uses a LostBackpack.",
+            "turn_cost": "BLESS 1 turn. DROP or THROW 1 turn.",
+            "failure_or_cancel": "BLESS appears only with a full Waterskin. It empties the Waterskin.",
         },
         {
             "variant_key": "blessed",
             "is_variant": True,
-            "variant_condition": "Blessed via full Waterskin (AC_BLESS) or stepping into WaterOfHealth.",
+            "variant_condition": "Use BLESS with a full Waterskin or expose the Ankh itself to WaterOfHealth.affectItem.",
             "actions": ["DROP", "THROW"],
             "default_action": None,
-            "summary": "Resurrects hero in-place on fatal damage with partial HP, brief invulnerability, and full inventory preserved.",
+            "summary": "Revive in place with HT / 4 HP, PotionOfHealing.cure and 3 turns of invulnerability. Keep inventory.",
             "failure_or_cancel": "Consumed on death trigger; cannot be blessed again.",
         },
     ],
@@ -1176,7 +1177,7 @@ NON_ALCHEMY_TRANSFORMATIONS_23: tuple[dict[str, object], ...] = (
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.java",
         "input_expand": [f"{PKG}items.Honeypot"],
         "output_expand": [f"{PKG}items.Honeypot$ShatteredPot"],
-        "preconditions": "Honeypot thrown onto non-pit tile or AC_SHATTER executed with free adjacent cell.",
+        "preconditions": "SHATTER or non-pit throw. An occupied cell requires an empty non-solid cardinal neighbor.",
         "effect_summary": "Spawns a Bee and produces a ShatteredPot item anchored to the Bee.",
         "p3_owner": "P3-03",
     },
@@ -1187,7 +1188,7 @@ NON_ALCHEMY_TRANSFORMATIONS_23: tuple[dict[str, object], ...] = (
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.java",
         "input_expand": [f"{PKG}items.bombs.Bomb$DoubleBomb"],
         "output_expand": [f"{PKG}items.bombs.Bomb"],
-        "preconditions": "Hero picks up a DoubleBomb heap item.",
+        "preconditions": "The hero must successfully collect two standard bombs from a DoubleBomb pickup.",
         "effect_summary": "Converts DoubleBomb directly into 2 standard Bomb items on pickup.",
         "p3_owner": "P3-03",
     },
@@ -1223,7 +1224,7 @@ NON_ALCHEMY_TRANSFORMATIONS_23: tuple[dict[str, object], ...] = (
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.java",
         "input_expand": [f"{PKG}items.Ankh", f"{PKG}items.Waterskin"],
         "output_expand": [f"{PKG}items.Ankh"],
-        "preconditions": "Unblessed Ankh with full Waterskin (AC_BLESS) or WaterOfHealth cell.",
+        "preconditions": "BLESS with a full Waterskin or apply WaterOfHealth.affectItem to an unblessed Ankh.",
         "effect_summary": "Sets Ankh.blessed = true (and empties Waterskin if blessed via Waterskin).",
         "p3_owner": "P3-03",
     },
@@ -1469,7 +1470,22 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
         "summary": "Warrior seal for shielding on equipped armor and up to one transferable upgrade.",
     },
     f"{PKG}items.weapon.SpiritBow": {"sources": ["starting_inventory:HUNTRESS", "quest_reward:VaultMirror:HUNTRESS"], "preconditions": "Starts in Huntress inventory. Base level L = floor(hero level / 5). Curse Infusion adds 1 + floor(L / 6) to the level. The base minimum damage is 1 + L before bonuses.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "SHOOT"], "summary": "Huntress-exclusive infinite-ammo magical bow firing SpiritArrows with unlimited range."},
-    f"{PKG}items.Waterskin": {"sources": ["starting_inventory:all_heroes"], "preconditions": "Owned by every hero from run start (0/20 capacity); filled by Dewdrops or Wells of Health.", "availability": "hero_starting", "actions": ["DROP", "THROW", "DRINK"], "summary": "Reusable dew container (max 20 drops) that heals hero on drink or blesses an Ankh when full."},
+    f"{PKG}items.Waterskin": {
+        "sources": ["starting_inventory:all_heroes"],
+        "preconditions": (
+            "Owned by every hero from run start (0/20 capacity); filled by Dewdrops or Wells of Health."
+        ),
+        "availability": "hero_starting",
+        "actions": ["DROP", "THROW", "DRINK"],
+        "summary": (
+            "Drink enough stored dew for missing health and eligible shielding, up to the available "
+            "volume. Full skins enable BLESS on an Ankh."
+        ),
+        "turn_cost": "DRINK 1 turn on success. DROP or THROW 1 turn.",
+        "failure_or_cancel": (
+            "DRINK is hidden when empty. If dew has no effect, drinking costs neither volume nor time."
+        ),
+    },
     f"{PKG}items.bags.VelvetPouch": {
         "sources": ["starting_inventory:all_heroes", "shop:backup_if_missing"],
         "preconditions": (
@@ -1588,7 +1604,18 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
         "summary": "Pickup adds the stack quantity directly to Dungeon.energy.",
         "failure_or_cancel": "No inventory menu or backpack space required.",
     },
-    f"{PKG}items.Dewdrop": {"sources": ["terrain:HighGrass_trample"], "preconditions": "Drops from trampled high grass or WaterOfAwareness/dew rooms.", "availability": "universal", "actions": ["PICKUP"], "summary": "Heals hero directly (if Waterskin full/missing) or fills Waterskin by +1..+2 drops."},
+    f"{PKG}items.Dewdrop": {
+        "sources": ["terrain:HighGrass_trample"],
+        "preconditions": "Can drop when trampling high grass or from a Dewcatcher.",
+        "availability": "universal",
+        "actions": ["PICKUP"],
+        "summary": (
+            "Add dew to a non-full Waterskin, capped at 20. Otherwise try one drop directly for healing "
+            "or Shielding Dew."
+        ),
+        "turn_cost": "PICKUP 1 turn on success.",
+        "failure_or_cancel": "Direct pickup with no benefit fails except on stairs, where consumption is forced.",
+    },
     f"{PKG}items.keys.IronKey": {
         "sources": ["room_lock:regular_locked_door"],
         "preconditions": "Spawns on the same depth as its matching locked door.",
@@ -1635,10 +1662,50 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
             "Re-entering the game restores the same four choices until one is confirmed."
         ),
     },
-    f"{PKG}items.Stylus": {"sources": ["dungeon_loot", "shop"], "preconditions": "Spawns on dungeon floors and in shops.", "availability": "universal", "actions": ["DROP", "THROW", "INSCRIBE"], "summary": "Inscribes a random positive Armor.Glyph onto chosen Armor (removing old glyph)."},
-    f"{PKG}items.Torch": {"sources": ["dungeon_loot:DemonHalls", "shop", "challenge:IntoDarkness"], "preconditions": "Guaranteed in Demon Halls (depths 21-24) and under Into Darkness challenge.", "availability": "late_or_challenge", "actions": ["DROP", "THROW", "LIGHT"], "summary": "Lights a bright radius around the hero for 250 turns."},
-    f"{PKG}items.Honeypot": {"sources": ["dungeon_loot", "shop"], "preconditions": "Spawns in dungeon rooms and shops.", "availability": "universal", "actions": ["DROP", "THROW", "SHATTER"], "summary": "Shatters on throw/use to spawn a Bee defending the resulting ShatteredPot."},
-    f"{PKG}items.Ankh": {"sources": ["shop:depths_6_11_16_20", "secret_room"], "preconditions": "Sold 1 per shop (or rare secret room).", "availability": "shop_progression", "actions": ["DROP", "THROW", "BLESS"], "summary": "Grants second life on fatal damage (see unblessed vs blessed variants)."},
+    f"{PKG}items.Stylus": {
+        "sources": ["dungeon_loot", "shop"],
+        "preconditions": "Level may schedule a stylus. Also a rare shop item.",
+        "availability": "universal",
+        "actions": ["DROP", "THROW", "INSCRIBE"],
+        "summary": "Replaces the glyph on the selected armor with a random inscription.",
+        "failure_or_cancel": (
+            "Cancellation, unknown curse status, cursed armor or a curse glyph spends no stylus or time."
+        ),
+        "turn_cost": "INSCRIBE 2 turns. DROP or THROW 1 turn.",
+    },
+    f"{PKG}items.Torch": {
+        "sources": ["dungeon_loot:DemonHalls", "shop", "challenge:IntoDarkness"],
+        "preconditions": (
+            "Two scheduled by HallsLevel. Other sources include shops, the darkness challenge and "
+            "MiningLevel."
+        ),
+        "availability": "late_or_challenge",
+        "actions": ["DROP", "THROW", "LIGHT"],
+        "summary": "Consumes a torch and applies Light for 250 turns.",
+        "failure_or_cancel": "LIGHT requires no target. Cancelling a throw costs nothing.",
+        "turn_cost": "LIGHT 1 turn. DROP or THROW 1 turn.",
+    },
+    f"{PKG}items.Honeypot": {
+        "sources": ["dungeon_loot", "shop"],
+        "preconditions": "Room and shop placements, including SecretHoneypotRoom. Also a RingOfWealth drop.",
+        "availability": "universal",
+        "actions": ["DROP", "THROW", "SHATTER"],
+        "summary": (
+            "SHATTER at the hero or THROW onto a non-pit cell to release a Bee and leave a ShatteredPot."
+        ),
+        "failure_or_cancel": (
+            "An occupied cell needs a free non-solid cardinal neighbor. Otherwise the pot stays intact. "
+            "Pit throws use normal item handling."
+        ),
+        "turn_cost": "SHATTER 0 turns. DROP or THROW 1 turn.",
+    },
+    f"{PKG}items.Ankh": {
+        "sources": ["shop:depths_6_11_16_20", "secret_room"],
+        "preconditions": "ShopRoom only, one unblessed Ankh per shop. Bless after purchase. No secret room spawn.",
+        "availability": "shop_progression",
+        "actions": ["DROP", "THROW", "BLESS"],
+        "summary": "Grants second life on fatal damage (see unblessed vs blessed variants).",
+    },
     f"{PKG}items.quest.CorpseDust": {
         "sources": ["quest_item:Wandmaker_CorpseDust"],
         "preconditions": "Found in Prison mass-grave room for Wandmaker quest.",
@@ -2002,17 +2069,17 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.food.MysteryMeat": "Raw monster meat (150 hunger) with a 4/5 chance to inflict Burning, Roots, Poison, or Slow.",
     f"{PKG}items.food.SmallRation": "Half-sized ration sold in shops restoring 150 hunger (half of Hunger.HUNGRY).",
     # Bombs (11 Catalog bombs)
-    f"{PKG}items.bombs.Bomb": "Standard black-powder bomb exploding after 2 turns for scaling physical AoE damage.",
-    f"{PKG}items.bombs.FrostBomb": "Enhanced bomb dealing AoE damage and spreading sustained Freezing gas.",
-    f"{PKG}items.bombs.Firebomb": "Enhanced bomb dealing AoE damage and spreading sustained Fire.",
-    f"{PKG}items.bombs.SmokeBomb": "Enhanced bomb dealing AoE damage and releasing a SmokeScreen cloud.",
-    f"{PKG}items.bombs.RegrowthBomb": "Enhanced bomb splashing healing Dew and sprouting lush grass/plants instead of destructive blast.",
-    f"{PKG}items.bombs.WoollyBomb": "Enhanced bomb exploding and spawning a wide field of temporary Sheep.",
-    f"{PKG}items.bombs.Noisemaker": "Enhanced bomb attracting enemies repeatedly before detonating when stepped near.",
-    f"{PKG}items.bombs.FlashBangBomb": "Enhanced bomb stunning/blinding and dealing electric damage in a 2-tile radius.",
-    f"{PKG}items.bombs.HolyBomb": "Enhanced bomb dealing radiant AoE damage (bonus vs undead/demonic foes).",
-    f"{PKG}items.bombs.ArcaneBomb": "Enhanced bomb detonating a delayed high-damage arcane blast like Goo's pumped attack.",
-    f"{PKG}items.bombs.ShrapnelBomb": "Enhanced bomb firing lethal shrapnel shards across open sightlines.",
+    f"{PKG}items.bombs.Bomb": "Destructive blast at range 1. Roll 4 + depth to 12 + 3 * depth using scaling depth, then subtract drRoll.",
+    f"{PKG}items.bombs.FrostBomb": "Destructive range 2 blast with Freezing and 2 turns of Frost on affected characters.",
+    f"{PKG}items.bombs.Firebomb": "Destructive range 2 blast that also seeds Fire.",
+    f"{PKG}items.bombs.SmokeBomb": "Destructive range 2 blast that also seeds SmokeScreen.",
+    f"{PKG}items.bombs.RegrowthBomb": "Non-destructive range 3 Regrowth. Cures and heals allied characters and attempts to plant special seeds.",
+    f"{PKG}items.bombs.WoollyBomb": "Destructive range 2 blast. Sheep up to range 4 initialize with 200, or 20 on boss floors.",
+    f"{PKG}items.bombs.Noisemaker": "Arms first, then alerts mobs every 6 ticks and explodes at range 2 when a character occupies the same cell.",
+    f"{PKG}items.bombs.FlashBangBomb": "Destructive range 2 blast plus a quarter bomb roll as electricity and Paralysis on survivors.",
+    f"{PKG}items.bombs.HolyBomb": "Destructive range 2 blast plus 50% of a separate bomb roll against undead or demonic targets.",
+    f"{PKG}items.bombs.ArcaneBomb": "Non-destructive range 2 blast. Damage bypasses armor and uses the regular bomb roll.",
+    f"{PKG}items.bombs.ShrapnelBomb": "Non-destructive range 8 sight-based blast. Applies the regular damage roll minus drRoll.",
     # Brews & Elixirs
     f"{PKG}items.potions.brews.UnstableBrew": (
         "DRINK rolls a potion outside mustThrowPots and excludes healing under NO_HEALING. "
@@ -2193,6 +2260,16 @@ def build_entry_acquisition(
                 sources = ["tip_dart:Dart+Rotberry$Seed", *sources]
                 preconditions = "Crafted only by tipping untipped Dart with Rotberry$Seed (Dart.AC_TIP -> TippedDart.getTipped); Rotberry$Seed has default_probs=0 in Generator.Category.SEED so RotDart never appears in ShopRoom, Recycle, or ScrollOfTransmutation."
                 availability = "quest_gated"
+        elif category == "bomb":
+            sources = sources or ["dungeon_loot"]
+            if class_name == f"{PKG}items.bombs.Bomb":
+                preconditions = (
+                    "ShopRoom, RingOfWealth, Bomb.random in ArmoryRoom or SecretHoneypotRoom, "
+                    "or a successful DoubleBomb pickup."
+                )
+            else:
+                preconditions = "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient."
+            availability = "universal"
         elif category == "wand":
             preconditions = (
                 "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded."
@@ -2555,8 +2632,15 @@ def build_entry_behavior(
                         failure_or_cancel += " CHOOSE opens the item window at no cost."
         elif category == "bomb":
             actions = ["DROP", "THROW", "LIGHTTHROW"]
-            environment_effects = ["Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."]
-            failure_or_cancel = "Exploding on ground destroys non-unique non-equipment items in blast."
+            environment_effects = [
+                "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
+            ]
+            failure_or_cancel = "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse."
+            if class_name == f"{PKG}items.bombs.Noisemaker":
+                failure_or_cancel = (
+                    "Cancel before throwing to spend nothing. Once armed, the bomb cannot be picked up "
+                    "or defused by freezing."
+                )
         elif category == "spell":
             actions = ["DROP", "THROW", "CAST"]
             failure_or_cancel = "Blocked by MagicImmune; cancelled target/item selection does not consume spell."

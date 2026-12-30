@@ -1339,6 +1339,68 @@ class BagSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         self.assertNotIn("ArcaneResin", entries["magical_holster"]["behavior"]["summary"])
 
 
+class BombAndSupplySourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        catalog, *_ = _load_committed()
+        self.entries = {e["id"]: e for e in catalog["playable_entries"]}
+        self.transforms = {t["id"]: t for t in catalog["non_alchemy_transformations"]}
+
+    def test_lighting_and_throwing_are_separate(self) -> None:
+        effects = {
+            "bomb": ("range 1", "drRoll"),
+            "arcane_bomb": ("range 2", "bypasses armor"),
+            "firebomb": ("range 2", "Fire"),
+            "flash_bang_bomb": ("electricity", "Paralysis"),
+            "frost_bomb": ("Freezing", "Frost"),
+            "holy_bomb": ("50%", "demonic"),
+            "noisemaker": ("same cell", "6 ticks"),
+            "regrowth_bomb": ("range 3", "allied"),
+            "shrapnel_bomb": ("range 8", "drRoll"),
+            "smoke_bomb": ("range 2", "SmokeScreen"),
+            "woolly_bomb": ("200", "20 on boss"),
+        }
+        for key, terms in effects.items():
+            with self.subTest(item=key):
+                row = self.entries[key]
+                b = row["behavior"]
+                self.assertEqual(b["default_action"], "LIGHTTHROW")
+                self.assertIn("unlit", b["environment_effects"][0])
+                self.assertIn("pit", b["environment_effects"][0])
+                self.assertIn("2 turns", b["environment_effects"][0])
+                self.assertIn("ShopRoom" if key == "bomb" else "EnhanceBomb", row["acquisition"]["preconditions"])
+                for term in terms:
+                    self.assertIn(term, b["summary"])
+        self.assertIn("cannot be picked up", self.entries["noisemaker"]["behavior"]["failure_or_cancel"])
+        self.assertIn("collection fails", self.entries["double_bomb"]["behavior"]["failure_or_cancel"])
+        self.assertIn("success", self.transforms["tx__double_bomb_pickup"]["preconditions"])
+
+    def test_supplies_and_honeypot(self) -> None:
+        for key, cost, condition in (
+            ("honeypot", "SHATTER 0", "cardinal"),
+            ("shattered_pot", "1.0 turn", "enemy Bee"),
+            ("stylus", "INSCRIBE 2", "curse glyph"),
+            ("torch", "LIGHT 1", "target"),
+            ("dewdrop", "PICKUP 1", "stairs"),
+            ("waterskin", "DRINK 1", "empty"),
+        ):
+            with self.subTest(item=key):
+                b = self.entries[key]["behavior"]
+                self.assertIn(cost, b["turn_cost"])
+                self.assertIn(condition, b["failure_or_cancel"])
+        self.assertIn("non-pit", self.transforms["tx__honeypot_shatter"]["preconditions"])
+        self.assertIn("cardinal", self.transforms["tx__honeypot_shatter"]["preconditions"])
+
+    def test_ankh_blessing_is_an_item_effect(self) -> None:
+        normal, blessed = (self.entries[key] for key in ("ankh", "ankh__blessed"))
+        self.assertIn("ShopRoom only", normal["acquisition"]["preconditions"])
+        self.assertIn("BLESS 1", normal["behavior"]["turn_cost"])
+        self.assertNotIn("BLESS", blessed["behavior"]["actions"])
+        self.assertIn("HT / 4", blessed["behavior"]["summary"])
+        self.assertIn("affectItem", blessed["variant_condition"])
+        self.assertIn("affectItem", self.transforms["tx__bless_ankh"]["preconditions"])
+
+
 class TrinketSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def test_generation_and_combat_chances(self) -> None:
         catalog, *_ = _load_committed()

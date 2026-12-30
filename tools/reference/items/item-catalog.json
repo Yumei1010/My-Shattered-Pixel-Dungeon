@@ -3253,7 +3253,7 @@
         "com.shatteredpixel.shatteredpixeldungeon.items.Ankh"
       ],
       "p3_owner": "P3-03",
-      "preconditions": "Unblessed Ankh with full Waterskin (AC_BLESS) or WaterOfHealth cell.",
+      "preconditions": "BLESS with a full Waterskin or apply WaterOfHealth.affectItem to an unblessed Ankh.",
       "source_category": "source-derived",
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.java",
       "source_git_blob": "a7a0a9cc19fec4b53c53245d7549467f98867102"
@@ -3288,7 +3288,7 @@
         "com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb"
       ],
       "p3_owner": "P3-03",
-      "preconditions": "Hero picks up a DoubleBomb heap item.",
+      "preconditions": "The hero must successfully collect two standard bombs from a DoubleBomb pickup.",
       "source_category": "source-derived",
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.java",
       "source_git_blob": "81ac961f10361a073b2cb91095cc04e78c065b79"
@@ -3322,7 +3322,7 @@
         "com.shatteredpixel.shatteredpixeldungeon.items.Honeypot$ShatteredPot"
       ],
       "p3_owner": "P3-03",
-      "preconditions": "Honeypot thrown onto non-pit tile or AC_SHATTER executed with free adjacent cell.",
+      "preconditions": "SHATTER or non-pit throw. An occupied cell requires an empty non-solid cardinal neighbor.",
       "source_category": "source-derived",
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.java",
       "source_git_blob": "d791257151f52c092eded2d4ca2f298fa62b640f"
@@ -4521,7 +4521,7 @@
         "availability": "shop_progression",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Sold 1 per shop (or rare secret room).",
+        "preconditions": "ShopRoom only, one unblessed Ankh per shop. Bless after purchase. No secret room spawn.",
         "recipes_producing": [],
         "sources": [
           "shop:depths_6_11_16_20",
@@ -4540,10 +4540,10 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "BLESS requires a full Waterskin; unblessed death resurrection drops unkept items into LostBackpack.",
+        "failure_or_cancel": "BLESS appears only with a full Waterskin. It empties the Waterskin.",
         "passive_effects": [],
-        "summary": "Resurrects hero on fatal damage at the cost of dropping most inventory into a LostBackpack and resetting depth HP.",
-        "turn_cost": "1.0 turn",
+        "summary": "Opens the resurrection choice on death. Recovery of lost belongings uses a LostBackpack.",
+        "turn_cost": "BLESS 1 turn. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -4583,7 +4583,7 @@
         "availability": "shop_progression",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Sold 1 per shop (or rare secret room).",
+        "preconditions": "ShopRoom only, one unblessed Ankh per shop. Bless after purchase. No secret room spawn.",
         "recipes_producing": [],
         "sources": [
           "shop:depths_6_11_16_20",
@@ -4603,7 +4603,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Consumed on death trigger; cannot be blessed again.",
         "passive_effects": [],
-        "summary": "Resurrects hero in-place on fatal damage with partial HP, brief invulnerability, and full inventory preserved.",
+        "summary": "Revive in place with HT / 4 HP, PotionOfHealing.cure and 3 turns of invulnerability. Keep inventory.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -4636,7 +4636,7 @@
       "secondary_p3_owners": [],
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.java",
       "source_git_blob": "a7a0a9cc19fec4b53c53245d7549467f98867102",
-      "variant_condition": "Blessed via full Waterskin (AC_BLESS) or stepping into WaterOfHealth.",
+      "variant_condition": "Use BLESS with a full Waterskin or expose the Ankh itself to WaterOfHealth.affectItem.",
       "variant_key": "blessed"
     },
     {
@@ -4706,7 +4706,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -4724,11 +4724,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb detonating a delayed high-damage arcane blast like Goo's pumped attack.",
+        "summary": "Non-destructive range 2 blast. Damage bypasses armor and uses the regular bomb roll.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -6691,7 +6691,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "ShopRoom, RingOfWealth, Bomb.random in ArmoryRoom or SecretHoneypotRoom, or a successful DoubleBomb pickup.",
         "recipes_producing": [],
         "sources": [
           "item_transformation"
@@ -6709,11 +6709,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Standard black-powder bomb exploding after 2 turns for scaling physical AoE damage.",
+        "summary": "Destructive blast at range 1. Roll 4 + depth to 12 + 3 * depth using scaling depth, then subtract drRoll.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -8337,7 +8337,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Drops from trampled high grass or WaterOfAwareness/dew rooms.",
+        "preconditions": "Can drop when trampling high grass or from a Dewcatcher.",
         "recipes_producing": [],
         "sources": [
           "terrain:HighGrass_trample"
@@ -8351,10 +8351,10 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Direct pickup with no benefit fails except on stairs, where consumption is forced.",
         "passive_effects": [],
-        "summary": "Heals hero directly (if Waterskin full/missing) or fills Waterskin by +1..+2 drops.",
-        "turn_cost": "1.0 turn",
+        "summary": "Add dew to a non-full Waterskin, capped at 20. Otherwise try one drop directly for healing or Shielding Dew.",
+        "turn_cost": "PICKUP 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -8624,7 +8624,7 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [],
-        "failure_or_cancel": "Never remains in inventory after pickup; becomes 2x Bomb.",
+        "failure_or_cancel": "If collection fails, the pair stays on the ground without a pickup delay.",
         "passive_effects": [
           "Converts immediately into 2x standard Bomb on hero pickup."
         ],
@@ -9848,7 +9848,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -9866,11 +9866,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb dealing AoE damage and spreading sustained Fire.",
+        "summary": "Destructive range 2 blast that also seeds Fire.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -10114,7 +10114,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -10132,11 +10132,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb stunning/blinding and dealing electric damage in a 2-tile radius.",
+        "summary": "Destructive range 2 blast plus a quarter bomb roll as electricity and Paralysis on survivors.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -10242,7 +10242,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -10260,11 +10260,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb dealing AoE damage and spreading sustained Freezing gas.",
+        "summary": "Destructive range 2 blast with Freezing and 2 turns of Frost on affected characters.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -11313,7 +11313,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -11331,11 +11331,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb dealing radiant AoE damage (bonus vs undead/demonic foes).",
+        "summary": "Destructive range 2 blast plus 50% of a separate bomb roll against undead or demonic targets.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -11522,7 +11522,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms and shops.",
+        "preconditions": "Room and shop placements, including SecretHoneypotRoom. Also a RingOfWealth drop.",
         "recipes_producing": [],
         "sources": [
           "dungeon_loot",
@@ -11539,10 +11539,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "An occupied cell needs a free non-solid cardinal neighbor. Otherwise the pot stays intact. Pit throws use normal item handling.",
         "passive_effects": [],
-        "summary": "Shatters on throw/use to spawn a Bee defending the resulting ShatteredPot.",
-        "turn_cost": "1.0 turn",
+        "summary": "SHATTER at the hero or THROW onto a non-pit cell to release a Bee and leave a ShatteredPot.",
+        "turn_cost": "SHATTER 0 turns. DROP or THROW 1 turn.",
         "uses_targeting": true
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -13413,7 +13413,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -13431,11 +13431,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Once armed, the bomb cannot be picked up or defused by freezing.",
         "passive_effects": [],
-        "summary": "Enhanced bomb attracting enemies repeatedly before detonating when stepped near.",
+        "summary": "Arms first, then alerts mobs every 6 ticks and explodes at range 2 when a character occupies the same cell.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -17076,7 +17076,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -17094,11 +17094,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb splashing healing Dew and sprouting lush grass/plants instead of destructive blast.",
+        "summary": "Non-destructive range 3 Regrowth. Cures and heals allied characters and attempts to plant special seeds.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -21311,7 +21311,7 @@
         "availability": "combat_or_throw",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Produced whenever a Honeypot is shattered or thrown onto solid ground.",
+        "preconditions": "Successful Honeypot shatter or direct placement in SecretHoneypotRoom.",
         "recipes_producing": [],
         "sources": [
           "world_event:Honeypot_shatter"
@@ -21330,9 +21330,9 @@
         "environment_effects": [
           "Redirecting bee home target to dropped cell or hero when picked up."
         ],
-        "failure_or_cancel": "No direct use action; acts as Bee anchor and alchemy ingredient for ElixirOfHoneyedHealing.",
+        "failure_or_cancel": "No direct use action. Updates an enemy Bee on pickup or movement and can brew ElixirOfHoneyedHealing.",
         "passive_effects": [
-          "Anchors the allied/neutral Bee spawned by the Honeypot to its position or holder."
+          "Tracks the home of a Bee by pot cell or holder."
         ],
         "summary": "Broken Honeypot remnant that anchors its spawned Bee and brews Elixir of Honeyed Healing.",
         "turn_cost": "1.0 turn (drop/throw)",
@@ -21581,7 +21581,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -21599,11 +21599,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb firing lethal shrapnel shards across open sightlines.",
+        "summary": "Non-destructive range 8 sight-based blast. Applies the regular damage roll minus drRoll.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -21917,7 +21917,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -21935,11 +21935,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb dealing AoE damage and releasing a SmokeScreen cloud.",
+        "summary": "Destructive range 2 blast that also seeds SmokeScreen.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -23036,7 +23036,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns on dungeon floors and in shops.",
+        "preconditions": "Level may schedule a stylus. Also a rare shop item.",
         "recipes_producing": [],
         "sources": [
           "dungeon_loot",
@@ -23053,10 +23053,10 @@
         ],
         "default_action": "INSCRIBE",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Cancellation, unknown curse status, cursed armor or a curse glyph spends no stylus or time.",
         "passive_effects": [],
-        "summary": "Inscribes a random positive Armor.Glyph onto chosen Armor (removing old glyph).",
-        "turn_cost": "1.0 turn",
+        "summary": "Replaces the glyph on the selected armor with a random inscription.",
+        "turn_cost": "INSCRIBE 2 turns. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -24346,7 +24346,7 @@
         "availability": "late_or_challenge",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Guaranteed in Demon Halls (depths 21-24) and under Into Darkness challenge.",
+        "preconditions": "Two scheduled by HallsLevel. Other sources include shops, the darkness challenge and MiningLevel.",
         "recipes_producing": [],
         "sources": [
           "dungeon_loot:DemonHalls",
@@ -24364,10 +24364,10 @@
         ],
         "default_action": "LIGHT",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "LIGHT requires no target. Cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Lights a bright radius around the hero for 250 turns.",
-        "turn_cost": "1.0 turn",
+        "summary": "Consumes a torch and applies Light for 250 turns.",
+        "turn_cost": "LIGHT 1 turn. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -26203,10 +26203,10 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "DRINK is hidden when empty. If dew has no effect, drinking costs neither volume nor time.",
         "passive_effects": [],
-        "summary": "Reusable dew container (max 20 drops) that heals hero on drink or blesses an Ankh when full.",
-        "turn_cost": "1.0 turn",
+        "summary": "Drink enough stored dew for missing health and eligible shielding, up to the available volume. Full skins enable BLESS on an Ankh.",
+        "turn_cost": "DRINK 1 turn on success. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_EQUIPMENT",
@@ -26451,7 +26451,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -26469,11 +26469,11 @@
         ],
         "default_action": "LIGHTTHROW",
         "environment_effects": [
-          "Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."
+          "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Exploding on ground destroys non-unique non-equipment items in blast.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
         "passive_effects": [],
-        "summary": "Enhanced bomb exploding and spawning a wide field of temporary Sheep.",
+        "summary": "Destructive range 2 blast. Sheep up to range 4 initialize with 200, or 20 on boss floors.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
