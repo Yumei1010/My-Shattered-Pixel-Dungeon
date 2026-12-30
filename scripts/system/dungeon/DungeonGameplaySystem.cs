@@ -3308,7 +3308,7 @@ public sealed partial class DungeonGameplaySystem(
                     break;
                 case ItemDefinitionId.RosePetal:
                 case ItemDefinitionId.HourglassSandBag:
-                    if (!CollectArtifactMaterial(hero, floor, item.DefinitionId)) break;
+                    if (!CollectArtifactMaterial(runId, dungeon, hero, floor, item.DefinitionId)) break;
                     floor.Items.RemoveAt(i);
                     PickedUp(item, 1, ItemCatalog.Get(item.DefinitionId).NameZh);
                     break;

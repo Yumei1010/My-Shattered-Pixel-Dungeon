@@ -35,7 +35,8 @@ public sealed partial class DungeonGameplaySystem
     }
 
     private static void FatalDamage(RunId runId, DungeonModel dungeon, string cause, int source,
-        List<DungeonFeedbackEvent> feedback, bool starved = false, BuffKind? fatalBuff = null)
+        List<DungeonFeedbackEvent> feedback, bool starved = false, BuffKind? fatalBuff = null,
+        AdventureMessage? fatalMessage = null)
     {
         var hero = dungeon.Hero!;
         if (hero.IsAlive || dungeon.IsGameOver) return;
@@ -55,7 +56,7 @@ public sealed partial class DungeonGameplaySystem
             dungeon.MarkGameOver(runId, cause);
             if (starved) hero.Milestones = hero.Milestones.Award(PlayerBadges.Starved);
             var death = starved ? new AdventureMessage(AdventureAction.Starved)
-                : fatalBuff is { } kind ? new AdventureMessage(AdventureAction.BuffDeath, BuffRules.ToBuffKindId(kind)) : null;
+                : fatalBuff is { } kind ? new AdventureMessage(AdventureAction.BuffDeath, BuffRules.ToBuffKindId(kind)) : fatalMessage;
             dungeon.AppendLog(runId, $"_{cause}_", death);
             feedback.Add(new(DungeonFeedbackKind.HeroDied, source, hero.Cell, 0, "阵亡"));
             return;

@@ -152,7 +152,9 @@ public sealed partial class DungeonGameplaySystem
                     WandAndRingRules.ComputeTenacityDamageMultiplier(bag, hero.Hp, hero.MaxHp)), out var damageBeat);
                 feedback.Add(new(DungeonFeedbackKind.BuffDamage, hero.Cell, hero.Cell, damage, $"献祭 -{damage}")
                     { HeroDamage = damageBeat, DamageSource = DungeonDamageSource.Magic, PrickDamage = Math.Max(0, prick) });
-                if (!hero.IsAlive) FatalDamage(runId, dungeon, "你在鲜血圣杯的献祭中失去了生命。", hero.Cell, feedback);
+                if (!hero.IsAlive)
+                    FatalDamage(runId, dungeon, "圣杯将你的生命精华吸噬殆尽了...", hero.Cell, feedback,
+                        fatalMessage: new(AdventureAction.ChaliceDeath));
                 else ArtifactRules.Upgrade(item);
                 return 1;
 
@@ -215,15 +217,35 @@ public sealed partial class DungeonGameplaySystem
         }
     }
 
-    private static bool CollectArtifactMaterial(HeroState hero, FloorRuntimeState floor, string id)
+    private static bool CollectArtifactMaterial(RunId runId, DungeonModel dungeon, HeroState hero,
+        FloorRuntimeState floor, string id)
     {
         bool sand = id == HourglassSandBag;
         string parentId = sand ? TimekeepersHourglass : DriedRose;
         var item = hero.Belongings.Artifact(parentId) ?? hero.Belongings.FindFirstInBackpackByDefinition(parentId);
-        if (item == null || sand && item.Cursed) return false;
-        if (item.Level == ArtifactRules.LevelCap(parentId)) return true;
-        ArtifactRules.Upgrade(item);
-        if (!sand && floor.Mobs.Values.FirstOrDefault(m => m.Kind == MobKind.GhostHero && m.IsAlive) is { } ghost)
+        if (item == null || sand && item.Cursed)
+        {
+            if (sand) dungeon.AppendLog(runId, "你没有沙漏来存放这些沙子。", new(AdventureAction.HourglassMissing));
+            else dungeon.AppendLog(runId, "你没有玫瑰来添加这片花瓣。", new(AdventureAction.RoseMissing));
+            return false;
+        }
+
+        int cap = ArtifactRules.LevelCap(parentId);
+        if (!sand && item.Level == cap)
+        {
+            dungeon.AppendLog(runId, "你的玫瑰已经放不下这片花瓣了，所以你无视了它。", new(AdventureAction.RoseFull));
+            return true;
+        }
+        if (item.Level < cap) ArtifactRules.Upgrade(item);
+        if (sand)
+        {
+            if (item.Level == cap) dungeon.AppendLog(runId, "你的沙漏填满了魔法沙子！", new(AdventureAction.HourglassMax));
+            else dungeon.AppendLog(runId, "你将沙子填入到你的沙漏中。", new(AdventureAction.HourglassStronger));
+            return true;
+        }
+        if (item.Level == cap) dungeon.AppendLog(runId, "玫瑰再一次完整了！", new(AdventureAction.RoseMax));
+        else dungeon.AppendLog(runId, "你将花瓣放在了玫瑰上。", new(AdventureAction.RoseStronger));
+        if (floor.Mobs.Values.FirstOrDefault(m => m.Kind == MobKind.GhostHero && m.IsAlive) is { } ghost)
         {
             SyncGhostEquipment(hero, ghost, item);
             ghost.Hp = Math.Min(ghost.MaxHp, ghost.Hp + 8);

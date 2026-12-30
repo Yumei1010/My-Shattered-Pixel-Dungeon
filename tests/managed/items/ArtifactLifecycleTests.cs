@@ -206,6 +206,81 @@ public sealed class ArtifactLifecycleTests : EquipmentCommandFixture
         Assert.Equal(100, Bag.Artifact(AlchemistsToolkit)!.Artifact!.Timer);
     }
 
+    [Theory]
+    [InlineData(ChaliceOfBlood, "蓄血圣杯", true)]
+    [InlineData(SkeletonKey, "骷髅钥匙", true)]
+    [InlineData(RosePetal, "干枯花瓣", false)]
+    [InlineData(HourglassSandBag, "一包魔力流沙", false)]
+    public async Task P305_TextNamesMatchTheItemAndEquipmentLog(string id, string name, bool equip)
+    {
+        Assert.Equal(name, ItemCatalog.Get(id).NameZh);
+        if (!equip) return;
+        await Equip(id);
+        Assert.Contains(Dungeon.CaptureLogs(), line => line.Contains("装备了") && line.Contains(name));
+    }
+
+    [Theory]
+    [InlineData(RosePetal, -1, false, -1, "RoseMissing", "你没有玫瑰来添加这片花瓣。")]
+    [InlineData(RosePetal, 0, false, 1, "RoseStronger", "你将花瓣放在了玫瑰上。")]
+    [InlineData(RosePetal, 0, true, 1, "RoseStronger", "你将花瓣放在了玫瑰上。")]
+    [InlineData(RosePetal, 9, false, 10, "RoseMax", "玫瑰再一次完整了！")]
+    [InlineData(RosePetal, 10, false, 10, "RoseFull", "你的玫瑰已经放不下这片花瓣了，所以你无视了它。")]
+    [InlineData(HourglassSandBag, -1, false, -1, "HourglassMissing", "你没有沙漏来存放这些沙子。")]
+    [InlineData(HourglassSandBag, 4, true, 4, "HourglassMissing", "你没有沙漏来存放这些沙子。")]
+    [InlineData(HourglassSandBag, 0, false, 1, "HourglassStronger", "你将沙子填入到你的沙漏中。")]
+    [InlineData(HourglassSandBag, 4, false, 5, "HourglassMax", "你的沙漏填满了魔法沙子！")]
+    [InlineData(HourglassSandBag, 5, false, 5, "HourglassMax", "你的沙漏填满了魔法沙子！")]
+    public async Task P305_TextMaterialResultOnceAcrossSaveAndRestart(string id, int level, bool cursed,
+        int expected, string action, string message)
+    {
+        string owner = id == RosePetal ? DriedRose : TimekeepersHourglass;
+        ItemInstance? parent = null;
+        if (level >= 0)
+        {
+            parent = ItemInstance.Create(Dungeon.AllocateItemId(Run), owner, 1, level, true, cursed);
+            Assert.True(Bag.TryCollect(parent));
+        }
+        var material = ItemInstance.Create(Dungeon.AllocateItemId(Run), id, 1, 0, true, false);
+        Floor.Items.Add(GroundItemState.FromItemInstance(material, Hero.Cell));
+        float before = Time;
+        bool taken = level >= 0 && (id == RosePetal || !cursed);
+        var pick = HeroIntent.PickUp(Hero.Cell, material.ItemId);
+        await Act(pick);
+        Assert.Equal(taken ? before + 1 : before, Time);
+        Assert.Equal(expected, parent?.Level ?? -1);
+        Assert.Equal(!taken, Floor.Items.Any(i => i.ItemId == material.ItemId));
+        Assert.Null(Bag.FindOwnedAnywhere(material.ItemId));
+        Assert.Single(Dungeon.CaptureLogs(), line => line == message);
+        var saved = Assert.Single(Dungeon.CaptureMessages(), m => m?.Action.ToString() == action);
+        if (taken) await Act(pick);
+        await Resume();
+        Assert.Equal(parent?.ItemId, Bag.FindFirstInBackpackByDefinition(owner)?.ItemId);
+        Assert.Equal(expected, Bag.FindFirstInBackpackByDefinition(owner)?.Level ?? -1);
+        Assert.Equal(!taken, Floor.Items.Any(i => i.ItemId == material.ItemId));
+        Assert.Single(Dungeon.CaptureMessages(), m => m == saved);
+        Assert.Single(Dungeon.CaptureLogs(), line => line == message);
+        await StartHero("warrior");
+        Assert.DoesNotContain(message, Dungeon.CaptureLogs());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(Ankh)]
+    [InlineData(BlessedAnkh)]
+    public async Task P305_TextChaliceDeathOnlyWhenResurrectionIsUnavailable(string? ankh)
+    {
+        var cup = await Equip(ChaliceOfBlood, 9);
+        if (ankh != null) Give(ankh);
+        Hero.Hp = 1;
+        await Use(cup, ArtifactAction.Prick, option: 1);
+        Assert.Equal(9, cup.Level);
+        Assert.Equal(ankh == null, Dungeon.IsGameOver);
+        Assert.Equal(ankh == Ankh, Hero.PendingResurrection);
+        Assert.Single(Dungeon.CaptureMessages(), m => m?.Action == AdventureAction.ChalicePrick);
+        Assert.Equal(ankh == null ? "圣杯将你的生命精华吸噬殆尽了..." : null, Dungeon.DeathCauseZh);
+        Assert.Equal(ankh == null ? 1 : 0, Dungeon.CaptureMessages().Count(m => m?.Action.ToString() == "ChaliceDeath"));
+    }
+
     [Fact]
     public async Task P305_AB_ChaliceConfirmationImmunityAndDeath()
     {

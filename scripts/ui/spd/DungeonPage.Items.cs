@@ -111,6 +111,7 @@ public partial class DungeonPage
     {
         null or ItemDefinitionId.Waterskin => "items.waterskin",
         ItemDefinitionId.RosePetal => "items.artifacts.driedrose$petal",
+        ItemDefinitionId.HourglassSandBag => "items.artifacts.timekeepershourglass$sandbag",
         ItemDefinitionId.BlessedAnkh => "items.ankh",
         ItemDefinitionId.DoubleBomb => "items.bombs.bomb$doublebomb",
         ItemDefinitionId.BlandfruitChunks => "items.food.blandfruit$chunks",

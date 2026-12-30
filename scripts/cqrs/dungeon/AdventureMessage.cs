@@ -16,7 +16,8 @@ public enum AdventureAction
     SacrificeWorthy, SacrificeUnworthy, SacrificeReward, LockedChest,
     ChainsStronger, CloakStronger, TalismanStronger, KeyStronger, TomeStronger, ArmbandStronger,
     HornStronger, HornMax, HornStored, HornEat, SandalsStronger, SandalsFed, SpellbookInfused,
-    ChalicePrick, StoleItem, StealFailed, NothingToSteal, RingIdentified, ShardIdentified
+    ChalicePrick, StoleItem, StealFailed, NothingToSteal, RingIdentified, ShardIdentified,
+    ChaliceDeath, RoseMissing, RoseFull, RoseStronger, RoseMax, HourglassMissing, HourglassStronger, HourglassMax
 }
 
 // 拒绝施法不产生新快照。保留命令诊断原文，由界面选择当前语言与提示色。

@@ -17,7 +17,7 @@ public static partial class ArtifactRules
     internal static IEnumerable<ItemDefinition> Definitions =>
     [
         Relic(AlchemistsToolkit, "炼金工具箱", "佩戴并预热后可随身炼金。消耗 6 点炼金能量可升一级。", 5, 15, 13),
-        Relic(ChaliceOfBlood, "鲜血圣杯", "加快生命恢复。献祭可能致命，存活才能提升等级。", 13, 12, 15),
+        Relic(ChaliceOfBlood, "蓄血圣杯", "加快生命恢复。献祭可能致命，存活才能提升等级。", 13, 12, 15),
         Relic(CloakOfShadows, "暗影斗篷", "消耗充能进入隐身，再次使用可主动显形。", 0, 9, 15),
         Relic(DriedRose, "干枯玫瑰", "完成悲伤幽灵的任务后，可以召唤、指挥幽灵并为其配装。", 20, 14, 14),
         Relic(EtherealChains, "虚空锁链", "向探索过的格子伸出锁链，拉来目标或把自己拉向墙边。", 8, 16, 16),
@@ -25,12 +25,12 @@ public static partial class ArtifactRules
         Relic(HornOfPlenty, "丰饶之角", "获取经验时积攒食物。存入食物可提升等级。", 9, 15, 15),
         Relic(MasterThievesArmband, "神偷袖章", "尝试从相邻敌人身上偷窃并使其短暂失明和残废。", 1, 16, 13),
         Relic(SandalsOfNature, "自然之履", "踩踏高草充能。喂食不同种子使其成长，扎根触发最后一颗种子的效果。", 16, 16, 6),
-        Relic(SkeletonKey, "万能钥匙", "消耗充能开启门锁与宝箱，也可封门或制造临时墙。", 24, 8, 16),
+        Relic(SkeletonKey, "骷髅钥匙", "消耗充能开启门锁与宝箱，也可封门或制造临时墙。", 24, 8, 16),
         Relic(TalismanOfForesight, "先见护符", "预警隐藏陷阱。消耗充能探查前方区域，揭示秘密。", 3, 15, 13),
-        Relic(TimekeepersHourglass, "时光沙漏", "停滞自身或冻结周围的时间，拾取流沙包可升级。", 4, 13, 16),
+        Relic(TimekeepersHourglass, "时光沙漏", "停滞自身或冻结周围的时间，拾取魔力流沙可升级。", 4, 13, 16),
         Relic(UnstableSpellbook, "无序魔典", "随机施放卷轴。添加指定的已鉴定卷轴可升级并解锁异域效果。", 6, 13, 16),
-        new(RosePetal, "花瓣", "花瓣", "拾取时修复干枯玫瑰。", ItemCategory.ArtifactMaterial, true, false, true, 0, new(96, 16, 8, 8)),
-        new(HourglassSandBag, "流沙包", "流沙包", "拾取时为未受诅咒的时光沙漏补充沙子。", ItemCategory.ArtifactMaterial, false, false, true, 0, new(112, 16, 10, 10))
+        new(RosePetal, "干枯花瓣", "干枯花瓣", "拾取时修复干枯玫瑰。", ItemCategory.ArtifactMaterial, true, false, true, 0, new(96, 16, 8, 8)),
+        new(HourglassSandBag, "一包魔力流沙", "一包魔力流沙", "拾取时为未受诅咒的时光沙漏补充沙子。", ItemCategory.ArtifactMaterial, false, false, true, 0, new(112, 16, 10, 10))
     ];
 
     internal static ItemSpriteRect Sprite(ItemInstance item)
