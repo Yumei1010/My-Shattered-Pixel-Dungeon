@@ -123,14 +123,10 @@ public sealed partial class DungeonGameplaySystem
 
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
+        float preservation = DartRules.IsTipped(def.Id) && def.Id != ItemDefinitionId.RotDart
+            ? Math.Max(SeedPreservation(floor, hero.Cell), SeedPreservation(floor, hitCell)) : 0;
         var wear = isMissile ? EquipmentRules.MissileWear(def, thrown.EquipmentLevel, hero.Belongings, holstered,
-            thrown.Augment, thrown.Modifier) : 0;
-        if (DartRules.IsTipped(def.Id) && def.Id != ItemDefinitionId.RotDart && wear > 0)
-        {
-            float saved = Math.Max(SeedPreservation(floor, hero.Cell), SeedPreservation(floor, hitCell));
-            if (saved > 0)
-                wear = saved >= 1 ? 0 : 100f / MathF.Round(100f / (wear * (1 - saved))) + .001f;
-        }
+            thrown.Augment, thrown.Modifier, preservation) : 0;
         var throwDelay = emptyThrowTime;
         if (def.Id == ItemDefinitionId.Shuriken && !BuffRules.HasBuff(hero.Buffs, BuffKind.ShurikenCooldown))
         {

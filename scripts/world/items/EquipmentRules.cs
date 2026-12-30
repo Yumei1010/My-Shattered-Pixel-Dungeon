@@ -270,14 +270,17 @@ public static class EquipmentRules
     public static bool CanMissileSurpriseAttack(ItemDefinition def, int level, int heroStrength) =>
         ComputeMissileEncumbrance(def, level, heroStrength) == 0;
 
-    public static float MissileWear(ItemDefinition def, int level, HeroBelongingsState belongings, bool holstered = false, EquipmentAugment augment = EquipmentAugment.None, WeaponModifier? modifier = null) =>
+    public static float MissileWear(ItemDefinition def, int level, HeroBelongingsState belongings, bool holstered = false,
+        EquipmentAugment augment = EquipmentAugment.None, WeaponModifier? modifier = null, float lotusPreservation = 0f) =>
         ComputeMissileDurabilityPerUse(def, level, holstered,
-            WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings), augment, modifier);
+            WandAndRingRules.ComputeSharpshootingDurabilityMultiplier(belongings), augment, modifier, lotusPreservation);
 
     /// <summary>
     /// 原版 MissileWeapon.durabilityPerUse：baseUses * 1.5^lvl，>= 100 时为无限耐久（0），否则 100/round(usages) + 0.001f。
     /// </summary>
-    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false, float ringMultiplier = 1f, EquipmentAugment augment = EquipmentAugment.None, WeaponModifier? modifier = null)
+    public static float ComputeMissileDurabilityPerUse(ItemDefinition def, int level, bool holstered = false,
+        float ringMultiplier = 1f, EquipmentAugment augment = EquipmentAugment.None, WeaponModifier? modifier = null,
+        float lotusPreservation = 0f)
     {
         if (def.Id == ItemDefinitionId.RotDart) return MaxMissileDurability / 5f;
         if (def.BaseUses <= 0)
@@ -288,7 +291,16 @@ public static class EquipmentRules
         if (modifier?.Id == WeaponModifierRules.Crystal) usages = Math.Min(usages / 2, 30);
         if (usages >= MaxMissileDurability)
             return 0f;
+        // TippedDart 按未取整的每次消耗计算黄金莲保护，最后只舍入一次。
+        bool tipped = DartRules.IsTipped(def.Id);
+        if (tipped)
+        {
+            if (lotusPreservation >= 1f) return 0f;
+            float cost = MaxMissileDurability / usages * (1f - lotusPreservation);
+            usages = MaxMissileDurability / cost;
+        }
         var rounded = MathF.Max(1f, MathF.Floor(usages + 0.5f));
+        if (tipped && rounded >= MaxMissileDurability) return 0f;
         return (MaxMissileDurability / rounded) + 0.001f;
     }
 }

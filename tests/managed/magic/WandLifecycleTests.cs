@@ -648,6 +648,90 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         Assert.Equal(new RegrowthUsage(23, 0), over.Spend(1, 24));
     }
 
+    // 原版 0fbf411d 的 BlindingDart.durabilityPerUse，0 级一行表示没有莲花保护，次数 0 表示无限耐久。
+    public static TheoryData<int, bool, string, int> LotusDartUses
+    {
+        get
+        {
+            var cases = new TheoryData<int, bool, string, int>();
+            foreach (var (level, loose, stored) in new[]
+            {
+                (0, 1, 1), (5, 3, 3), (6, 3, 3), (7, 3, 4), (8, 4, 4), (9, 4, 5),
+                (10, 5, 6), (11, 6, 8), (12, 8, 10), (13, 12, 15), (14, 25, 30), (15, 0, 0)
+            })
+            {
+                cases.Add(level, false, BlindingDart, loose);
+                cases.Add(level, true, BlindingDart, stored);
+                cases.Add(level, false, RotDart, 5);
+                cases.Add(level, true, RotDart, 5);
+            }
+            return cases;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(LotusDartUses))]
+    public async Task P304_LotusDartWearKeepsStackAndProjectileAcrossReload(int level, bool stored, string tip, int uses)
+    {
+        int center = Lane();
+        if (level > 0)
+        {
+            await Act(HeroIntent.Zap(Wand(WandRegrowth, level).ItemId, center));
+            var lotus = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Lotus);
+            Assert.Equal((level, center), (lotus.Summon!.Level, lotus.Cell));
+        }
+        if (stored) Give(MagicalHolster);
+        var stack = Give(tip, 2);
+        Assert.Equal(stored, stack.ContainerId != 0);
+        var mob = Target();
+        await Act(HeroIntent.Throw(stack.ItemId, mob.Cell));
+        var child = Assert.Single(mob.StuckMissiles);
+        Assert.Equal(uses == 1 ? Dart : tip, child.DefinitionId);
+        Assert.Equal(1, stack.Quantity);
+        Assert.Equal(100f, child.Durability);
+        await Resume();
+        var restored = Bag.FindInBackpack(stack.ItemId)!;
+        Assert.Equal((stack.ContainerId, stack.Durability), (restored.ContainerId, restored.Durability));
+        Assert.Equal(child.ItemId, Assert.Single(Floor.Mobs[mob.ActorId].StuckMissiles).ItemId);
+        float expected = uses switch { 0 or 1 => 100f, _ when tip == RotDart => 80f, _ => 100f - (100f / uses + .001f) };
+        Assert.Equal(expected, restored.Durability);
+    }
+
+    [Theory]
+    [InlineData(5, 0, 4)]
+    [InlineData(14, 6, 0)]
+    public async Task P304_LotusDartCombinesRingAndHolsterBeforeRounding(int level, int ringLevel, int uses)
+    {
+        int center = Lane();
+        var ring = ItemInstance.Create(Dungeon.AllocateItemId(Run), RingSharpshooting, 1, ringLevel, true, false);
+        Assert.True(Bag.TryCollect(ring));
+        await Act(HeroIntent.Equip(ring.ItemId));
+        Assert.Equal(ringLevel + 1, WandAndRingRules.ComputeSharpshootingLevelBonus(Bag));
+        await Act(HeroIntent.Zap(Wand(WandRegrowth, level).ItemId, center));
+        Give(MagicalHolster);
+        var stack = Give(ChillingDart, 2);
+        var enemy = Target();
+        await Act(HeroIntent.Throw(stack.ItemId, enemy.Cell));
+        Assert.Equal(ChillingDart, Assert.Single(enemy.StuckMissiles).DefinitionId);
+        Assert.Equal(uses == 0 ? 100f : 100f - (100f / uses + .001f), stack.Durability);
+    }
+
+    // 直接传入倍率探测舍入边界。普通投掷物在舍入前判断无限，涂药镖还要检查舍入后的次数。
+    [Theory]
+    [InlineData(BlindingDart, 1.2f, 1)]
+    [InlineData(BlindingDart, 1.5f, 2)]
+    [InlineData(BlindingDart, 99.49f, 99)]
+    [InlineData(BlindingDart, 99.5f, 0)]
+    [InlineData(BlindingDart, 99.9f, 0)]
+    [InlineData(BlindingDart, 100f, 0)]
+    [InlineData(ThrowingStone, 19.9f, 100)]
+    [InlineData(ThrowingStone, 20f, 0)]
+    public void P304_LotusDartRoundingBoundaryWithoutLotus(string id, float factor, int uses)
+    {
+        float cost = EquipmentRules.ComputeMissileDurabilityPerUse(ItemCatalog.Get(id), 0, ringMultiplier: factor);
+        Assert.Equal(uses == 0 ? 0 : 100f / uses + .001f, cost);
+    }
+
     [Fact]
     public async Task LotusDoesNotSwallowProjectilesWhenItExpires()
     {
