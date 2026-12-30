@@ -1211,6 +1211,98 @@ class QuestSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
                     self.assertIn(word, gate)
 
 
+class FoodSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_blandfruit_uses_potion_shortcuts_not_automatic_targeting(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        raw = entries["blandfruit"]
+        self.assertIn("BlandfruitBush", raw["acquisition"]["preconditions"])
+        self.assertIsNone(raw["behavior"]["default_action"])
+        fruits = [e for e in entries.values() if e["id"].startswith("blandfruit__")]
+        self.assertEqual(len(fruits), 12)
+        for e in fruits:
+            key, behavior = e["variant_key"], e["behavior"]
+            with self.subTest(fruit=key):
+                if key in ("dreamfruit", "stormfruit"):
+                    action = "CHOOSE"
+                elif key in ("earthfruit", "firefruit", "icefruit", "sorrowfruit"):
+                    action = "THROW"
+                else:
+                    action = "EAT"
+                self.assertEqual(behavior["default_action"], action)
+                self.assertIn(action, behavior["actions"])
+                self.assertFalse(behavior["uses_targeting"])
+                self.assertIn("THROW 1 turn", behavior["turn_cost"])
+                if action != "EAT":
+                    self.assertIn("chunks", behavior["failure_or_cancel"])
+                    self.assertIn("wells", behavior["failure_or_cancel"])
+        self.assertIn("pits", entries["blandfruit_chunks"]["acquisition"]["preconditions"])
+
+    def test_meals_and_holiday_bonuses(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key, tokens in {
+            "ration": ("weight 4", "NO_FOOD", "0.67"),
+            "small_ration": ("ShopRoom", "two"),
+            "pasty": ("weight 1", "SecretLarderRoom"),
+            "pasty__lunar_new_year": ("300", "FishLeftover", "150"),
+            "pasty__pride": ("MINIBOSS", "focus"),
+            "pasty__winter_holidays": ("0.5", "Wand.Charger"),
+            "pasty__april_fools": ("2 turns", "uncursed artifacts"),
+            "pasty__easter": ("2 turns", "uncursed artifacts"),
+            "frozen_carpaccio": ("five", "no effect"),
+            "chargrilled_meat": ("SecretLarderRoom", "FrozenCarpaccio"),
+            "meat_pie": ("WellFed", "450", "150", "18"),
+        }.items():
+            with self.subTest(item=key):
+                e = entries[key]
+                for word in tokens:
+                    self.assertIn(word, str(e["behavior"]) + e["acquisition"]["preconditions"])
+        self.assertNotIn("Fetid", entries["mystery_meat"]["acquisition"]["preconditions"])
+        self.assertNotIn("vault", entries["phantom_meat"]["acquisition"]["preconditions"])
+        self.assertNotIn("artifact", entries["pasty__winter_holidays"]["behavior"]["summary"])
+
+
+class StoneSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_inventory_use_and_throw_activation(self) -> None:
+        catalog, *_ = _load_committed()
+        stones = [e for e in catalog["playable_entries"] if e["category"] == "stone"]
+        self.assertEqual(len(stones), 12)
+        for stone in stones:
+            behavior = stone["behavior"]
+            with self.subTest(stone=stone["id"]):
+                self.assertIn("MagicImmune", behavior["failure_or_cancel"])
+                if behavior["default_action"] == "USE":
+                    self.assertIn("USE", behavior["actions"])
+                    self.assertIn("selection", behavior["failure_or_cancel"])
+                    self.assertIn("ordinary", str(behavior["environment_effects"]))
+                else:
+                    self.assertEqual(behavior["actions"], ["DROP", "THROW"])
+                    self.assertIn("empty pit", behavior["failure_or_cancel"])
+                    self.assertIn("press", str(behavior["environment_effects"]))
+
+    def test_stone_targets_and_consumption(self) -> None:
+        catalog, *_ = _load_committed()
+        notes = {e["id"]: e["behavior"]["summary"] for e in catalog["playable_entries"]}
+        for stone, words in {
+            "intuition": ("IntuitionUseTracker", "second", "Ring", "setKnown"),
+            "enchantment": ("upgradable", "SpiritBow"),
+            "augmentation": ("SpiritBow", "NONE"),
+            "detect_magic": ("cursedKnown", "trueLevel", "both"),
+            "aggression": ("20", "MINIBOSS"),
+            "blast": ("ConjuredBomb",),
+            "blink": ("reachable", "one cell"),
+            "clairvoyance": ("20", "secrets"),
+            "deep_sleep": ("Mob", "impact cell"),
+            "fear": ("non-ally", "impact cell"),
+            "flock": ("distance 2", "Sheep", "8"),
+            "shock": ("distance 2", "Paralysis", "1 + hits"),
+        }.items():
+            with self.subTest(stone=stone):
+                for word in words:
+                    self.assertIn(word, notes["stone_of_" + stone])
+
+
 class BagSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def test_backpack_capacity_and_overflow(self) -> None:
         catalog, *_ = _load_committed()

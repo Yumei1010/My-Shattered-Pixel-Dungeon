@@ -254,7 +254,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["world_event:cooked_blandfruit_throw"],
         "hero_classes": [],
-        "preconditions": "Dropped at impact cell when throwing a potion-infused Blandfruit (frost, flame, toxic, paralytic, levitation, purity).",
+        "preconditions": "Frost, flame, toxic, paralytic, levitation or purity fruit shatters outside wells and pits.",
         "availability": "thrown_food_remnant",
         "actions": ["DROP", "THROW", "EAT"],
         "passive_effects": ["Restores full starving-tier satiety (450 hunger) with no potion side effect."],
@@ -534,7 +534,7 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "default_action": None,
             "summary": "Raw Blandfruit that cannot be eaten yet; must be cooked with a Seed in an alchemy pot.",
             "failure_or_cancel": "Eating while uncooked logs a warning and does not consume the item or grant satiety.",
-            "turn_cost": "0 turns if uncooked eat attempt",
+            "turn_cost": "EAT 0 turns while raw. DROP or THROW 1 turn.",
         },
         {
             "variant_key": "sunfruit",
@@ -558,7 +558,6 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_condition": "Cooked with Earthroot$Seed (PotionOfParalyticGas).",
             "actions": ["DROP", "THROW", "EAT"],
             "default_action": "THROW",
-            "uses_targeting": True,
             "summary": "Thrown cooked Blandfruit that shatters ParalyticGas on impact and drops Blandfruit$Chunks.",
         },
         {
@@ -575,7 +574,6 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_condition": "Cooked with Firebloom$Seed (PotionOfLiquidFlame).",
             "actions": ["DROP", "THROW", "EAT"],
             "default_action": "THROW",
-            "uses_targeting": True,
             "summary": "Thrown cooked Blandfruit that shatters LiquidFlame on impact and drops Blandfruit$Chunks.",
         },
         {
@@ -584,7 +582,6 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_condition": "Cooked with Icecap$Seed (PotionOfFrost).",
             "actions": ["DROP", "THROW", "EAT"],
             "default_action": "THROW",
-            "uses_targeting": True,
             "summary": "Thrown cooked Blandfruit that shatters Frost on impact and drops Blandfruit$Chunks.",
         },
         {
@@ -601,23 +598,22 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_condition": "Cooked with Sorrowmoss$Seed (PotionOfToxicGas).",
             "actions": ["DROP", "THROW", "EAT"],
             "default_action": "THROW",
-            "uses_targeting": True,
             "summary": "Thrown cooked Blandfruit that shatters ToxicGas on impact and drops Blandfruit$Chunks.",
         },
         {
             "variant_key": "stormfruit",
             "is_variant": True,
             "variant_condition": "Cooked with Stormvine$Seed (PotionOfLevitation).",
-            "actions": ["DROP", "THROW", "EAT"],
-            "default_action": "EAT",
+            "actions": ["DROP", "THROW", "EAT", "CHOOSE"],
+            "default_action": "CHOOSE",
             "summary": "Cooked Blandfruit granting PotionOfLevitation on eat (or shattering confusion gas if thrown).",
         },
         {
             "variant_key": "dreamfruit",
             "is_variant": True,
             "variant_condition": "Cooked with Mageroyal$Seed (PotionOfPurity).",
-            "actions": ["DROP", "THROW", "EAT"],
-            "default_action": "EAT",
+            "actions": ["DROP", "THROW", "EAT", "CHOOSE"],
+            "default_action": "CHOOSE",
             "summary": "Cooked Blandfruit granting PotionOfPurity cleansing on eat (or purifying gas if thrown).",
         },
         {
@@ -648,25 +644,25 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_key": "lunar_new_year",
             "is_variant": True,
             "variant_condition": "Holiday.LUNAR_NEW_YEAR (Steamed Fish).",
-            "summary": "Restores 300 hunger and awards a FishLeftover item (worth another 150 hunger).",
+            "summary": "At EAT the base energy changes from 450 to 300. FishLeftover supplies another 150 or drops if the bag is full.",
         },
         {
             "variant_key": "april_fools",
             "is_variant": True,
             "variant_condition": "Holiday.APRIL_FOOLS (Chocolate Amulet).",
-            "summary": "Restores 450 hunger, plays a mimic sound effect, and grants +2 turns of artifact/scroll recharging.",
+            "summary": "Restores 450 hunger, plays a mimic sound and instantly applies 2 turns of charging to uncursed artifacts.",
         },
         {
             "variant_key": "easter",
             "is_variant": True,
             "variant_condition": "Holiday.EASTER (Easter Egg).",
-            "summary": "Restores 450 hunger and grants +2 turns of artifact recharging plus scroll recharging.",
+            "summary": "Restores 450 hunger and instantly applies 2 turns of charging to uncursed artifacts.",
         },
         {
             "variant_key": "pride",
             "is_variant": True,
             "variant_condition": "Holiday.PRIDE (Rainbow Potion).",
-            "summary": "Restores 450 hunger, plays drink SFX, emits rainbow burst, and charms an adjacent non-boss enemy for 5 turns.",
+            "summary": "Restores 450 hunger and charms an adjacent enemy for 5 turns, preferring the current focus and excluding BOSS and MINIBOSS.",
         },
         {
             "variant_key": "shatteredpd_birthday",
@@ -690,7 +686,7 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_key": "winter_holidays",
             "is_variant": True,
             "variant_condition": "Holiday.WINTER_HOLIDAYS (Candy Cane).",
-            "summary": "Restores 450 hunger and recharges equipped/carried wands and artifacts.",
+            "summary": "Restores 450 hunger and immediately adds 0.5 charge to each Wand.Charger.",
         },
         {
             "variant_key": "new_years",
@@ -1530,7 +1526,7 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     },
     f"{PKG}items.food.MysteryMeat": {
         "sources": ["mob_drop:Crab_Piranha_Albino_Spinner_GreatCrab"],
-        "preconditions": "Prob 0 in Generator.Category.FOOD; dropped by Crabs, Piranhas, Albino Rats, Spinners, and Fetid/Great Crabs (150 hunger raw, risk of Burning/Rooted/Poison/Slow).",
+        "preconditions": "Prob 0 in Generator.Category.FOOD; dropped by Crabs, Piranhas, Albino Rats, Spinners, and Great Crabs (150 hunger raw, risk of Burning/Rooted/Poison/Slow).",
         "availability": "mob_drop",
     },
     f"{PKG}items.potions.PotionOfStrength": {
@@ -1564,13 +1560,13 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
         "availability": "shop_or_alchemy",
     },
     f"{PKG}plants.Rotberry$Seed": {"sources": ["quest_item:Wandmaker_Rotberry"], "preconditions": "Dropped by RotHeart in Wandmaker's Rotberry quest (depths 7-9); prob 0 in Generator.Category.SEED so never rolled by random Generator, Recycle, or ScrollOfTransmutation.", "availability": "quest_gated", "summary": "Quest seed that grows a Rotberry bush (dropping itself again) or brews PotionOfStrength/RotDart/Rotfruit."},
-    f"{PKG}items.food.Berry": {"sources": ["talent:HUNTRESS_NATURES_BOUNTY"], "preconditions": "Generated when Huntress tramples grass with Nature's Bounty talent.", "availability": "hero_exclusive", "summary": "Quick-eat 100-hunger berry that drops a random Seed after eating two berries."},
+    f"{PKG}items.food.Berry": {"sources": ["talent:HUNTRESS_NATURES_BOUNTY"], "preconditions": "Trampling high grass with Nature's Bounty can drop a berry, up to 2 + twice the talent rank per run.", "availability": "hero_exclusive", "summary": "Quick-eat 100-hunger berry that drops a random Seed after eating two berries."},
     f"{PKG}items.food.SupplyRation": {"sources": ["talent:ROGUE_CACHED_RATIONS"], "preconditions": "The Rogue's Cached Rations talent places a chest in an eligible special room.", "availability": "hero_exclusive", "summary": "Restores 200 hunger and up to 5 HP. Adds one charge to a carried Cloak of Shadows up to its cap."},
-    f"{PKG}items.food.PhantomMeat": {"sources": ["mob_drop:PhantomPiranha"], "preconditions": "Dropped by rare Phantom Piranha variant in flooded vault rooms.", "availability": "rare_mob_drop", "summary": "Magical 450-hunger steak granting Barkskin, Invisibility, 25% max HP heal, and status cure."},
-    f"{PKG}items.food.ChargrilledMeat": {"sources": ["world_element:Fire_on_MysteryMeat"], "preconditions": "Produced when MysteryMeat or FrozenCarpaccio on ground burns.", "availability": "world_transformation", "summary": "Cooked 150-hunger meat with no negative side effects."},
-    f"{PKG}items.food.FrozenCarpaccio": {"sources": ["world_element:Frost_on_MysteryMeat"], "preconditions": "Produced when MysteryMeat on ground freezes.", "availability": "world_transformation", "summary": "Chilled 150-hunger meat granting a random buff (Invisibility, Barkskin, Heal, or Cure)."},
-    f"{PKG}items.food.StewedMeat": {"sources": ["alchemy:StewedMeat_one_two_three"], "preconditions": "Brewed from 1-3 MysteryMeat in an alchemy pot.", "availability": "alchemy_only", "summary": "Stewed 150-hunger meat cooked safely via alchemy."},
-    f"{PKG}items.food.MeatPie": {"sources": ["alchemy:MeatPie_Recipe"], "preconditions": "Brewed from Pasty/PhantomMeat + Ration + Meat + 6 Energy.", "availability": "alchemy_only", "summary": "Hearty 900-hunger meal granting the WellFed buff (+HP regen/max-HP sustain)."},
+    f"{PKG}items.food.PhantomMeat": {"sources": ["mob_drop:PhantomPiranha"], "preconditions": "Dropped by the rare PhantomPiranha variant.", "availability": "rare_mob_drop", "summary": "Magical 450-hunger steak granting Barkskin, Invisibility, 25% max HP heal, and status cure."},
+    f"{PKG}items.food.ChargrilledMeat": {"sources": ["world_element:Fire_on_MysteryMeat"], "preconditions": "MysteryMeat or FrozenCarpaccio burns on the ground. SecretLarderRoom can also supply it.", "availability": "world_transformation", "summary": "Cooked 150-hunger meat with no negative side effects."},
+    f"{PKG}items.food.FrozenCarpaccio": {"sources": ["world_element:Frost_on_MysteryMeat"], "preconditions": "Produced when MysteryMeat on ground freezes.", "availability": "world_transformation", "summary": "150 hunger and one of five equal outcomes: Invisibility, Barkskin, cure, healing a quarter of max HP, or no effect."},
+    f"{PKG}items.food.StewedMeat": {"sources": ["alchemy:StewedMeat_one_two_three"], "preconditions": "Brew 1, 2 or 3 MysteryMeat for 1, 2 or 2 energy respectively, yielding the same number of portions.", "availability": "alchemy_only", "summary": "Stewed 150-hunger meat cooked safely via alchemy."},
+    f"{PKG}items.food.MeatPie": {"sources": ["alchemy:MeatPie_Recipe"], "preconditions": "Brewed from Pasty/PhantomMeat + Ration + Meat + 6 Energy.", "availability": "alchemy_only", "summary": "900 base hunger. WellFed pauses hunger for 450 ticks (150 under NO_FOOD), healing 1 HP every 18 ticks."},
     f"{PKG}items.Gold": {
         "sources": ["generator:GOLD", "dungeon_loot", "shop_sell"],
         "preconditions": "Spawns throughout all depths, chests, and enemy drops.",
@@ -1959,18 +1955,48 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.scrolls.exotic.ScrollOfDread": "Inflicts Dread forcing non-boss enemies to flee the floor permanently.",
     f"{PKG}items.scrolls.exotic.ScrollOfMetamorphosis": "Replaces a chosen hero talent with a random talent from another hero class.",
     # Runestones
-    f"{PKG}items.stones.StoneOfEnchantment": "Applies a random positive enchantment or glyph to chosen weapon or armor.",
-    f"{PKG}items.stones.StoneOfIntuition": "Guesses an unknown Potion, Scroll, or Ring type; identifies it if guessed correctly.",
-    f"{PKG}items.stones.StoneOfDetectMagic": "Reveals whether a chosen item is cursed and whether it has an enchantment/glyph.",
-    f"{PKG}items.stones.StoneOfFlock": "Summons a temporary flock of blocking sheep around the target cell.",
-    f"{PKG}items.stones.StoneOfShock": "Discharges AoE electricity around impact, shocking enemies and recharging hero wands.",
-    f"{PKG}items.stones.StoneOfBlink": "Teleports hero directly to the thrown destination cell.",
-    f"{PKG}items.stones.StoneOfDeepSleep": "Puts enemies in a 3x3 area into Magical Sleep.",
-    f"{PKG}items.stones.StoneOfClairvoyance": "Reveals terrain, traps, and items in a wide radius around impact.",
-    f"{PKG}items.stones.StoneOfAggression": "Forces hit target to attract attacks from all nearby enemies.",
-    f"{PKG}items.stones.StoneOfBlast": "Detonates a small explosive blast at the target cell.",
-    f"{PKG}items.stones.StoneOfFear": "Inflicts Terror on enemies around the thrown impact cell.",
-    f"{PKG}items.stones.StoneOfAugmentation": "Rebalances a weapon for Speed/Damage or armor for Evasion/Defense.",
+    f"{PKG}items.stones.StoneOfEnchantment": (
+        "Enchants an upgradable weapon or inscribes an upgradable armor piece at random. SpiritBow is "
+        "also eligible."
+    ),
+    f"{PKG}items.stones.StoneOfIntuition": (
+        "Guess an unknown potion, scroll or Ring type. A match calls setKnown for a Ring and identify "
+        "otherwise. Right or wrong, the first guess adds IntuitionUseTracker and keeps the stone. The "
+        "second removes the tracker and consumes the stone."
+    ),
+    f"{PKG}items.stones.StoneOfDetectMagic": (
+        "Select equipment or a wand if unidentified or its curse status is unknown. Sets cursedKnown. "
+        "Reports curses or cursed enchantments/glyphs as negative, trueLevel above zero or good "
+        "enchantments/glyphs as positive. Can report both."
+    ),
+    f"{PKG}items.stones.StoneOfFlock": (
+        "Creates Sheep with initialize(8) on unoccupied, non-pit map cells within path distance 2 of "
+        "impact."
+    ),
+    f"{PKG}items.stones.StoneOfShock": (
+        "Prolongs Paralysis for 1 turn on each character within path distance 2 of impact. With any "
+        "hits, charges each Wand.Charger by 1 + hits."
+    ),
+    f"{PKG}items.stones.StoneOfBlink": (
+        "If the projectile hits a character after travelling at least one cell, step back one cell "
+        "along the path. Teleport only to a reachable passable or avoid tile not occupied by another "
+        "character."
+    ),
+    f"{PKG}items.stones.StoneOfDeepSleep": "Applies MagicalSleep only to the Mob at the impact cell.",
+    f"{PKG}items.stones.StoneOfClairvoyance": (
+        "Maps terrain and discovers secrets within a rounded radius of 20 from impact."
+    ),
+    f"{PKG}items.stones.StoneOfAggression": (
+        "Prolongs Aggression for 20 turns on the character hit, excluding BOSS and MINIBOSS."
+    ),
+    f"{PKG}items.stones.StoneOfBlast": "Detonates a ConjuredBomb at the impact cell.",
+    f"{PKG}items.stones.StoneOfFear": (
+        "Applies 20 turns of Terror only to a non-ally at the impact cell, with the user as the source."
+    ),
+    f"{PKG}items.stones.StoneOfAugmentation": (
+        "After confirming, adjust an upgradable weapon or SpiritBow for speed/damage or armor for "
+        "evasion/defense. An existing augment can be reset to NONE."
+    ),
     # Foods (remaining)
     f"{PKG}items.food.Food": "Standard ration of food restoring 300 hunger (Hunger.HUNGRY).",
     f"{PKG}items.food.MysteryMeat": "Raw monster meat (150 hunger) with a 4/5 chance to inflict Burning, Roots, Poison, or Slow.",
@@ -2197,7 +2223,17 @@ def build_entry_acquisition(
             availability = "unique_pool_drop"
         elif category == "food":
             sources = sources or ["dungeon_loot", "shop"]
-            preconditions = "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops."
+            if class_name == f"{PKG}items.food.Blandfruit":
+                preconditions = (
+                    "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy "
+                    "and gives the corresponding anonymous potion effect."
+                )
+            elif class_name == f"{PKG}items.food.SmallRation":
+                preconditions = "ShopRoom only, two per shop."
+            elif class_name == f"{PKG}items.food.Pasty":
+                preconditions = "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect."
+            else:
+                preconditions = "All heroes start with a ration unless blocked. FOOD weight 4."
             availability = "universal"
         else:
             sources = sources or ["dungeon_loot"]
@@ -2488,14 +2524,35 @@ def build_entry_behavior(
             environment_effects = ["Inventory scrolls can be burned in fire traps/flames unless inside ScrollHolder."]
             failure_or_cancel = "Blocked by Blindness, MagicImmune, or cursed UnstableSpellbook recharge."
         elif category == "stone":
-            actions = ["DROP", "THROW"] if default_action != "USE" else ["DROP", "THROW", "USE"]
-            environment_effects = ["Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."]
-            failure_or_cancel = "InventoryStone cancelled selection does not consume the stone."
+            if default_action == "USE":
+                actions = ["DROP", "THROW", "USE"]
+                environment_effects = ["THROW handles an inventory stone as an ordinary item."]
+                failure_or_cancel = (
+                    "MagicImmune blocks USE. Cancelling selection before confirmation costs no stone or turn."
+                )
+            else:
+                actions = ["DROP", "THROW"]
+                environment_effects = [
+                    "After activation, press the cell if unoccupied and dispel invisibility."
+                ]
+                failure_or_cancel = (
+                    "MagicImmune or an empty pit causes an ordinary throw without activation. "
+                    "Cancelling aim costs no stone or turn."
+                )
         elif category == "food":
             actions = ["DROP", "THROW", "EAT"]
             quick_meal = class_name in {f"{PKG}items.food.Berry", f"{PKG}items.food.SupplyRation"}
             turn_cost = "1.0 turn (0.0 with meal talent)" if quick_meal else "3.0 turns (1.0 with meal talent)"
-            failure_or_cancel = "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger."
+            failure_or_cancel = "Eating beyond full satiety wastes the excess."
+            if class_name == f"{PKG}items.food.Blandfruit" and variant_spec and variant_spec["is_variant"]:
+                turn_cost = "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn."
+                if variant_spec["default_action"] in ("THROW", "CHOOSE"):
+                    failure_or_cancel = (
+                        "Only throws outside wells and pits shatter the potion and drop chunks. "
+                        "EAT applies the potion to the hero."
+                    )
+                    if variant_spec["default_action"] == "CHOOSE":
+                        failure_or_cancel += " CHOOSE opens the item window at no cost."
         elif category == "bomb":
             actions = ["DROP", "THROW", "LIGHTTHROW"]
             environment_effects = ["Lights fuse on throw, exploding after 2 turns for scaling AoE damage/effects; can be snuffed by frost."]
@@ -2568,6 +2625,11 @@ def build_entry_behavior(
             failure_or_cancel = str(variant_spec["failure_or_cancel"])
         if "summary" in variant_spec:
             summary = str(variant_spec["summary"])
+
+    if category == "food" and default_action is not None:
+        environment_effects.append(
+            "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        )
 
     conditions = action_conditions(class_name, classes)
     actions = list(dict.fromkeys([*actions, *conditions]))

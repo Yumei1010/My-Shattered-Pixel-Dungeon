@@ -5526,7 +5526,7 @@
         "hero_classes": [
           "HUNTRESS"
         ],
-        "preconditions": "Generated when Huntress tramples grass with Nature's Bounty talent.",
+        "preconditions": "Trampling high grass with Nature's Bounty can drop a berry, up to 2 + twice the talent rank per run.",
         "recipes_producing": [],
         "sources": [
           "talent:HUNTRESS_NATURES_BOUNTY"
@@ -5541,8 +5541,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Quick-eat 100-hunger berry that drops a random Seed after eating two berries.",
         "turn_cost": "1.0 turn (0.0 with meal talent)",
@@ -5587,7 +5589,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -5608,7 +5610,7 @@
         "failure_or_cancel": "Eating while uncooked logs a warning and does not consume the item or grant satiety.",
         "passive_effects": [],
         "summary": "Raw Blandfruit that cannot be eaten yet; must be cooked with a Seed in an alchemy pot.",
-        "turn_cost": "0 turns if uncooked eat attempt",
+        "turn_cost": "EAT 0 turns while raw. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -5650,7 +5652,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -5667,11 +5669,13 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting PotionOfInvisibility on eat.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -5713,7 +5717,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -5727,14 +5731,17 @@
         "actions": [
           "DROP",
           "THROW",
-          "EAT"
+          "EAT",
+          "CHOOSE"
         ],
-        "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "default_action": "CHOOSE",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Only throws outside wells and pits shatter the potion and drop chunks. EAT applies the potion to the hero. CHOOSE opens the item window at no cost.",
         "passive_effects": [],
         "summary": "Cooked Blandfruit granting PotionOfPurity cleansing on eat (or purifying gas if thrown).",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -5776,7 +5783,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -5793,12 +5800,14 @@
           "EAT"
         ],
         "default_action": "THROW",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Only throws outside wells and pits shatter the potion and drop chunks. EAT applies the potion to the hero.",
         "passive_effects": [],
         "summary": "Thrown cooked Blandfruit that shatters ParalyticGas on impact and drops Blandfruit$Chunks.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
-        "uses_targeting": true
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
+        "uses_targeting": false
       },
       "catalog_group": "FOOD",
       "category": "food",
@@ -5839,7 +5848,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -5856,11 +5865,13 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting PotionOfMindVision on eat.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -5902,7 +5913,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -5919,12 +5930,14 @@
           "EAT"
         ],
         "default_action": "THROW",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Only throws outside wells and pits shatter the potion and drop chunks. EAT applies the potion to the hero.",
         "passive_effects": [],
         "summary": "Thrown cooked Blandfruit that shatters LiquidFlame on impact and drops Blandfruit$Chunks.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
-        "uses_targeting": true
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
+        "uses_targeting": false
       },
       "catalog_group": "FOOD",
       "category": "food",
@@ -5965,7 +5978,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -5982,12 +5995,14 @@
           "EAT"
         ],
         "default_action": "THROW",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Only throws outside wells and pits shatter the potion and drop chunks. EAT applies the potion to the hero.",
         "passive_effects": [],
         "summary": "Thrown cooked Blandfruit that shatters Frost on impact and drops Blandfruit$Chunks.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
-        "uses_targeting": true
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
+        "uses_targeting": false
       },
       "catalog_group": "FOOD",
       "category": "food",
@@ -6028,7 +6043,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -6045,11 +6060,13 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting +1 Strength (PotionOfStrength) on eat.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -6091,7 +6108,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -6108,12 +6125,14 @@
           "EAT"
         ],
         "default_action": "THROW",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Only throws outside wells and pits shatter the potion and drop chunks. EAT applies the potion to the hero.",
         "passive_effects": [],
         "summary": "Thrown cooked Blandfruit that shatters ToxicGas on impact and drops Blandfruit$Chunks.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
-        "uses_targeting": true
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
+        "uses_targeting": false
       },
       "catalog_group": "FOOD",
       "category": "food",
@@ -6154,7 +6173,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -6171,11 +6190,13 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting PotionOfExperience on eat.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -6217,7 +6238,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -6231,14 +6252,17 @@
         "actions": [
           "DROP",
           "THROW",
-          "EAT"
+          "EAT",
+          "CHOOSE"
         ],
-        "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "default_action": "CHOOSE",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Only throws outside wells and pits shatter the potion and drop chunks. EAT applies the potion to the hero. CHOOSE opens the item window at no cost.",
         "passive_effects": [],
         "summary": "Cooked Blandfruit granting PotionOfLevitation on eat (or shattering confusion gas if thrown).",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -6280,7 +6304,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -6297,11 +6321,13 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and applying PotionOfHealing on eat.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -6343,7 +6369,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "BlandfruitBush supplies the raw fruit. Cooking one raw fruit with one seed costs 2 energy and gives the corresponding anonymous potion effect.",
         "recipes_producing": [
           "recipe__cook_fruit"
         ],
@@ -6360,11 +6386,13 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Cooked Blandfruit restoring starving-tier satiety (450) and granting PotionOfHaste on eat.",
-        "turn_cost": "3.0 turns (1.0 with meal talent)",
+        "turn_cost": "EAT 3 turns (1 with meal talent). DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "FOOD",
@@ -6406,7 +6434,7 @@
         "availability": "thrown_food_remnant",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Dropped at impact cell when throwing a potion-infused Blandfruit (frost, flame, toxic, paralytic, levitation, purity).",
+        "preconditions": "Frost, flame, toxic, paralytic, levitation or purity fruit shatters outside wells and pits.",
         "recipes_producing": [],
         "sources": [
           "world_event:cooked_blandfruit_throw"
@@ -6421,7 +6449,9 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
         "failure_or_cancel": "None; behaves as standard Food after pickup.",
         "passive_effects": [
           "Restores full starving-tier satiety (450 hunger) with no potion side effect."
@@ -7301,7 +7331,7 @@
         "availability": "world_transformation",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Produced when MysteryMeat or FrozenCarpaccio on ground burns.",
+        "preconditions": "MysteryMeat or FrozenCarpaccio burns on the ground. SecretLarderRoom can also supply it.",
         "recipes_producing": [],
         "sources": [
           "world_element:Fire_on_MysteryMeat"
@@ -7318,8 +7348,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Cooked 150-hunger meat with no negative side effects.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -9898,7 +9930,9 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
         "failure_or_cancel": "Dropped at hero's feet if backpack is full when eating Steamed Fish.",
         "passive_effects": [
           "Restores 150 hunger (half of Hunger.HUNGRY)."
@@ -10290,10 +10324,12 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
-        "summary": "Chilled 150-hunger meat granting a random buff (Invisibility, Barkskin, Heal, or Cure).",
+        "summary": "150 hunger and one of five equal outcomes: Invisibility, Barkskin, cure, healing a quarter of max HP, or no effect.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
         "uses_targeting": false
       },
@@ -12992,10 +13028,12 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
-        "summary": "Hearty 900-hunger meal granting the WellFed buff (+HP regen/max-HP sustain).",
+        "summary": "900 base hunger. WellFed pauses hunger for 450 ticks (150 under NO_FOOD), healing 1 HP every 18 ticks.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
         "uses_targeting": false
       },
@@ -13314,7 +13352,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Prob 0 in Generator.Category.FOOD; dropped by Crabs, Piranhas, Albino Rats, Spinners, and Fetid/Great Crabs (150 hunger raw, risk of Burning/Rooted/Poison/Slow).",
+        "preconditions": "Prob 0 in Generator.Category.FOOD; dropped by Crabs, Piranhas, Albino Rats, Spinners, and Great Crabs (150 hunger raw, risk of Burning/Rooted/Poison/Slow).",
         "recipes_producing": [],
         "sources": [
           "mob_drop:Crab_Piranha_Albino_Spinner_GreatCrab"
@@ -13329,8 +13367,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Raw monster meat (150 hunger) with a 4/5 chance to inflict Burning, Roots, Poison, or Slow.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -13580,7 +13620,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -13595,8 +13635,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Standard Cornish Pasty restoring full starving-tier satiety (450 hunger) with no seasonal bonus.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -13641,7 +13683,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -13656,10 +13698,12 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
-        "summary": "Restores 450 hunger, plays a mimic sound effect, and grants +2 turns of artifact/scroll recharging.",
+        "summary": "Restores 450 hunger, plays a mimic sound and instantly applies 2 turns of charging to uncursed artifacts.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
         "uses_targeting": false
       },
@@ -13702,7 +13746,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -13717,10 +13761,12 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
-        "summary": "Restores 450 hunger and grants +2 turns of artifact recharging plus scroll recharging.",
+        "summary": "Restores 450 hunger and instantly applies 2 turns of charging to uncursed artifacts.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
         "uses_targeting": false
       },
@@ -13763,7 +13809,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -13778,8 +13824,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Restores 450 hunger and heals 5% of max HP (minimum 3 HP).",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -13824,7 +13872,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -13839,10 +13887,12 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
-        "summary": "Restores 300 hunger and awards a FishLeftover item (worth another 150 hunger).",
+        "summary": "At EAT the base energy changes from 450 to 300. FishLeftover supplies another 150 or drops if the bag is full.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
         "uses_targeting": false
       },
@@ -13885,7 +13935,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -13900,8 +13950,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Restores 450 hunger, plays drink SFX, and grants a Barrier shield of 10% max HP (minimum 5).",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -13946,7 +13998,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -13961,8 +14013,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Restores 450 hunger and grants 10% of current level's max XP (minimum 2 XP).",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -14007,7 +14061,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -14022,10 +14076,12 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
-        "summary": "Restores 450 hunger, plays drink SFX, emits rainbow burst, and charms an adjacent non-boss enemy for 5 turns.",
+        "summary": "Restores 450 hunger and charms an adjacent enemy for 5 turns, preferring the current focus and excluding BOSS and MINIBOSS.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
         "uses_targeting": false
       },
@@ -14068,7 +14124,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -14083,8 +14139,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Restores 450 hunger and grants 10% of current level's max XP (minimum 2 XP).",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -14129,7 +14187,7 @@
           "FOOD"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "FOOD weight 1 or SecretLarderRoom. The current holiday determines the effect.",
         "recipes_producing": [],
         "sources": [
           "generator:FOOD"
@@ -14144,10 +14202,12 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
-        "summary": "Restores 450 hunger and recharges equipped/carried wands and artifacts.",
+        "summary": "Restores 450 hunger and immediately adds 0.5 charge to each Wand.Charger.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
         "uses_targeting": false
       },
@@ -14259,7 +14319,7 @@
         "availability": "rare_mob_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Dropped by rare Phantom Piranha variant in flooded vault rooms.",
+        "preconditions": "Dropped by the rare PhantomPiranha variant.",
         "recipes_producing": [],
         "sources": [
           "mob_drop:PhantomPiranha"
@@ -14274,8 +14334,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Magical 450-hunger steak granting Barkskin, Invisibility, 25% max HP heal, and status cure.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -16474,7 +16536,7 @@
           "DUELIST",
           "CLERIC"
         ],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "All heroes start with a ration unless blocked. FOOD weight 4.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:WARRIOR,MAGE,ROGUE,HUNTRESS,DUELIST,CLERIC",
@@ -16490,8 +16552,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Standard ration of food restoring 300 hunger (Hunger.HUNGRY).",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -21791,7 +21855,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in dungeon rooms, rations, mob drops (MysteryMeat), or shops.",
+        "preconditions": "ShopRoom only, two per shop.",
         "recipes_producing": [],
         "sources": [
           "dungeon_loot",
@@ -21807,8 +21871,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Half-sized ration sold in shops restoring 150 hunger (half of Hunger.HUNGRY).",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -22053,7 +22119,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from 1-3 MysteryMeat in an alchemy pot.",
+        "preconditions": "Brew 1, 2 or 3 MysteryMeat for 1, 2 or 2 energy respectively, yielding the same number of portions.",
         "recipes_producing": [
           "recipe__stewed_meat_one_meat",
           "recipe__stewed_meat_three_meat",
@@ -22072,8 +22138,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Stewed 150-hunger meat cooked safely via alchemy.",
         "turn_cost": "3.0 turns (1.0 with meal talent)",
@@ -22142,11 +22210,11 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "After activation, press the cell if unoccupied and dispel invisibility."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune or an empty pit causes an ordinary throw without activation. Cancelling aim costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Forces hit target to attract attacks from all nearby enemies.",
+        "summary": "Prolongs Aggression for 20 turns on the character hit, excluding BOSS and MINIBOSS.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22210,11 +22278,11 @@
         ],
         "default_action": "USE",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "THROW handles an inventory stone as an ordinary item."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune blocks USE. Cancelling selection before confirmation costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Rebalances a weapon for Speed/Damage or armor for Evasion/Defense.",
+        "summary": "After confirming, adjust an upgradable weapon or SpiritBow for speed/damage or armor for evasion/defense. An existing augment can be reset to NONE.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22281,11 +22349,11 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "After activation, press the cell if unoccupied and dispel invisibility."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune or an empty pit causes an ordinary throw without activation. Cancelling aim costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Detonates a small explosive blast at the target cell.",
+        "summary": "Detonates a ConjuredBomb at the impact cell.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22352,11 +22420,11 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "After activation, press the cell if unoccupied and dispel invisibility."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune or an empty pit causes an ordinary throw without activation. Cancelling aim costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Teleports hero directly to the thrown destination cell.",
+        "summary": "If the projectile hits a character after travelling at least one cell, step back one cell along the path. Teleport only to a reachable passable or avoid tile not occupied by another character.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22423,11 +22491,11 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "After activation, press the cell if unoccupied and dispel invisibility."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune or an empty pit causes an ordinary throw without activation. Cancelling aim costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Reveals terrain, traps, and items in a wide radius around impact.",
+        "summary": "Maps terrain and discovers secrets within a rounded radius of 20 from impact.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22494,11 +22562,11 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "After activation, press the cell if unoccupied and dispel invisibility."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune or an empty pit causes an ordinary throw without activation. Cancelling aim costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Puts enemies in a 3x3 area into Magical Sleep.",
+        "summary": "Applies MagicalSleep only to the Mob at the impact cell.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22566,11 +22634,11 @@
         ],
         "default_action": "USE",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "THROW handles an inventory stone as an ordinary item."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune blocks USE. Cancelling selection before confirmation costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Reveals whether a chosen item is cursed and whether it has an enchantment/glyph.",
+        "summary": "Select equipment or a wand if unidentified or its curse status is unknown. Sets cursedKnown. Reports curses or cursed enchantments/glyphs as negative, trueLevel above zero or good enchantments/glyphs as positive. Can report both.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22636,11 +22704,11 @@
         ],
         "default_action": "USE",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "THROW handles an inventory stone as an ordinary item."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune blocks USE. Cancelling selection before confirmation costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Applies a random positive enchantment or glyph to chosen weapon or armor.",
+        "summary": "Enchants an upgradable weapon or inscribes an upgradable armor piece at random. SpiritBow is also eligible.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22707,11 +22775,11 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "After activation, press the cell if unoccupied and dispel invisibility."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune or an empty pit causes an ordinary throw without activation. Cancelling aim costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Inflicts Terror on enemies around the thrown impact cell.",
+        "summary": "Applies 20 turns of Terror only to a non-ally at the impact cell, with the user as the source.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22778,11 +22846,11 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "After activation, press the cell if unoccupied and dispel invisibility."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune or an empty pit causes an ordinary throw without activation. Cancelling aim costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Summons a temporary flock of blocking sheep around the target cell.",
+        "summary": "Creates Sheep with initialize(8) on unoccupied, non-pit map cells within path distance 2 of impact.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22850,11 +22918,11 @@
         ],
         "default_action": "USE",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "THROW handles an inventory stone as an ordinary item."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune blocks USE. Cancelling selection before confirmation costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Guesses an unknown Potion, Scroll, or Ring type; identifies it if guessed correctly.",
+        "summary": "Guess an unknown potion, scroll or Ring type. A match calls setKnown for a Ring and identify otherwise. Right or wrong, the first guess adds IntuitionUseTracker and keeps the stone. The second removes the tracker and consumes the stone.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -22921,11 +22989,11 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Non-inventory runestones activate at impact cell (blocked by MagicImmune or pits)."
+          "After activation, press the cell if unoccupied and dispel invisibility."
         ],
-        "failure_or_cancel": "InventoryStone cancelled selection does not consume the stone.",
+        "failure_or_cancel": "MagicImmune or an empty pit causes an ordinary throw without activation. Cancelling aim costs no stone or turn.",
         "passive_effects": [],
-        "summary": "Discharges AoE electricity around impact, shocking enemies and recharging hero wands.",
+        "summary": "Prolongs Paralysis for 1 turn on each character within path distance 2 of impact. With any hits, charges each Wand.Charger by 1 + hits.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -23370,8 +23438,10 @@
           "EAT"
         ],
         "default_action": "EAT",
-        "environment_effects": [],
-        "failure_or_cancel": "Cannot be eaten uncooked if Blandfruit; eating above max satiety wastes excess hunger.",
+        "environment_effects": [
+          "NO_FOOD divides satiety by 3. A cursed Horn of Plenty then multiplies it by 0.67."
+        ],
+        "failure_or_cancel": "Eating beyond full satiety wastes the excess.",
         "passive_effects": [],
         "summary": "Restores 200 hunger and up to 5 HP. Adds one charge to a carried Cloak of Shadows up to its cap.",
         "turn_cost": "1.0 turn (0.0 with meal talent)",
