@@ -234,6 +234,8 @@ public sealed partial class DungeonGameplaySystem
                     }
                     cost = (int)Math.Min(item.Quantity, needed);
                     target.Durability = cost >= needed ? 100 : Math.Min(100, target.Durability + cost * repair);
+                    // LiquidMetal.onSelect 只播放操作动画，修复本身不推进回合。
+                    time = 0;
                     break;
                 default: return reject;
             }

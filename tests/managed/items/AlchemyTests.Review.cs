@@ -146,8 +146,12 @@ public sealed partial class AlchemyTests
         Assert.True(slot.Available && slot.RequiresItemTarget && !slot.RequiresAim);
 
         await Act(HeroIntent.UseItem(id, stone));
+        Assert.Equal(0, Time);
+        Assert.Equal(0, Dungeon.TurnCount);
         Assert.Equal(100, Held(ThrowingStone).Durability);
         await Resume();
+        Assert.Equal(0, Time);
+        Assert.Equal(0, Dungeon.TurnCount);
         Assert.Equal(2, Held(LiquidMetal).Quantity);
         slot = Dungeon.BuildViewSnapshot().Hero.QuickSlots[4];
         Assert.Equal(id, slot.ItemId);
@@ -155,6 +159,8 @@ public sealed partial class AlchemyTests
 
         Held(ThrowingStone).Durability = 50;
         await Act(HeroIntent.UseItem(id, stone));
+        Assert.Equal(0, Time);
+        Assert.Equal(0, Dungeon.TurnCount);
         Assert.Null(Held(LiquidMetal));
         Assert.Equal(QuickSlotBindingKind.Empty, Bag.QuickSlots.GetSlot(4).Kind);
     }

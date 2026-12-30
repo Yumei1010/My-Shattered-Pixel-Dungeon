@@ -165,7 +165,7 @@ def audit_resume(folder, case, before):
         data = read_slot(folder / ("saves/slot_1.json" if final else "checkpoint.json"))
         dungeon = data["dungeon"]
         hero = dungeon["hero"]
-        time = int(case == "holster" or (case in ("paid", "liquid-metal") and final))
+        time = int(case == "holster" or (case == "paid" and final))
         if data["run"]["runId"] != before["run"]["runId"] or not (
                 dungeon["turnCount"] == data["run"]["simulationNow"] == time):
             raise ValueError(f"{case} run or time changed across continue")

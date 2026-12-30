@@ -28,7 +28,7 @@ func _run() -> void:
 		"cancel": ok = await _cancel()
 		_: _fail("Missing inventory scenario")
 	if not ok: return
-	var turn := 1 if scenario.begins_with("holster") or scenario == "liquid-metal-reload" else 0
+	var turn := 1 if scenario.begins_with("holster") else 0
 	if not await _check_state(page, turn, 1037): return
 	await _capture("reloaded" if scenario.ends_with("-reload") else "done")
 	if scenario == "holster" or scenario.begins_with("liquid-metal"):
@@ -208,7 +208,7 @@ func _liquid_metal(reloaded: bool) -> bool:
 			and metal.disabled and _btn("Items1").disabled and not page.get("IsAimingMode"), "Repair targets"): return false
 	if reloaded:
 		await _click_control(stone)
-		if not await _check_state(page, 1, 1037): return false
+		if not await _check_state(page, 0, 1037): return false
 	else:
 		await _key(KEY_ESCAPE)
 	var count := "5" if reloaded else "10"
