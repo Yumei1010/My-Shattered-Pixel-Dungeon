@@ -133,7 +133,7 @@ public sealed partial class DungeonGameplaySystem
                     foreach (var missile in pinned.StuckMissiles.ToArray())
                     {
                         pinned.StuckMissiles.Remove(missile);
-                        if (!bag.IsObsoleteMissile(missile) && !bag.TryCollect(missile))
+                        if (!bag.IsObsoleteMissile(missile) && !bag.TryCollect(missile, out _, n => DropReturnedDarts(runId, dungeon, floor, hero, n)))
                             PlaceLooseItem(floor, missile, cell);
                     }
                 }

@@ -31,7 +31,16 @@ public sealed class ItemInstance
     public bool Cursed { get; set; }
     public bool CursedKnown { get; set; }
     public EquipmentAugment Augment { get; set; }
-    public float Durability { get; set; } = EquipmentRules.MaxMissileDurability;
+    public float Durability
+    {
+        get;
+        set
+        {
+            field = value;
+            SpentTipDurability = null;
+        }
+    } = EquipmentRules.MaxMissileDurability;
+    internal float? SpentTipDurability { get; set; }
 
     // 法杖充能与被动鉴定进度（戒指也复用 UsesLeftToId 记录升级经验鉴定进度）
     public int CurCharges { get; set; }
@@ -211,7 +220,13 @@ public sealed class ItemInstance
         if (owner.RemainingMissileDurability > wear)
         {
             owner.Durability -= parent != null ? stackWear ?? wear : wear;
-            if (owner.Durability <= 0) owner.Durability = SpentTip;
+            if (owner.Durability <= 0)
+            {
+                float spent = owner.Durability;
+                owner.Durability = SpentTip;
+                if (DartRules.IsTipped(owner.DefinitionId) && spent != FirstSpentTip)
+                    owner.SpentTipDurability = spent;
+            }
             return true;
         }
         Durability = 0;
@@ -241,9 +256,33 @@ public sealed class ItemInstance
             AvailableUsesToId = Math.Max(AvailableUsesToId, source.AvailableUsesToId);
     }
 
-    internal void MergeStack(ItemInstance source)
+    // 旧档只有耗尽标记，按从满耐久扣一次还原。其他余量另存，合堆时才参与运算。
+    private const float MaxTipWear = EquipmentRules.MaxMissileDurability + .001f;
+    private const float FirstSpentTip = EquipmentRules.MaxMissileDurability - MaxTipWear;
+    private float TipDurability => Durability == SpentTip ? SpentTipDurability ?? FirstSpentTip : Durability;
+
+    internal static bool ValidSpentTip(string id, float durability, float? spent) =>
+        spent == null || durability == SpentTip && DartRules.IsTipped(id) &&
+        float.IsFinite(spent.Value) && spent.Value is >= -MaxTipWear and <= 0f;
+
+    internal (int Plain, float Durability) MergeTips(ItemInstance source)
     {
-        Quantity = checked(Quantity + source.Quantity);
+        const float full = EquipmentRules.MaxMissileDurability;
+        // 与 MissileWeapon.merge 一样先相加再减满耐久，返还数量不能超过两堆总数。
+        float remaining = TipDurability + source.TipDurability - full;
+        int plain = 0;
+        while (remaining <= 0 && plain < Quantity + source.Quantity)
+        {
+            plain++;
+            remaining += full;
+        }
+        return (plain, remaining);
+    }
+
+    internal int MergeStack(ItemInstance source)
+    {
+        int plain = 0;
+        int total = checked(Quantity + source.Quantity);
         CursedKnown |= source.CursedKnown;
         if (Definition.Category == ItemCategory.MissileWeapon)
         {
@@ -259,14 +298,24 @@ public sealed class ItemInstance
             if (previous?.Id == WeaponModifierRules.Explosive && source.Modifier?.Id == WeaponModifierRules.Explosive)
                 Modifier = previous with { Durability = previous.Durability + source.Modifier.Durability - 100 };
             // 一堆只有首件记录剩余耐久，合并两件残损品时扣除重复的满耐久。
-            Durability -= EquipmentRules.MaxMissileDurability - source.Durability;
-            if (Durability <= 0)
+            if (DartRules.IsTipped(DefinitionId))
             {
-                Quantity--;
-                Durability += EquipmentRules.MaxMissileDurability;
+                (plain, Durability) = MergeTips(source);
+                total -= plain;
+            }
+            else
+            {
+                Durability -= EquipmentRules.MaxMissileDurability - source.Durability;
+                if (Durability <= 0)
+                {
+                    total--;
+                    Durability += EquipmentRules.MaxMissileDurability;
+                }
             }
         }
+        Quantity = total;
         source.Retired = true;
+        return plain;
     }
 
     // 同组同真等级的散件可回收，优先保留注能，其次是正面附魔、空白、普通诅咒。
@@ -363,6 +412,7 @@ public sealed class ItemInstance
         CursedKnown = CursedKnown,
         Augment = Augment,
         Durability = Durability,
+        SpentTipDurability = SpentTipDurability,
         CurCharges = CurCharges,
         MaxCharges = MaxCharges,
         PartialCharge = PartialCharge,

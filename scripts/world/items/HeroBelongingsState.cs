@@ -309,7 +309,7 @@ public sealed class HeroBelongingsState
     private bool HasRoom(int id) => id == 0 ? !IsBackpackFull : _backpack.Count(i => i.ContainerId == id) < BagCapacity;
 
     // 预检与提交共用目标选择，袋满时仍可合并，否则回退到主包。
-    private bool PlanCollection(ItemInstance item, out int container, out ItemInstance? match)
+    private bool PlanCollection(ItemInstance item, out int container, out ItemInstance? match, bool canDropDarts = false)
     {
         ArgumentNullException.ThrowIfNull(item);
         container = 0;
@@ -330,17 +330,25 @@ public sealed class HeroBelongingsState
             container = bag.ItemId;
         else
             match = Stack(0);
-        return match == null ? HasRoom(container) : match.Quantity <= int.MaxValue - item.Quantity;
+        if (match == null) return HasRoom(container);
+        if (match.Quantity > int.MaxValue - item.Quantity) return false;
+        // 无地面上下文时，先确认返还的普通镖也能收下，否则整个操作不生效。
+        if (!canDropDarts && DartRules.IsTipped(item.DefinitionId))
+        {
+            int plain = match.MergeTips(item).Plain;
+            if (plain > 0) return CanCollect(ItemInstance.Create(item.ItemId, ItemDefinitionId.Dart, plain, 0, true, false));
+        }
+        return true;
     }
 
     public bool CanCollect(ItemInstance candidate) => PlanCollection(candidate, out _, out _);
 
     public bool TryCollect(ItemInstance item) => TryCollect(item, out _);
 
-    internal bool TryCollect(ItemInstance item, out ItemInstance? collected)
+    internal bool TryCollect(ItemInstance item, out ItemInstance? collected, Action<int>? dropDarts = null)
     {
         collected = null;
-        if (!PlanCollection(item, out var container, out var match)) return false;
+        if (!PlanCollection(item, out var container, out var match, dropDarts != null)) return false;
         collected = match ?? item;
         if (item.Definition.Category == ItemCategory.Artifact)
         {
@@ -358,8 +366,16 @@ public sealed class HeroBelongingsState
             item.Identified = true;
         if (match != null)
         {
-            match.MergeStack(item);
-            QuickSlots.OnItemCollected(match);
+            int plain = MergeInto(match, item);
+            if (match.Quantity > 0) QuickSlots.OnItemCollected(match);
+            else collected = null;
+            if (plain > 0)
+            {
+                var darts = ItemInstance.Create(item.ItemId, ItemDefinitionId.Dart, plain, 0, true, false);
+                if (TryCollect(darts, out var stored)) collected ??= stored;
+                else if (dropDarts != null) dropDarts(plain);
+                else throw new InvalidOperationException("Dart collection failed after validation.");
+            }
             return true;
         }
         item.ContainerId = container;
@@ -384,6 +400,18 @@ public sealed class HeroBelongingsState
         return true;
     }
 
+    private int MergeInto(ItemInstance stack, ItemInstance source)
+    {
+        int plain = stack.MergeStack(source);
+        if (stack.Quantity == 0)
+        {
+            _backpack.Remove(stack);
+            stack.Retired = true;
+            QuickSlots.OnItemRemoved(stack, false);
+        }
+        return plain;
+    }
+
     private void Organize(ItemInstance bag)
     {
         foreach (var item in _backpack)
@@ -391,7 +419,9 @@ public sealed class HeroBelongingsState
                 item.ContainerId = bag.ItemId;
     }
 
-    public bool TryTransfer(int itemId, int targetId)
+    public bool TryTransfer(int itemId, int targetId) => TryTransfer(itemId, targetId, null);
+
+    internal bool TryTransfer(int itemId, int targetId, Func<int>? allocateItemId)
     {
         if (FindInBackpack(itemId) is not { } item || item.Definition.Category == ItemCategory.Bag ||
             item.ContainerId == targetId) return false;
@@ -402,11 +432,29 @@ public sealed class HeroBelongingsState
         {
             if (match.Quantity > int.MaxValue - item.Quantity) return false;
             var slot = QuickSlots.FindSlotForItem(itemId);
-            _backpack.Remove(item);
-            match.MergeStack(item);
+            int position = _backpack.IndexOf(item);
+            _backpack.RemoveAt(position);
+            // 来源腾出的空格也可接收普通镖。若已有普通镖堆溢出，保持原样。
+            ItemInstance? darts = null;
+            int plain = DartRules.IsTipped(item.DefinitionId) ? match.MergeTips(item).Plain : 0;
+            if (plain > 0)
+            {
+                darts = ItemInstance.Create(item.ItemId, ItemDefinitionId.Dart, plain, 0, true, false);
+                if (!PlanCollection(darts, out _, out var existing))
+                {
+                    _backpack.Insert(position, item);
+                    return false;
+                }
+                // 仅新建堆需要分配 ID，防止迟到的转移命令命中刚返还的普通镖。
+                if (existing == null && allocateItemId != null)
+                    darts = ItemInstance.Create(allocateItemId(), ItemDefinitionId.Dart, plain, 0, true, false);
+            }
+            MergeInto(match, item);
             QuickSlots.OnItemRemoved(item, false);
-            if (slot >= 0 && QuickSlots.FindSlotForItem(match.ItemId) < 0)
+            if (match.Quantity > 0 && slot >= 0 && QuickSlots.FindSlotForItem(match.ItemId) < 0)
                 QuickSlots.BindItem(slot, match);
+            if (darts != null && !TryCollect(darts))
+                throw new InvalidOperationException("Dart transfer failed after validation.");
             return true;
         }
         if (!HasRoom(targetId)) return false;

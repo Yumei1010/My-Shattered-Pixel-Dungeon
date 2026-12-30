@@ -560,10 +560,10 @@ public sealed partial class DungeonGameplaySystem
                     var result = ItemInstance.Create(dungeon.AllocateItemId(runId),
                         resultId, 1, 0, !ItemCatalog.Get(resultId).UsesAppearanceTable || bag.IsTypeIdentified(resultId), false);
                     bag.ConsumeForConversion(target, 1);
-                    if (!bag.TryCollect(result, out var collected))
+                    if (!bag.TryCollect(result, out var collected, n => DropReturnedDarts(runId, dungeon, floor, hero, n)))
                         PlaceLooseItem(floor, result, hero.Cell);
-                    else if (slot >= 0)
-                        bag.QuickSlots.BindItem(slot, collected!);
+                    else if (slot >= 0 && collected != null)
+                        bag.QuickSlots.BindItem(slot, collected);
                     dungeon.AppendLog(runId, $"_嬗变卷轴_ 将 _{oldName}_ 转化成了 _{result.FormatDisplayNameZh(idTable, heroLevel: hero.Level)}_！");
                     feedback.Add(new DungeonFeedbackEvent(DungeonFeedbackKind.ItemUpgraded, hero.Cell, hero.Cell, 0, "嬗变!"));
                     break;

@@ -713,7 +713,7 @@ public sealed partial class DungeonGameplaySystem
             if (hero.WaterskinBag == heap) hero.WaterskinBag = null;
             foreach (var lost in heap.Items.OrderByDescending(i => i.Definition.Category == ItemCategory.Bag))
             {
-                if (hero.Belongings.TryCollect(lost))
+                if (hero.Belongings.TryCollect(lost, out _, n => DropReturnedDarts(runId, dungeon, floor, hero, n)))
                 {
                     if (lost.DefinitionId == ItemDefinitionId.ShatteredPot) MoveBees(floor, cell, -1, lost.Quantity);
                 }

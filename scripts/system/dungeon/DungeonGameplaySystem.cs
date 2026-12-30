@@ -693,7 +693,7 @@ public sealed partial class DungeonGameplaySystem(
                 return ConvertDarts(runId, dungeon, floor, hero, intent);
 
             case HeroIntentKind.TransferItem:
-                if (!hero.Belongings.TryTransfer(intent.ItemId, intent.TargetItemId))
+                if (!hero.Belongings.TryTransfer(intent.ItemId, intent.TargetItemId, () => dungeon.AllocateItemId(runId)))
                     return (false, 0f, false, RunReasonCodes.InvalidTarget, "无法移入指定容器。");
                 dungeon.TouchMutation(runId);
                 return (true, 0f, false, null, null);
@@ -3261,6 +3261,7 @@ public sealed partial class DungeonGameplaySystem(
         int cell,
         List<DungeonFeedbackEvent> feedback, bool visibleOnly = false, GroundItemState? selected = null)
     {
+        int droppedDarts = 0;
         void PickedUp(GroundItemState source, int quantity, string label) =>
             feedback.Add(new(DungeonFeedbackKind.ItemPickedUp, cell, cell, quantity, label) { PickedUpItemId = source.ItemId });
 
@@ -3360,7 +3361,7 @@ public sealed partial class DungeonGameplaySystem(
                         dungeon.AppendLog(runId, $"同组投掷武器已经升级，旧的 _{instance.Definition.NameZh}_ 化为了尘埃。");
                         break;
                     }
-                    if (hero.Belongings.TryCollect(instance))
+                    if (hero.Belongings.TryCollect(instance, out _, count => droppedDarts += count))
                     {
                         if (instance.DefinitionId == ItemDefinitionId.PotionBandolier && instance.ItemId == hero.DroppedWaterskinId)
                             hero.DroppedWaterskinId = 0;
@@ -3384,6 +3385,8 @@ public sealed partial class DungeonGameplaySystem(
                 }
             }
         }
+        // 拾取结束后再落到英雄脚下，避免改变遍历顺序或让旧拾取请求命中新物品。
+        if (droppedDarts > 0) DropReturnedDarts(runId, dungeon, floor, hero, droppedDarts);
     }
 
     // 只在首次创建楼层时分配实例。读档和重访沿用地面记录的页号。

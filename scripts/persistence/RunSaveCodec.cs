@@ -1089,6 +1089,8 @@ public static partial class RunSaveCodec
                     return FailValidation($"Invalid class armor state for ground item {itemDto.ItemId}.");
                 if (!EquipmentRules.ValidAugment(def, itemDto.Augment))
                     return FailValidation($"Invalid augment for ground item {itemDto.ItemId} on {floorId}.");
+                if (!ItemInstance.ValidSpentTip(def.Id, itemDto.Durability, itemDto.SpentTipDurability))
+                    return FailValidation($"Invalid spent tip for ground item {itemDto.ItemId} on {floorId}.");
                 if (!float.IsFinite(itemDto.Durability) || itemDto.Durability <= 0f || itemDto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
                     return FailValidation($"Ground item {itemDto.ItemId} has invalid durability '{itemDto.Durability}' on {floorId}.");
                 if (!WeaponModifierRules.Valid(def, itemDto.Modifier))
@@ -1146,6 +1148,7 @@ public static partial class RunSaveCodec
                     Modifier = itemDto.Modifier,
                     Augment = itemDto.Augment,
                     Durability = itemDto.Durability,
+                    SpentTipDurability = itemDto.SpentTipDurability,
                     CurCharges = itemDto.CurCharges,
                     MaxCharges = itemDto.MaxCharges,
                     PartialCharge = itemDto.PartialCharge,
@@ -1985,6 +1988,11 @@ public static partial class RunSaveCodec
             error = $"Invalid augment for item {dto.ItemId}.";
             return false;
         }
+        if (!ItemInstance.ValidSpentTip(def.Id, dto.Durability, dto.SpentTipDurability))
+        {
+            error = $"Invalid spent tip for item {dto.ItemId}.";
+            return false;
+        }
         if (!float.IsFinite(dto.Durability) || dto.Durability <= 0f || dto.Durability > EquipmentRules.MaxMissileDurability + 0.01f)
         {
             error = $"Invalid durability {dto.Durability} for '{dto.DefinitionId}'.";
@@ -2035,6 +2043,7 @@ public static partial class RunSaveCodec
             Modifier = dto.Modifier,
             Augment = dto.Augment,
             Durability = dto.Durability,
+            SpentTipDurability = dto.SpentTipDurability,
             CurCharges = dto.CurCharges,
             MaxCharges = dto.MaxCharges,
             PartialCharge = dto.PartialCharge,

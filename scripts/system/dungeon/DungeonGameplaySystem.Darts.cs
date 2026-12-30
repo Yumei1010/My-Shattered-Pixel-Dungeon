@@ -18,6 +18,9 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
+    private static void DropReturnedDarts(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, int count) =>
+        PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.Dart, count, 0, true, false), hero.Cell);
+
     private static (bool, float, bool, string?, string?) ConvertDarts(
         RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero, HeroIntent intent)
     {
@@ -50,7 +53,7 @@ public sealed partial class DungeonGameplaySystem
 
         bag.ConsumeForConversion(darts, count);
         var product = ItemInstance.Create(dungeon.AllocateItemId(runId), output, count, 0, true, false);
-        var collected = bag.TryCollect(product);
+        var collected = bag.TryCollect(product, out _, n => DropReturnedDarts(runId, dungeon, floor, hero, n));
         if (!collected) PlaceLooseItem(floor, product, hero.Cell);
         var location = collected ? "已收入背包" : "已落在脚下";
         dungeon.AppendLog(runId, $"_{product.Definition.NameZh}_ ×{count} {location}。");

@@ -470,6 +470,7 @@ public sealed partial class RunPersistenceSystem(
                         MissileSetId = it.MissileSetId,
                         Augment = it.Augment,
                         Durability = it.Durability,
+                        SpentTipDurability = it.SpentTipDurability,
                         CurCharges = it.CurCharges,
                         MaxCharges = it.MaxCharges,
                         PartialCharge = it.PartialCharge,

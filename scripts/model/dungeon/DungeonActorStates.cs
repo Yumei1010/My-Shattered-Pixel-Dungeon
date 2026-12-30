@@ -804,7 +804,16 @@ public sealed class GroundItemState
     public bool CursedKnown { get; set; }
     public int MissileSetId { get; init; }
     public EquipmentAugment Augment { get; set; }
-    public float Durability { get; set; } = EquipmentRules.MaxMissileDurability;
+    public float Durability
+    {
+        get;
+        set
+        {
+            field = value;
+            SpentTipDurability = null;
+        }
+    } = EquipmentRules.MaxMissileDurability;
+    internal float? SpentTipDurability { get; set; }
     public int CurCharges { get; set; }
     public int MaxCharges { get; set; }
     public float PartialCharge { get; set; }
@@ -849,6 +858,7 @@ public sealed class GroundItemState
             MissileSetId = MissileSetId,
             Augment = Augment,
             Durability = Durability,
+            SpentTipDurability = SpentTipDurability,
             CurCharges = CurCharges,
             MaxCharges = MaxCharges,
             PartialCharge = PartialCharge,
@@ -890,6 +900,7 @@ public sealed class GroundItemState
         MissileSetId = item.MissileSetId,
         Augment = item.Augment,
         Durability = item.Durability,
+        SpentTipDurability = item.SpentTipDurability,
         CurCharges = item.CurCharges,
         MaxCharges = item.MaxCharges,
         PartialCharge = item.PartialCharge,

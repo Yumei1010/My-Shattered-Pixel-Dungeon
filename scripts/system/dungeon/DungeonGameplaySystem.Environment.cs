@@ -313,7 +313,7 @@ public sealed partial class DungeonGameplaySystem
             if (stack != null)
             {
                 var merged = stack.ToItemInstance();
-                merged.MergeStack(item);
+                int plain = merged.MergeStack(item);
                 stack.Quantity = item.DefinitionId == ItemDefinitionId.Dewdrop ? 1 : merged.Quantity;
                 stack.Durability = merged.Durability;
                 stack.Modifier = merged.Modifier;
@@ -321,7 +321,10 @@ public sealed partial class DungeonGameplaySystem
                 stack.Cursed = merged.Cursed;
                 stack.CopyKnowledge(merged);
                 floor.Items.Remove(stack);
-                Place(stack);
+                if (stack.Quantity > 0) Place(stack);
+                // Heap.drop 在涂药堆之后放回普通镖，继续在原格合堆，不能覆盖母堆 ID。
+                if (plain > 0)
+                    AddToGroundHeap(floor, ItemInstance.Create(item.ItemId, ItemDefinitionId.Dart, plain, 0, true, false), cell);
                 return;
             }
         }

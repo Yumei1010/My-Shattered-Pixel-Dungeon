@@ -83,6 +83,7 @@ public sealed record ItemInstanceSaveDto
         MissileSetId = item.MissileSetId,
         Augment = item.Augment,
         Durability = item.Durability,
+        SpentTipDurability = item.SpentTipDurability,
         CurCharges = item.CurCharges,
         MaxCharges = item.MaxCharges,
         PartialCharge = item.PartialCharge,
@@ -118,6 +119,8 @@ public sealed record ItemInstanceSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public EquipmentBonuses Bonuses { get; init; }
     public float Durability { get; init; } = 100f;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? SpentTipDurability { get; init; }
     public int CurCharges { get; init; }
     public int MaxCharges { get; init; }
     public float PartialCharge { get; init; }
@@ -387,6 +390,8 @@ public sealed record GroundItemSaveDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public EquipmentBonuses Bonuses { get; init; }
     public float Durability { get; init; } = 100f;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? SpentTipDurability { get; init; }
     public int CurCharges { get; init; }
     public int MaxCharges { get; init; }
     public float PartialCharge { get; init; }
