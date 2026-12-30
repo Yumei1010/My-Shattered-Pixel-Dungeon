@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。基于 `1aee5d55` 的[物品脚本](submissions/P6-01-aim.md) `51d4c6ff` 改用真实格心，核龙息方向，修复法师选杖与异步等档。见[指定提交复验](../acceptance/reports/P6-01-aim.md)和 [P3-08 历史任务与金库](../acceptance/reports/P6-01-quest.md)。旧桌面退出异常保留。
+
+- 接力先核北京时间、并发、工作区、远端和祖先。P3-02 尚有涂药镖合并、回收、转移和耐久续用的失败输入，P3-05 英繁穿戴提示已复现。两组修订分别按指定提交复核。
+- P3-07 炼金继续复核金库退出和 R1。P3-09 重放历史双构建与 JVM 审计。已补 P1-02 至 07、FAST-002、P2-01 至 05、P3-01、03 至 06、08 的分项证据，具体结论与未覆盖项按各报告。
+- Windows FAST-003 / P4-04、P3-10 同环境差分及 P5-04 至 10 同版双端材料仍见[退回清单](submissions/P6-01.md#p6-01-b-退回清单)。P6-02 至 04 和 P7 仍未开放。
+
+### 前次交接 · P3-03 露珠和花瓣堆序
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。在 `188412bb` 上修复[露珠和花瓣堆序](submissions/P6-01-order.md)，产品 `cd2b9a00` 已按提交[独立复核](../acceptance/reports/P6-01-order.md)。另补 [P3-04 法杖和戒指](../acceptance/reports/P6-01-magic.md)历史 A/B 规定玩法和存读复核，首次冰霜魔杖切场景异常仍保留。
 
 - 接手先查北京时间、并发、工作区、远端和祖先。接续 P3-03 与 P3-04 脚本。英雄偏离画布中心，点击需按真实格投影。星花、塞壬之歌、羊群符石、蜂蜜罐与两种炸弹已复现误投或拒绝。龙息旧断言虽通过，但实际下方起火，需验证方向。法师背包的实验室法杖在第三格，旧脚本点了第四格。
@@ -787,6 +795,8 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P3-03 地图取点回放 | [交付](submissions/P6-01-aim.md) · [独立复核](../acceptance/reports/P6-01-aim.md) |
+| P6-01-B · P3-08 任务与金库历史 | [交付](submissions/P6-01-quest.md) · [独立复核](../acceptance/reports/P6-01-quest.md) |
 | P6-01-B · P3-03 露珠和花瓣堆序 | [交付](submissions/P6-01-order.md) · [独立复核](../acceptance/reports/P6-01-order.md) |
 | P6-01-B · P3-04 法杖和戒指历史 | [交付](submissions/P6-01-magic.md) · [独立复核](../acceptance/reports/P6-01-magic.md) |
 | P6-01-B · P3-05 神器显示 | [交付](submissions/P6-01-names.md) · [独立复核](../acceptance/reports/P6-01-names.md) |
