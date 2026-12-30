@@ -54,6 +54,8 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 
 | 范围 | 报告 |
 | --- | --- |
+| P6-01-B · P5-03至07 现版交互与入口 | [P5-03 至 07 现版交互](reports/P6-01-desktop47.md) |
+| P6-01-B · 桌面日志审计第一批 | [桌面日志审计第一批](reports/P6-01-logchecks.md) |
 | P6-01-B · FAST-003 现版七路 | [FAST-003 源工程](reports/P6-01-currentfast.md) |
 | P6-01-B · P5-03 天赋与选目标 | [P5-03 天赋与选目标](reports/P6-01-bag.md) |
 | P6-01-B · P4-01 遭遇与返层 | [P4-01 遭遇与返层](reports/P6-01-encounter.md) |

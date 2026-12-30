@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-30 · refactor · [P6-01](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`46569b32` 为候选产品。[P5-03 至 07 现版交互](../acceptance/reports/P6-01-desktop47.md)和[日志第一批](../acceptance/reports/P6-01-logchecks.md)已补限定复核。输入回标题、组合标记及摘要检查继续修，原平台与同版双端未签收。
+
 2026-12-30 · refactor · [P6-01](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`46569b32` 为候选产品。 [FAST-003 源工程](../acceptance/reports/P6-01-currentfast.md)复核通过，[P5-03](../acceptance/reports/P6-01-bag.md)已补历史分项。保留旧物品脚本过早退出及正式 Windows 缺项，继续核 P5 后续证据与原平台差异。
 
 2026-12-30 · refactor · [P6-01](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`46569b32` 为候选产品。历史 [P4-01 遭遇与返层](../acceptance/reports/P6-01-encounter.md)、[P4-02](../acceptance/reports/P6-01-interaction.md)、[P4-03](../acceptance/reports/P6-01-goo.md)、[P4-04](../acceptance/reports/P6-01-restore.md)、[P5-01](../acceptance/reports/P6-01-navigation.md)及 [P5-02](../acceptance/reports/P6-01-hud.md) 已按历史提交独立复核。保留旧引擎重入和多槽退出异常。继续核现版路线、P5 余项及平台材料。

@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接 `7b5dd0c4`，产品 `46569b32`。先核北京时间、活动进程、分支与远端祖先。本机有已验证待推提交，GitHub 要求验证邮箱，最近回读 `d62d4c3d`。先读待推历史，只允许普通快进。
+
+- [现版交互和图形](../acceptance/reports/P6-01-desktop47.md)补 40 组物品、11 组反馈及音频事件、双轮九组合、22 组输入和首层入口。现版 7 个输入场景回标题后少一次摘要完成，保留业务通过及收尾缺口。
+- [日志第一批](../acceptance/reports/P6-01-logchecks.md)拦下原先漏报的 107 个异常。下一批核标题摘要完成、P5-10 标记时序、P5-06 取消与回标题，再补历史图形退回和现版 08/09 集成。
+- 继续保留 Windows 正式窗口、P3-10 原环境、P5 双端与旧材料[边界](submissions/P6-01.md#p6-01-b-退回清单)。未进入 P6-02、03。
+
+### 前次交接 · FAST-003 现版与历史 P5-03
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接 `cd1cf73d`，产品 `46569b32`。先核北京时间、并发、分支、待推提交、实际远端与祖先，仅在同一历史上快进。
 
 - [FAST-003 现版源工程](../acceptance/reports/P6-01-currentfast.md)实跑七路、8 局、1,640 次英雄请求，49 个反例均拒绝。独立审计全部路线，另实跑冷启和首领。仅五份桌面快照变化，均是黏咕球进入绒布袋。Windows 旧驱动与正式窗口仍缺。
@@ -818,6 +826,8 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P5-03至07 现版交互与入口 | [交付](submissions/P6-01-desktop47.md) · [独立复核](../acceptance/reports/P6-01-desktop47.md) |
+| P6-01-B · 桌面日志审计第一批 | [交付](submissions/P6-01-logchecks.md) · [独立复核](../acceptance/reports/P6-01-logchecks.md) |
 | P6-01-B · FAST-003 现版七路 | [交付](submissions/P6-01-currentfast.md) · [独立复核](../acceptance/reports/P6-01-currentfast.md) |
 | P6-01-B · P5-03 天赋与选目标 | [交付](submissions/P6-01-bag.md) · [独立复核](../acceptance/reports/P6-01-bag.md) |
 | P6-01-B · P4-01 遭遇与返层 | [交付](submissions/P6-01-encounter.md) · [独立复核](../acceptance/reports/P6-01-encounter.md) |
