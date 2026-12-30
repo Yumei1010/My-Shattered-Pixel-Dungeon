@@ -20,10 +20,26 @@ const EQUIP_LOG := {
 }
 
 
+# 启动时的无效输入也要等托管入口就绪，避免退出和初始化并发。
+func _reject_fixture(message: String) -> void:
+	if root.has_node("GameEntryPoint"):
+		var probe = load("res://tools/verify/dungeon_view/DungeonViewSessionProbe.cs").new()
+		root.add_child(probe)
+		var deadline := Time.get_ticks_msec() + 15000
+		while not probe.call("StartCapture"):
+			if Time.get_ticks_msec() >= deadline:
+				probe.free()
+				_fail("Managed startup timed out before rejecting fixture: " + message)
+				return
+			await process_frame
+		probe.free()
+	_fail(message)
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty() or not FileAccess.file_exists(args[0]):
-		_fail("Expected a SewerLab artifact save.")
+		await _reject_fixture("Expected a SewerLab artifact save.")
 		return
 	var raw := FileAccess.get_file_as_string(args[0])
 	var initial: Dictionary = JSON.parse_string(raw).dungeon.hero
@@ -32,10 +48,10 @@ func _run() -> void:
 	var equip_log := args.has("--equip-log")
 	if equip_log and (args.size() < 3 or args[1] != "--equip-log" or id not in EQUIP_LOG \
 			or args[2] not in EQUIP_LOG[id] or source.get("cursed", false)):
-		_fail("Expected a chalice or skeleton key and --equip-log zhs, zht or eng.")
+		await _reject_fixture("Expected a chalice or skeleton key and --equip-log zhs, zht or eng.")
 		return
 	if (not equip_log and id not in ACTIONS) or initial.cell != 908 or initial.heroClassId != "warrior" or source.level != 0:
-		_fail("Unexpected artifact fixture: " + id)
+		await _reject_fixture("Unexpected artifact fixture: " + id)
 		return
 	if id == "dried_rose":
 		# 仅对隔离副本设定任务前置，保留长整型随机状态。
@@ -46,7 +62,7 @@ func _run() -> void:
 	var slot := folder.path_join("slot_1.json")
 	var writer := FileAccess.open(slot, FileAccess.WRITE)
 	if not writer:
-		_fail("Cannot create isolated artifact slot.")
+		await _reject_fixture("Cannot create isolated artifact slot.")
 		return
 	writer.store_string(raw)
 	writer.close()
@@ -54,7 +70,7 @@ func _run() -> void:
 	if equip_log:
 		var prefs := FileAccess.open(folder.path_join("desktop.json"), FileAccess.WRITE)
 		if not prefs:
-			_fail("Cannot prepare equipment language settings.")
+			await _reject_fixture("Cannot prepare equipment language settings.")
 			return
 		prefs.store_string(JSON.stringify({"Language": args[2], "SystemFont": true, "Zoom": 2}))
 		prefs.close()
