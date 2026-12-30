@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-30 · refactor · [P6-01](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`19dda743` 的 [P2-03 战士天赋和护盾](../acceptance/reports/P6-01-warrior.md)完成独立复核。继续复验黄金莲与涂药飞镖的交互、其他物品族和平台证据。
+
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`47bd5171` 修复[四袋收纳](submissions/P6-01-bags.md)并完成 [P3-01 分项复验](../acceptance/reports/P6-01-bags.md)。继续 P2-03 返工、其余历史复核与平台证据。
 
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。[液金修复及清单](submissions/P1-02-R9-R15.md) 在 `ddbb62cb` 修正产品耗时，`311a7c28` 的 P1-02-A/B 资料[复验通过](../acceptance/reports/P1-02-R9-R15.md)。[P2-05](../acceptance/reports/P6-01-lab.md) 托管及命令行通过。继续 P3-01 收纳返工、P2-03 等历史包及平台核查。
