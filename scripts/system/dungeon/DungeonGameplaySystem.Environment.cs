@@ -312,22 +312,29 @@ public sealed partial class DungeonGameplaySystem
                 i.Quantity <= int.MaxValue - item.Quantity && i.ToItemInstance().CanStackWith(item));
             if (stack != null)
             {
-                if (item.DefinitionId == ItemDefinitionId.Dewdrop) return;
                 var merged = stack.ToItemInstance();
                 merged.MergeStack(item);
-                stack.Quantity = merged.Quantity;
+                stack.Quantity = item.DefinitionId == ItemDefinitionId.Dewdrop ? 1 : merged.Quantity;
                 stack.Durability = merged.Durability;
                 stack.Modifier = merged.Modifier;
                 stack.Bonuses = merged.Bonuses;
                 stack.Cursed = merged.Cursed;
                 stack.CopyKnowledge(merged);
-                // 合并后沿用旧实例，同时把它放回堆顶。
                 floor.Items.Remove(stack);
-                floor.Items.Add(stack);
+                Place(stack);
                 return;
             }
         }
-        floor.Items.Add(GroundItemState.FromItemInstance(item, cell));
+        Place(GroundItemState.FromItemInstance(item, cell));
+
+        // Heap.drop 的露珠与花瓣即使是合并后重新落地，也沉到同格物品下方。
+        void Place(GroundItemState entry)
+        {
+            int bottom = entry.DefinitionId is ItemDefinitionId.Dewdrop or ItemDefinitionId.RosePetal
+                ? floor.Items.FindIndex(i => i.Cell == cell) : -1;
+            if (bottom < 0) floor.Items.Add(entry);
+            else floor.Items.Insert(bottom, entry);
+        }
     }
 
     private static void CleanseInWater(FloorRuntimeState floor, HeroState hero)

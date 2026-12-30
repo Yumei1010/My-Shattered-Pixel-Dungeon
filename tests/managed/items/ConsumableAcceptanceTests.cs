@@ -1,3 +1,4 @@
+using MyShatteredPixelDungeon.scripts.model.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -14,6 +15,55 @@ public sealed class ConsumableAcceptanceTests : EquipmentCommandFixture
         Floor.Traps.Remove(cell);
         Floor.Plants.Remove(cell);
         return cell;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P303Review_TrampleLeavesDewUnderTorch(bool merge)
+    {
+        int cell = NextCell();
+        Floor.SetTerrain(cell, TerrainType.HighGrass);
+        var torch = ItemInstance.Create(Dungeon.AllocateItemId(Run), Torch, 1, 0, true, false);
+        Floor.Items.Add(GroundItemState.FromItemInstance(torch, cell));
+        if (merge)
+        {
+            var dew = ItemInstance.Create(Dungeon.AllocateItemId(Run), Dewdrop, 1, 0, true, false);
+            Floor.Items.Add(GroundItemState.FromItemInstance(dew, cell));
+        }
+        Hero.DewCharges = Hero.MaxDewCharges;
+        await Act(HeroIntent.WalkTo(cell));
+        Assert.Equal(cell, Hero.Cell);
+        Assert.Equal(new[] { Dewdrop, Torch }, Floor.Items.Where(i => i.Cell == cell).Select(i => i.DefinitionId));
+        await Resume();
+        float before = Time;
+        await Act(HeroIntent.PickUp(cell, torch.ItemId));
+        Assert.Equal(before + 1, Time);
+        Assert.NotNull(Bag.FindInBackpack(torch.ItemId));
+        var left = Assert.Single(Floor.Items, i => i.Cell == cell);
+        Assert.Equal(Dewdrop, left.DefinitionId);
+        Assert.Equal(1, left.Quantity);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P303Review_PetalsSinkEvenWhenMerged(bool merge)
+    {
+        var torch = Give(Torch);
+        await Act(HeroIntent.Drop(torch.ItemId));
+        if (merge)
+        {
+            var petals = ItemInstance.Create(Dungeon.AllocateItemId(Run), RosePetal, 2, 0, true, false);
+            Floor.Items.Add(GroundItemState.FromItemInstance(petals, Hero.Cell));
+        }
+        var petal = Give(RosePetal);
+        await Act(HeroIntent.Drop(petal.ItemId));
+        await Resume();
+        var heap = Floor.Items.Where(i => i.Cell == Hero.Cell).ToArray();
+        Assert.Equal(new[] { RosePetal, Torch }, heap.Select(i => i.DefinitionId));
+        Assert.Equal(merge ? 3 : 1, heap[0].Quantity);
+        Assert.Equal(torch.ItemId, heap[1].ItemId);
     }
 
     [Theory]
