@@ -82,9 +82,7 @@ func _run() -> void:
 	# 按正常流程释放恢复后的地牢会话，再退出引擎。
 	if not await _save_slot(page):
 		return
-	await _wait_frames(10)
-	print("TRINKET ACTIONS SMOKE PASS")
-	quit(0)
+	await _close_saved_sample("TRINKET ACTIONS SMOKE PASS")
 
 
 func _resin_choice(page: Node, slot: String, discard: bool) -> void:
@@ -109,5 +107,15 @@ func _resin_choice(page: Node, slot: String, discard: bool) -> void:
 	if saved.get("pendingScroll") or saved.backpack.back().definitionId != "wondrous_resin" or saved.warrior.has("replacements") == discard:
 		_fail("Incorrect resin choice after saving.")
 		return
-	print("RESIN ACTIONS SMOKE PASS")
-	quit(0)
+	await _close_saved_sample("RESIN ACTIONS SMOKE PASS")
+
+
+func _close_saved_sample(marker: String) -> void:
+	# 存档摘要齐备后走窗口关闭流程，由 DesktopExit 停播并释放资源。
+	var title := current_scene
+	for _i in 300:
+		if title.get("HasCachedSave"):
+			await _close_dungeon_sample(marker)
+			return
+		await process_frame
+	_fail("Saved trinket run missing on return to title.")
