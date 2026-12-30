@@ -706,7 +706,7 @@ public sealed class DungeonModel
             int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
             stats = new(def.Tier, min, max,
                 EquipmentRules.ComputeMissileExcessStrBonusMax(def, effectiveLevel, hero.EffectiveStrength),
-                Uses(item.Durability), Uses(EquipmentRules.MaxMissileDurability));
+                Uses(item.RemainingMissileDurability), Uses(EquipmentRules.MaxMissileDurability));
             var durPct = (int)MathF.Round(Math.Clamp(item.Durability, 0f, 100f));
             var durText = wear <= 0f ? "无限耐久" : $"耐久 {durPct}%";
             statSummary = $"远程伤害 {min}–{max} · 力量需求 {strReq} · {durText}";

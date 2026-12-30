@@ -198,20 +198,22 @@ public sealed class ItemInstance
     // 易爆额外损耗只作用于飞出的那枚，最低留 1。随后才按常规规则向母堆扣一次。
     internal void DamageFromExplosion(float wear) => Durability = Math.Max(1, Durability - 9 * wear);
 
+    // 原版母堆仅受落点保护时可能扣至非正。存档要求严格正值，
+    // 用远小于正常扣损精度的正数标识已用完的镖头，下一击即使完全保护也应脱落。
+    private const float SpentTip = 1e-20f;
+    internal float RemainingMissileDurability =>
+        Durability == SpentTip && DartRules.IsTipped(DefinitionId) ? 0f : Durability;
+
     // 每堆只有一枚可以有损耗。拆分投出时消耗母堆的耐久，损坏时销毁飞出的那枚。
     public bool ApplyMissileWear(ItemInstance? parent, float wear, float? stackWear = null)
     {
-        if (parent != null && stackWear is { } cost && parent.Durability > wear)
+        var owner = parent ?? this;
+        if (owner.RemainingMissileDurability > wear)
         {
-            // 原版两次消耗不同时可能留下非正数。保留本次镖头和下次耗尽语义，存档要求严格正值。
-            parent.Durability -= cost;
-            if (parent.Durability <= 0) parent.Durability = .001f;
+            owner.Durability -= parent != null ? stackWear ?? wear : wear;
+            if (owner.Durability <= 0) owner.Durability = SpentTip;
             return true;
         }
-        if (wear <= 0) return true;
-        var owner = parent ?? this;
-        owner.Durability -= wear;
-        if (owner.Durability > 0) return true;
         Durability = 0;
         if (parent != null) parent.Durability = EquipmentRules.MaxMissileDurability;
         return false;

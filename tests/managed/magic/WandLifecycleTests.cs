@@ -740,6 +740,36 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
         }
     }
 
+    // +15 莲花到目标为 15 格（12, 9），到英雄超过 15 格（13, 9）。
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task P304_LotusFullProtectionDoesNotRestoreSpentTip(int count)
+    {
+        int center = Lane();
+        await Act(HeroIntent.Zap(Wand(WandRegrowth, 15).ItemId, center));
+        var lotus = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Lotus);
+        lotus.Cell = Hero.Cell + 13 + Floor.Size.Width * 9;
+        Floor.SetTerrain(lotus.Cell, TerrainType.Empty);
+        var id = Give(BlindingDart, count).ItemId;
+        var victim = Target();
+        await Act(HeroIntent.Throw(id, victim.Cell));
+        Assert.Equal(BlindingDart, Assert.Single(victim.StuckMissiles).DefinitionId);
+        await Resume();
+        Assert.InRange(Bag.FindInBackpack(id)!.Durability, float.Epsilon, .001f);
+        var info = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == id).EquipmentStats!;
+        Assert.Equal((0, 1), (info.RemainingUses, info.MaxUses));
+
+        var next = Target();
+        await Act(HeroIntent.Throw(id, next.Cell));
+        await Resume();
+        Assert.Equal(Dart, Floor.Mobs[next.ActorId].StuckMissiles[^1].DefinitionId);
+        if (count == 2)
+            Assert.Null(Bag.FindInBackpack(id));
+        else
+            Assert.Equal(100f, Bag.FindInBackpack(id)!.Durability);
+    }
+
     [Theory]
     [MemberData(nameof(LotusDartUses))]
     public async Task P304_LotusDartWearKeepsStackAndProjectileAcrossReload(int level, bool stored, string tip, int uses)
