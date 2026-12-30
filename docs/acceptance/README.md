@@ -54,6 +54,8 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 
 | 范围 | 报告 |
 | --- | --- |
+| P6-01-B · FAST-003 现版七路 | [FAST-003 源工程](reports/P6-01-currentfast.md) |
+| P6-01-B · P5-03 天赋与选目标 | [P5-03 天赋与选目标](reports/P6-01-bag.md) |
 | P6-01-B · P4-01 遭遇与返层 | [P4-01 遭遇与返层](reports/P6-01-encounter.md) |
 | P6-01-B · P4-02 交互与特殊房 | [P4-02 交互与特殊房](reports/P6-01-interaction.md) |
 | P6-01-B · P4-03 Goo | [P4-03 Goo](reports/P6-01-goo.md) |
@@ -96,7 +98,7 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 | 窗口、导航与视觉布局 | [P5-09 · Accepted（R2，授权单人复验，仓库发行版对照）](reports/P5-09.md) |
 | 背包、选物与瞄准 | [P5-08 · Accepted（R2，授权单人复验，仓库发行版对照）](reports/P5-08.md) |
 | 连续移动、手势与打断 | [P5-07 · Accepted（R3，授权单人复验，仓库发行版对照）](reports/P5-07.md) |
-| 旧集成分支的触摸专项 | [P5-07 · 1dca5a0 专项 Rework](reports/P5-07-1dca5a0.md) · [R12 修复待独立复验](../execution/submissions/P5-07.md#r12-慢帧与触摸打断) |
+| 旧集成分支的触摸专项 | [P5-07 · 1dca5a0 专项 Rework](reports/P5-07-1dca5a0.md) · [R12 修复](../execution/submissions/P5-07.md#r12-慢帧与触摸打断) · [指定输入与日志复验通过](reports/P6-01.md#p5-07-旧集成-r12) |
 | 默认键位与回合语义 | [P5-06 · Accepted（单人验收）](reports/P5-06.md) |
 | 桌面组合回归 | [P5-05 · Accepted（R1，单人验收）](reports/P5-05.md) |
 | 反馈与演出时序 | [P5-04 · Accepted（R1，单人验收）](reports/P5-04.md) |

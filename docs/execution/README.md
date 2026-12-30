@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接 `cd1cf73d`，产品 `46569b32`。先核北京时间、并发、分支、待推提交、实际远端与祖先，仅在同一历史上快进。
+
+- [FAST-003 现版源工程](../acceptance/reports/P6-01-currentfast.md)实跑七路、8 局、1,640 次英雄请求，49 个反例均拒绝。独立审计全部路线，另实跑冷启和首领。仅五份桌面快照变化，均是黏咕球进入绒布袋。Windows 旧驱动与正式窗口仍缺。
+- [P5-03 历史](../acceptance/reports/P6-01-bag.md)四项退回均复现，终版业务通过。旧版 40 个交互样本首轮仅 34 个收齐请求且结束干净。保留补测、外置等待及天赋旧脚本异常。
+- 后续核 P5-04 至 10 现有原件、实机条件和日志错误漏判。P5-07 [旧集成 R12](../acceptance/reports/P6-01.md#p5-07-旧集成-r12)的指定输入与日志已复验，主线 R3 独立列项。P3-10 原环境及[其余缺口](submissions/P6-01.md#p6-01-b-退回清单)仍阻止冻结。
+
+### 前次交接 · P4-01 至 P5-02 历史复验
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接 `f78288ed`，产品仍为 `46569b32`。本批只补历史独立复验。先检查时间、工作树、远端与祖先关系，若本地领先，先核对待推历史，避免覆盖已验证的本地交接。
 
 - P4 历史分项已补 [遭遇和返层](../acceptance/reports/P6-01-encounter.md)、[特殊房和任务](../acceptance/reports/P6-01-interaction.md)、[Goo](../acceptance/reports/P6-01-goo.md)、[存读与复活](../acceptance/reports/P6-01-restore.md)。旧引擎会话报错与 Windows 正式驱动仍单列。
@@ -810,6 +818,8 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · FAST-003 现版七路 | [交付](submissions/P6-01-currentfast.md) · [独立复核](../acceptance/reports/P6-01-currentfast.md) |
+| P6-01-B · P5-03 天赋与选目标 | [交付](submissions/P6-01-bag.md) · [独立复核](../acceptance/reports/P6-01-bag.md) |
 | P6-01-B · P4-01 遭遇与返层 | [交付](submissions/P6-01-encounter.md) · [独立复核](../acceptance/reports/P6-01-encounter.md) |
 | P6-01-B · P4-02 交互与特殊房 | [交付](submissions/P6-01-interaction.md) · [独立复核](../acceptance/reports/P6-01-interaction.md) |
 | P6-01-B · P4-03 Goo | [交付](submissions/P6-01-goo.md) · [独立复核](../acceptance/reports/P6-01-goo.md) |
