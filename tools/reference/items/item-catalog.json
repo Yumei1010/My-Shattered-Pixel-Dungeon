@@ -7256,9 +7256,9 @@
         "environment_effects": [],
         "failure_or_cancel": "Only one Trinket is obtained per run via TrinketCatalyst.",
         "passive_effects": [
-          "Periodically emits harmful gases toward nearby enemies during combat."
+          "Periodically targets an active non-passive enemy and releases gas on a visible cell at path distance 2-6. Possible effects include Regrowth."
         ],
-        "summary": "Periodically emits harmful gases toward nearby enemies during combat.",
+        "summary": "Periodically targets an active non-passive enemy and releases gas on a visible cell at path distance 2-6. Possible effects include Regrowth.",
         "turn_cost": "0 turns (passive while carried)",
         "uses_targeting": false
       },
@@ -7796,9 +7796,9 @@
         "environment_effects": [],
         "failure_or_cancel": "Only one Trinket is obtained per run via TrinketCatalyst.",
         "passive_effects": [
-          "Creates extra hidden items (1-2 per non-boss floor) on dungeon generation."
+          "RegularLevel hides floor(Random.Float() + 0.375 * (L + 1)) extra items at trinket level L, possibly zero."
         ],
-        "summary": "Creates extra hidden items (1-2 per non-boss floor) on dungeon generation.",
+        "summary": "RegularLevel hides floor(Random.Float() + 0.375 * (L + 1)) extra items at trinket level L, possibly zero.",
         "turn_cost": "0 turns (passive while carried)",
         "uses_targeting": false
       },
@@ -9629,9 +9629,9 @@
         "environment_effects": [],
         "failure_or_cancel": "Only one Trinket is obtained per run via TrinketCatalyst.",
         "passive_effects": [
-          "Replaces a percentage of Potion/Scroll drops with their Exotic equivalents."
+          "At level L, eligible potions and scrolls have a 20% * (L + 1) chance to become exotic. RegularLevel separately rolls L / 3 for an extra potion or scroll."
         ],
-        "summary": "Replaces a percentage of Potion/Scroll drops with their Exotic equivalents.",
+        "summary": "At level L, eligible potions and scrolls have a 20% * (L + 1) chance to become exotic. RegularLevel separately rolls L / 3 for an extra potion or scroll.",
         "turn_cost": "0 turns (passive while carried)",
         "uses_targeting": false
       },
@@ -23706,9 +23706,9 @@
         "environment_effects": [],
         "failure_or_cancel": "Only one Trinket is obtained per run via TrinketCatalyst.",
         "passive_effects": [
-          "Skews damage rolls strongly toward min/max extremes (60% high / 40% low)."
+          "At level L, a 25% * (L + 1) chance to alter the hero's damage roll. When triggered, choose maximum with 60% probability and minimum with 40%."
         ],
-        "summary": "Skews damage rolls strongly toward min/max extremes (60% high / 40% low).",
+        "summary": "At level L, a 25% * (L + 1) chance to alter the hero's damage roll. When triggered, choose maximum with 60% probability and minimum with 40%.",
         "turn_cost": "0 turns (passive while carried)",
         "uses_targeting": false
       },
@@ -24422,9 +24422,9 @@
         "environment_effects": [],
         "failure_or_cancel": "Only one Trinket is obtained per run via TrinketCatalyst.",
         "passive_effects": [
-          "Increases trap room / hidden trap frequency and converts hidden traps to visible."
+          "At level L, the default floor feeling roll can become TRAPS or CHASM with probability 25% * (L + 1). The hidden trap reveal chance is 10% * (L + 1)."
         ],
-        "summary": "Increases trap room / hidden trap frequency and converts hidden traps to visible.",
+        "summary": "At level L, the default floor feeling roll can become TRAPS or CHASM with probability 25% * (L + 1). The hidden trap reveal chance is 10% * (L + 1).",
         "turn_cost": "0 turns (passive while carried)",
         "uses_targeting": false
       },
@@ -24530,7 +24530,7 @@
         "availability": "guaranteed_early",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Guaranteed once per run in early Sewers.",
+        "preconditions": "On normal descent, generated once at depths 1-3. Dungeon checks depth below 5, the unused drop flag and Random.Int(4 - depth) == 0, guaranteed by depth 3.",
         "recipes_producing": [],
         "sources": [
           "dungeon_drop:Sewers_depth1_to_4"
@@ -24545,10 +24545,10 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Cancel closes only the confirmation window, with no refund. Back cannot dismiss the chooser. Re-entering the game restores the same four choices until one is confirmed.",
         "passive_effects": [],
-        "summary": "Alchemical catalyst brewed with 6 Energy to choose 1 of 4 random Trinkets.",
-        "turn_cost": "1.0 turn",
+        "summary": "Brewing costs 6 energy up front and offers one of four rolled trinkets.",
+        "turn_cost": "DROP or THROW 1 turn. Choosing a trinket in alchemy costs no turn. After reload, successful pickup costs 1 turn, with no pickup cost if dropped instead.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -24569,7 +24569,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "The replacement catalyst persists rolled_trinkets until the reward is selected.",
         "stackable": false,
         "tier": null,
         "unique": true,
@@ -26334,9 +26334,9 @@
         "environment_effects": [],
         "failure_or_cancel": "Only one Trinket is obtained per run via TrinketCatalyst.",
         "passive_effects": [
-          "Forces cursed wand effects positive and adds bonus neutral/positive cursed wand bolts."
+          "At level L, hero cursed wand effects have a 25% * (L + 1) chance of positive filtering. Extra cursed effects from normal zaps roll at 12.5% * (L + 1) and force that filter."
         ],
-        "summary": "Forces cursed wand effects positive and adds bonus neutral/positive cursed wand bolts.",
+        "summary": "At level L, hero cursed wand effects have a 25% * (L + 1) chance of positive filtering. Extra cursed effects from normal zaps roll at 12.5% * (L + 1) and force that filter.",
         "turn_cost": "0 turns (passive while carried)",
         "uses_targeting": false
       },

@@ -1541,7 +1541,20 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.keys.GoldenKey": {"sources": ["room_lock:locked_chest"], "preconditions": "Spawns on the same depth as a golden chest or treasury door.", "availability": "universal", "actions": ["PICKUP"], "summary": "Depth-bound key opening golden chests or special locked rooms."},
     f"{PKG}items.keys.CrystalKey": {"sources": ["room_lock:crystal_door_or_chest"], "preconditions": "Spawns on the same depth as crystal doors or crystal choice chests.", "availability": "universal", "actions": ["PICKUP"], "summary": "Depth-bound key opening crystal doors or crystal chests."},
     f"{PKG}items.keys.WornKey": {"sources": ["room_lock:special_vault_or_prison_door"], "preconditions": "Spawns on boss/quest floors (e.g. Tengu/Vault/Blacksmith).", "availability": "quest_or_boss", "actions": ["PICKUP"], "summary": "Worn depth-bound key opening special iron-barred or boss-adjacent doors."},
-    f"{PKG}items.trinkets.TrinketCatalyst": {"sources": ["dungeon_drop:Sewers_depth1_to_4"], "preconditions": "Guaranteed once per run in early Sewers.", "availability": "guaranteed_early", "actions": ["DROP", "THROW"], "summary": "Alchemical catalyst brewed with 6 Energy to choose 1 of 4 random Trinkets."},
+    f"{PKG}items.trinkets.TrinketCatalyst": {
+        "sources": ["dungeon_drop:Sewers_depth1_to_4"],
+        "preconditions": (
+            "On normal descent, generated once at depths 1-3. Dungeon checks depth below 5, "
+            "the unused drop flag and Random.Int(4 - depth) == 0, guaranteed by depth 3."
+        ),
+        "availability": "guaranteed_early",
+        "actions": ["DROP", "THROW"],
+        "summary": "Brewing costs 6 energy up front and offers one of four rolled trinkets.",
+        "failure_or_cancel": (
+            "Cancel closes only the confirmation window, with no refund. Back cannot dismiss the chooser. "
+            "Re-entering the game restores the same four choices until one is confirmed."
+        ),
+    },
     f"{PKG}items.Stylus": {"sources": ["dungeon_loot", "shop"], "preconditions": "Spawns on dungeon floors and in shops.", "availability": "universal", "actions": ["DROP", "THROW", "INSCRIBE"], "summary": "Inscribes a random positive Armor.Glyph onto chosen Armor (removing old glyph)."},
     f"{PKG}items.Torch": {"sources": ["dungeon_loot:DemonHalls", "shop", "challenge:IntoDarkness"], "preconditions": "Guaranteed in Demon Halls (depths 21-24) and under Into Darkness challenge.", "availability": "late_or_challenge", "actions": ["DROP", "THROW", "LIGHT"], "summary": "Lights a bright radius around the hero for 250 turns."},
     f"{PKG}items.Honeypot": {"sources": ["dungeon_loot", "shop"], "preconditions": "Spawns in dungeon rooms and shops.", "availability": "universal", "actions": ["DROP", "THROW", "SHATTER"], "summary": "Shatters on throw/use to spawn a Bee defending the resulting ShatteredPot."},
@@ -1675,20 +1688,20 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.trinkets.RatSkull": "Increases rare enemy/variant spawn chance (cost 6/8/10 energy to upgrade).",
     f"{PKG}items.trinkets.ParchmentScrap": "Multiplies enchantment/glyph frequency and curse rates on dungeon weapon/armor drops.",
     f"{PKG}items.trinkets.PetrifiedSeed": "Causes trampled grass to drop Runestones instead of Seeds at a scaling chance.",
-    f"{PKG}items.trinkets.ExoticCrystals": "Replaces a percentage of Potion/Scroll drops with their Exotic equivalents.",
+    f"{PKG}items.trinkets.ExoticCrystals": "At level L, eligible potions and scrolls have a 20% * (L + 1) chance to become exotic. RegularLevel separately rolls L / 3 for an extra potion or scroll.",
     f"{PKG}items.trinkets.MossyClump": "Increases chance of unthemed floors generating grassy or flooded feel.",
     f"{PKG}items.trinkets.DimensionalSundial": "Alters enemy spawn rate based on real-world daytime vs nighttime hours.",
-    f"{PKG}items.trinkets.ThirteenLeafClover": "Skews damage rolls strongly toward min/max extremes (60% high / 40% low).",
-    f"{PKG}items.trinkets.TrapMechanism": "Increases trap room / hidden trap frequency and converts hidden traps to visible.",
+    f"{PKG}items.trinkets.ThirteenLeafClover": "At level L, a 25% * (L + 1) chance to alter the hero's damage roll. When triggered, choose maximum with 60% probability and minimum with 40%.",
+    f"{PKG}items.trinkets.TrapMechanism": "At level L, the default floor feeling roll can become TRAPS or CHASM with probability 25% * (L + 1). The hidden trap reveal chance is 10% * (L + 1).",
     f"{PKG}items.trinkets.MimicTooth": "Makes mimics (including ebony mimics) much more common and hidden, with richer loot.",
-    f"{PKG}items.trinkets.WondrousResin": "Forces cursed wand effects positive and adds bonus neutral/positive cursed wand bolts.",
+    f"{PKG}items.trinkets.WondrousResin": "At level L, hero cursed wand effects have a 25% * (L + 1) chance of positive filtering. Extra cursed effects from normal zaps roll at 12.5% * (L + 1) and force that filter.",
     f"{PKG}items.trinkets.EyeOfNewt": "Reduces hero torch/view distance while granting short-range mind vision through walls.",
     f"{PKG}items.trinkets.SaltCube": "Slows natural HP regeneration while greatly reducing hero hunger drain.",
     f"{PKG}items.trinkets.VialOfBlood": "Increases total healing from Healing/Waterskin/Wells while spreading healing over turns.",
     f"{PKG}items.trinkets.ShardOfOblivion": "Prevents automatic equipment ID by use while boosting un-ID'd gear/loot bonuses.",
-    f"{PKG}items.trinkets.ChaoticCenser": "Periodically emits harmful gases toward nearby enemies during combat.",
+    f"{PKG}items.trinkets.ChaoticCenser": "Periodically targets an active non-passive enemy and releases gas on a visible cell at path distance 2-6. Possible effects include Regrowth.",
     f"{PKG}items.trinkets.FerretTuft": "Increases evasion of all characters (both hero and enemies) multiplicatively.",
-    f"{PKG}items.trinkets.CrackedSpyglass": "Creates extra hidden items (1-2 per non-boss floor) on dungeon generation.",
+    f"{PKG}items.trinkets.CrackedSpyglass": "RegularLevel hides floor(Random.Float() + 0.375 * (L + 1)) extra items at trinket level L, possibly zero.",
     # Potions
     f"{PKG}items.potions.PotionOfStrength": "Permanently increases hero Strength by +1.",
     f"{PKG}items.potions.PotionOfHealing": "Fully heals hero (scaling over turns) and cures Poison/Bleeding/Cripple/Weakness.",
@@ -2256,7 +2269,12 @@ def build_entry_behavior(
             if default_action and default_action not in actions:
                 actions.append(str(default_action))
 
-    if class_name == f"{PKG}items.weapon.missiles.darts.Dart":
+    if class_name == f"{PKG}items.trinkets.TrinketCatalyst":
+        turn_cost = (
+            "DROP or THROW 1 turn. Choosing a trinket in alchemy costs no turn. "
+            "After reload, successful pickup costs 1 turn, with no pickup cost if dropped instead."
+        )
+    elif class_name == f"{PKG}items.weapon.missiles.darts.Dart":
         turn_cost = "TIP 1 turn on success. " + _MISSILE_DELAY
     elif class_name == f"{PKG}items.BrokenSeal":
         turn_cost = "AFFIX 0 turns. INFO_WINDOW is the quickslot default (0 turns), not a menu action."
@@ -2301,6 +2319,8 @@ def build_entry_lifecycle(
         pnotes = str(OUTSIDE_CATALOG_PLAYABLE_17[class_name]["persistence_notes"])
     elif variant_spec is not None:
         pnotes = f"State variant ({variant_spec['variant_key']}) persisted in Item/Hero buff bundle."
+    elif class_name == f"{PKG}items.trinkets.TrinketCatalyst":
+        pnotes = "The replacement catalyst persists rolled_trinkets until the reward is selected."
     elif class_name.startswith(f"{PKG}items.bags."):
         pnotes = (
             "Contents persist in the bag bundle. A bag cannot be selected for retention on unblessed "

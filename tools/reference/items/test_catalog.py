@@ -1167,6 +1167,37 @@ class BagSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         self.assertNotIn("ArcaneResin", entries["magical_holster"]["behavior"]["summary"])
 
 
+class TrinketSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_generation_and_combat_chances(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key, tokens in {
+            "cracked_spyglass": ("0.375", "floor(", "zero"),
+            "trap_mechanism": ("TRAPS", "CHASM", "25%", "10%"),
+            "exotic_crystals": ("20%", "L / 3", "extra"),
+            "wondrous_resin": ("25%", "12.5%", "positive"),
+            "thirteen_leaf_clover": ("25%", "60%", "40%"),
+            "chaotic_censer": ("non-passive", "Regrowth", "2-6"),
+        }.items():
+            with self.subTest(trinket=key):
+                behavior = entries[key]["behavior"]
+                self.assertEqual([behavior["summary"]], behavior["passive_effects"])
+                for token in tokens:
+                    self.assertIn(token, behavior["summary"])
+
+    def test_catalyst_retains_choices_after_declining_confirmation(self) -> None:
+        catalog, *_ = _load_committed()
+        item = next(e for e in catalog["playable_entries"] if e["id"] == "trinket_catalyst")
+        self.assertIn("depths 1-3", item["acquisition"]["preconditions"])
+        self.assertIn("6 energy", item["behavior"]["summary"])
+        rule = item["behavior"]["failure_or_cancel"]
+        for token in ("confirmation", "four choices", "no refund"):
+            self.assertIn(token, rule)
+        self.assertIn("rolled_trinkets", item["lifecycle"]["persistence_notes"])
+        self.assertIn("alchemy costs no turn", item["behavior"]["turn_cost"])
+        self.assertIn("pickup costs 1 turn", item["behavior"]["turn_cost"])
+
+
 class WandSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def test_menu_charge_and_cast_rejection_are_distinct(self) -> None:
         catalog, *_ = _load_committed()
