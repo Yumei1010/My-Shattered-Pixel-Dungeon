@@ -4,6 +4,8 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。`cd2b9a00` 的 [P3-03 露珠和花瓣堆序](../acceptance/reports/P6-01-order.md)已按提交复核，另补 [P3-04 历史复核](../acceptance/reports/P6-01-magic.md)。其他投掷和拾回、地图取点、装备日志及平台材料继续处理。
+
 2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。`96675936` 的 [P3-05 神器显示](../acceptance/reports/P6-01-names.md)与历史受控行为分项复核。另见 [P3-06 饰品](../acceptance/reports/P6-01-trinket.md)、[P3-04 黄金莲投击](../acceptance/reports/P6-01-lotus.md)。P3-02 合堆、露珠和花瓣顺序、星花操作与历史单人项继续复核，平台材料仍缺。
 
 2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。`19dda743` 的 [P2-03 战士天赋和护盾](../acceptance/reports/P6-01-warrior.md)完成独立复核。继续复验黄金莲与涂药飞镖的交互、其他物品族和平台证据。
@@ -144,7 +146,7 @@
 
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
-| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 产品 `96675936`。第 3 项已解决，第 4 项已补 [P3-05](../acceptance/reports/P6-01-names.md)、[P3-04 莲花](../acceptance/reports/P6-01-lotus.md)、[P3-06 饰品](../acceptance/reports/P6-01-trinket.md)、[P2-03](../acceptance/reports/P6-01-warrior.md)、[P3-01](../acceptance/reports/P6-01-bags.md)、[P1-02 资料、液金](../acceptance/reports/P1-02-R9-R15.md)与 [P2-05](../acceptance/reports/P6-01-lab.md)，已补 [P1-03、P2-01](../acceptance/reports/P6-01-creation-warrior.md)、[P1-04](../acceptance/reports/P6-01-layout.md)、[P1-05](../acceptance/reports/P6-01-paint.md)、[P1-06](../acceptance/reports/P6-01-placement.md)、[P1-07](../acceptance/reports/P6-01-boss.md)、[FAST-002](../acceptance/reports/P6-01-fast002.md)、[P2-02](../acceptance/reports/P6-01-combat.md) 和 [P2-04](../acceptance/reports/P6-01-environment.md)。继续补 Windows 正式包、P3-10 同环境及[其余历史证据](../execution/README.md#当前交接)。 |
+| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 产品 `cd2b9a00`。第 3 项已解决，第 4 项已补 [P3-03](../acceptance/reports/P6-01-order.md)、[P3-04 历史](../acceptance/reports/P6-01-magic.md)、[P3-05](../acceptance/reports/P6-01-names.md)、[P3-04 莲花](../acceptance/reports/P6-01-lotus.md)、[P3-06 饰品](../acceptance/reports/P6-01-trinket.md)、[P2-03](../acceptance/reports/P6-01-warrior.md)、[P3-01](../acceptance/reports/P6-01-bags.md)、[P1-02 资料、液金](../acceptance/reports/P1-02-R9-R15.md)与 [P2-05](../acceptance/reports/P6-01-lab.md)，已补 [P1-03、P2-01](../acceptance/reports/P6-01-creation-warrior.md)、[P1-04](../acceptance/reports/P6-01-layout.md)、[P1-05](../acceptance/reports/P6-01-paint.md)、[P1-06](../acceptance/reports/P6-01-placement.md)、[P1-07](../acceptance/reports/P6-01-boss.md)、[FAST-002](../acceptance/reports/P6-01-fast002.md)、[P2-02](../acceptance/reports/P6-01-combat.md) 和 [P2-04](../acceptance/reports/P6-01-environment.md)。继续补 Windows 正式包、P3-10 同环境及[其余历史证据](../execution/README.md#当前交接)。 |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
 | [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted](../acceptance/reports/P6-01-fast002.md) | `3ca4097a` A/B 独立复验通过，保留 [36c5ada 单人 R1](../acceptance/reports/FAST-002.md) |
 | [FAST-003 战士一区流程](phases/p4.md#fast-003) | [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) | cdab1da · 用户授权 Codex 单人验收，正式包 1,374 条输入、40 份存档一致 |

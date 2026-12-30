@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。在 `188412bb` 上修复[露珠和花瓣堆序](submissions/P6-01-order.md)，产品 `cd2b9a00` 已按提交[独立复核](../acceptance/reports/P6-01-order.md)。另补 [P3-04 法杖和戒指](../acceptance/reports/P6-01-magic.md)历史 A/B 规定玩法和存读复核，首次冰霜魔杖切场景异常仍保留。
+
+- 接手先查北京时间、并发、工作区、远端和祖先。接续 P3-03 与 P3-04 脚本。英雄偏离画布中心，点击需按真实格投影。星花、塞壬之歌、羊群符石、蜂蜜罐与两种炸弹已复现误投或拒绝。龙息旧断言虽通过，但实际下方起火，需验证方向。法师背包的实验室法杖在第三格，旧脚本点了第四格。
+- P3-02 继续返工残损涂药镖合堆与回收。P3-05 继续查英繁穿戴日志。P3-07、08 仍按各自实际回执续做。历史单人项已补 P1-02 至 07、FAST-002、P2-01 至 05、P3-01、04、05、06 的分项复核，边界见各报告。P3-03 保留同格以外的待核项。
+- Windows FAST-003 / P4-04、P3-10 同环境差分及 P5-04 至 10 同版双端材料仍见[退回清单](submissions/P6-01.md#p6-01-b-退回清单)。P6-02 至 04 与 P7 仍未开放。
+
+### 前次交接 · P3-05 神器显示
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。在 `e0ea306c` 上交接三项。产品截至 `96675936`，复核归属、旧版失败、输入与回退见各报告。
 
 - [黄金莲与涂药飞镖](../acceptance/reports/P6-01-lotus.md) 按 `67a0b052` 复核投击、下一击、详情和存读。P3-02 的另一个反例是两堆残损涂药镖合堆少返普通镖，含黄金莲保护后拾回。复查双方耐久、满包溢出、迟到请求、快捷栏与读档，不能据首击正确签收合堆。
@@ -779,6 +787,8 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P3-03 露珠和花瓣堆序 | [交付](submissions/P6-01-order.md) · [独立复核](../acceptance/reports/P6-01-order.md) |
+| P6-01-B · P3-04 法杖和戒指历史 | [交付](submissions/P6-01-magic.md) · [独立复核](../acceptance/reports/P6-01-magic.md) |
 | P6-01-B · P3-05 神器显示 | [交付](submissions/P6-01-names.md) · [独立复核](../acceptance/reports/P6-01-names.md) |
 | P6-01-B · P3-04 黄金莲与涂药飞镖 | [交付](submissions/P6-01-lotus.md) · [独立复核](../acceptance/reports/P6-01-lotus.md) |
 | P6-01-B · P3-06 饰品历史与回放退出 | [交付](submissions/P6-01-trinket.md) · [独立复核](../acceptance/reports/P6-01-trinket.md) |
