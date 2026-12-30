@@ -1592,7 +1592,21 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
         "preconditions": "Sold 1 per shop (ShopRoom.java:313) or brewed from ScrollOfTransmutation (2x, 0 energy); prob 0 in STONE so never rolled by random Generator, Recycle, or ScrollOfTransmutation.",
         "availability": "shop_or_alchemy",
     },
-    f"{PKG}plants.Rotberry$Seed": {"sources": ["quest_item:Wandmaker_Rotberry"], "preconditions": "Dropped by RotHeart in Wandmaker's Rotberry quest (depths 7-9); prob 0 in Generator.Category.SEED so never rolled by random Generator, Recycle, or ScrollOfTransmutation.", "availability": "quest_gated", "summary": "Quest seed that grows a Rotberry bush (dropping itself again) or brews PotionOfStrength/RotDart/Rotfruit."},
+    f"{PKG}plants.Rotberry$Seed": {
+        "sources": ["quest_item:Wandmaker_Rotberry"],
+        "preconditions": (
+            "RotHeart drops this seed in the Wandmaker's RotGardenRoom quest on depths 7-9. "
+            "SEED default weight 0. Recycle and ScrollOfTransmutation accept it as input only."
+        ),
+        "availability": "quest_gated",
+        "summary": (
+            "Rotberry always drops one seed on withering. Activation releases 100 ToxicGas unless the "
+            "Warden triggers it, gaining AdrenalineSurge (+1 strength for 200 turns) instead. "
+            "SeedToPotion maps to PotionOfStrength (3 seeds, 0 energy, mixed results can vary). "
+            "Cook with Blandfruit for Rotfruit (2 energy). Dart.AC_TIP uses one seed to turn "
+            "1-2 plain darts into RotDart in 1 turn."
+        ),
+    },
     f"{PKG}items.food.Berry": {"sources": ["talent:HUNTRESS_NATURES_BOUNTY"], "preconditions": "Trampling high grass with Nature's Bounty can drop a berry, up to 2 + twice the talent rank per run.", "availability": "hero_exclusive", "summary": "Quick-eat 100-hunger berry that drops a random Seed after eating two berries."},
     f"{PKG}items.food.SupplyRation": {"sources": ["talent:ROGUE_CACHED_RATIONS"], "preconditions": "The Rogue's Cached Rations talent places a chest in an eligible special room.", "availability": "hero_exclusive", "summary": "Restores 200 hunger and up to 5 HP. Adds one charge to a carried Cloak of Shadows up to its cap."},
     f"{PKG}items.food.PhantomMeat": {"sources": ["mob_drop:PhantomPiranha"], "preconditions": "Dropped by the rare PhantomPiranha variant.", "availability": "rare_mob_drop", "summary": "Magical 450-hunger steak granting Barkskin, Invisibility, 25% max HP heal, and status cure."},
@@ -1971,7 +1985,8 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.trinkets.SaltCube": "Slows natural HP regeneration while greatly reducing hero hunger drain.",
     f"{PKG}items.trinkets.VialOfBlood": "Increases total healing from Healing/Waterskin/Wells while spreading healing over turns.",
     f"{PKG}items.trinkets.ShardOfOblivion": (
-        "Suppresses passive equipment identification. Multiplies loot chance by 1 + 0.2 * min(count, level + 1). "
+        "Suppresses passive equipment identification. Its loot factor is 1 + 0.2 * min(count, level + 1). "
+        "Mob.lootChance adds the excess over 1 to the other drop bonuses. "
         "Count unidentified equipped weapons (both slots), armor, ring and misc, plus one each for "
         "WandUseTracker and ThrownUseTracker."
     ),
@@ -2045,18 +2060,55 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
         "Boost a tier from 1 to 4 once for +2 talent points. Level requirements apply, plus a subclass "
         "at tier 3 and an armor ability at tier 4."
     ),
-    # Seeds (11 remaining; Rotberry$Seed in SPECIFIC_ITEM_NOTES)
-    f"{PKG}plants.Sungrass$Seed": "Plants Sungrass healing the standing character over time (brews PotionOfHealing).",
-    f"{PKG}plants.Fadeleaf$Seed": "Plants Fadeleaf teleporting the triggering character (brews PotionOfMindVision).",
-    f"{PKG}plants.Icecap$Seed": "Plants Icecap freezing the triggering tile and neighbors (brews PotionOfFrost).",
-    f"{PKG}plants.Firebloom$Seed": "Plants Firebloom igniting the triggering tile (brews PotionOfLiquidFlame).",
-    f"{PKG}plants.Sorrowmoss$Seed": "Plants Sorrowmoss inflicting heavy Poison (brews PotionOfToxicGas).",
-    f"{PKG}plants.Swiftthistle$Seed": "Plants Swiftthistle granting TimeBubble time-freeze turns (brews PotionOfHaste).",
-    f"{PKG}plants.Blindweed$Seed": "Plants Blindweed inflicting Blindness and Cripple (brews PotionOfInvisibility).",
-    f"{PKG}plants.Stormvine$Seed": "Plants Stormvine inflicting Vertigo (brews PotionOfLevitation).",
-    f"{PKG}plants.Earthroot$Seed": "Plants Earthroot granting Herbal Armor shielding (brews PotionOfParalyticGas).",
-    f"{PKG}plants.Mageroyal$Seed": "Plants Mageroyal cleansing negative debuffs (brews PotionOfPurity).",
-    f"{PKG}plants.Starflower$Seed": "Plants Starflower granting Bless buff (brews PotionOfExperience).",
+    # Seeds (Rotberry$Seed is in SPECIFIC_ITEM_NOTES). Potion mappings are possible outputs.
+    f"{PKG}plants.Sungrass$Seed": (
+        "Sungrass adds max HP to a stationary healing pool, accruing (40 + max HP) / 150 HP per tick. "
+        "The Warden gets mobile Healing instead (max HP pool, base 1 HP per tick). "
+        "SeedToPotion maps to PotionOfHealing, subject to the COOKING_HP reroll."
+    ),
+    f"{PKG}plants.Fadeleaf$Seed": (
+        "Fadeleaf tries to teleport the hero or a movable mob on this floor. If interfloor teleport "
+        "is allowed, the Warden instead returns to branch 0 at max(1, depth - 1). "
+        "SeedToPotion maps to PotionOfMindVision."
+    ),
+    f"{PKG}plants.Icecap$Seed": (
+        "Icecap freezes non-solid cells in a 3x3 area, including heaps, and clears fire. "
+        "Frost lasts three times as long in water. The Warden first gains FrostImbue for 15 turns. "
+        "SeedToPotion maps to PotionOfFrost."
+    ),
+    f"{PKG}plants.Firebloom$Seed": (
+        "Firebloom seeds 2 units of Fire on its cell. The Warden first gains FireImbue for 15 turns. "
+        "SeedToPotion maps to PotionOfLiquidFlame."
+    ),
+    f"{PKG}plants.Sorrowmoss$Seed": (
+        "Sorrowmoss applies Poison for 6 + round(2 * scalingDepth / 3) turns. The Warden first gains "
+        "ToxicImbue for 15 turns, granting Poison immunity. SeedToPotion maps to PotionOfToxicGas."
+    ),
+    f"{PKG}plants.Swiftthistle$Seed": (
+        "Swiftthistle resets TimeBubble to 6 turns plus the triggering action. The Warden also gains "
+        "Haste for 1 turn. SeedToPotion maps to PotionOfHaste."
+    ),
+    f"{PKG}plants.Blindweed$Seed": (
+        "Blindweed inflicts Blindness and Cripple for 10 turns each and distracts hunting mobs. "
+        "The Warden gains Invisibility for 10 turns instead. SeedToPotion maps to PotionOfInvisibility."
+    ),
+    f"{PKG}plants.Stormvine$Seed": (
+        "Stormvine inflicts Vertigo for 10 turns. The Warden gains Levitation for 10 turns instead. "
+        "SeedToPotion maps to PotionOfLevitation."
+    ),
+    f"{PKG}plants.Earthroot$Seed": (
+        "Earthroot grants stationary armor with a max HP pool, blocking up to (scalingDepth + 5) / 2 "
+        "damage per hit. The Warden gets Barkskin instead (hero level + 5, 5-turn decay interval). "
+        "SeedToPotion maps to PotionOfParalyticGas."
+    ),
+    f"{PKG}plants.Mageroyal$Seed": (
+        "Mageroyal calls PotionOfHealing.cure to clear specific debuffs. The Warden also gains "
+        "BlobImmunity for 10 turns. SeedToPotion maps to PotionOfPurity."
+    ),
+    f"{PKG}plants.Starflower$Seed": (
+        "Starflower grants Bless for 30 turns. The Warden also gains Recharging for 30 turns. "
+        "SeedToPotion maps to PotionOfExperience."
+    ),
     # Scrolls
     f"{PKG}items.scrolls.ScrollOfUpgrade": (
         "Confirm an upgradable item in WndUpgrade to upgrade it and remove Degrade. "
@@ -2442,6 +2494,14 @@ def build_entry_acquisition(
                 "on a matching SCROLL roll, RingOfWealth and Recycle of a different exotic scroll."
             )
             availability = "alchemy_or_random"
+        elif category == "seed":
+            weight = 1 if class_name == f"{PKG}plants.Starflower$Seed" else 2
+            preconditions = (
+                f"SEED default weight {weight}. Sources include trampled high grass, Snake and RotLasher "
+                "drops and the WandOfRegrowth Seedpod. Recycle and ScrollOfTransmutation can roll "
+                "this seed from a different seed using the default weights."
+            )
+            availability = "universal"
         elif category == "stone":
             preconditions = "Brewed from matching Scroll (2 stones, 0 energy) or spawned via Generator.Category.STONE."
             availability = "universal"
@@ -2797,8 +2857,25 @@ def build_entry_behavior(
             environment_effects = [impact + " Wells and pits use ordinary item throw handling instead."]
         elif category == "seed":
             actions = ["DROP", "THROW"]
-            environment_effects = ["PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."]
-            failure_or_cancel = "Alchemy tiles, pits, traps and No Herbalism use ordinary item throw handling without planting."
+            turn_cost = (
+                "DROP or PLANT 1 turn. THROW 1 turn unless a character is targeted "
+                "and LethalMomentumTracker waives the delay."
+            )
+            environment_effects = [
+                "DROP leaves the stack. PLANT uses one seed on the hero cell. THROW uses one on the "
+                "landing cell. Both planting actions wither any existing plant before placing the new one.",
+                "The planted cell changes from HIGH_GRASS, FURROWED_GRASS, EMPTY, EMBERS or EMPTY_DECO "
+                "to GRASS. The Warden furrows EMPTY, EMPTY_DECO, EMBERS and GRASS tiles in the eight "
+                "neighboring cells after planting.",
+                "A Lotus in range triggers the new plant immediately on an occupied cell. "
+                "Plants wither before activation. A Lotus can preserve a seed on withering, "
+                "except Rotberry which always returns its seed.",
+            ]
+            failure_or_cancel = (
+                "Cancelling THROW costs no seed or time. On alchemy tiles, pits, any trap or under "
+                "NO_HERBALISM, PLANT and THROW still detach one seed and use ordinary item throw "
+                "handling without planting or furrowing."
+            )
         elif category in ("scroll", "exotic_scroll"):
             actions = ["DROP", "THROW", "READ"]
             scroll = class_name.rsplit(".", 1)[-1].removeprefix("ScrollOf")
@@ -2957,10 +3034,11 @@ def build_entry_behavior(
     elif category == "armor" and "ABILITY" in actions:
         turn_cost = (
             "EQUIP and UNEQUIP 1 turn each, DETACH 0 turns, TRANSFER 1 turn on success. "
+            "Replacing equipped armor takes 2 turns. With no skill set, confirming a skill costs 1 turn. "
             "ABILITY follows the selected skill. " + _CLASS_ARMOR_TIMING[class_name.rsplit(".", 1)[-1]]
         )
         failure_or_cancel = (
-            "Choosing a skill, attempting a chosen skill while unequipped or at low charge, "
+            "Opening or cancelling skill selection, attempting a chosen skill while unequipped or at low charge, "
             "cancelling TRANSFER or selecting the armor itself costs no turn. "
             + _CURSED_UNEQUIP
         )

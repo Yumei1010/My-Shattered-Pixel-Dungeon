@@ -1358,6 +1358,87 @@ class PotionSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         self.assertIn("COOKING_HP", self.entries["potion_healing"]["acquisition"]["preconditions"])
 
 
+class SeedSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        catalog, snapshot, *_ = _load_committed()
+        self.entries = {e["id"]: e for e in catalog["playable_entries"] if e["category"] == "seed"}
+        self.potions = snapshot["static_maps"]["seed_to_potion"]
+        pool = next(g for g in snapshot["generator_categories"] if g["name"] == "SEED")
+        self.weights = dict(zip(pool["classes"], pool["default_probs"]))
+
+    def test_seed_sources_match_weights_and_exclude_shops(self) -> None:
+        self.assertEqual(len(self.entries), 12)
+        self.assertEqual({e["class_name"] for e in self.entries.values()}, set(self.weights))
+        for key, e in self.entries.items():
+            with self.subTest(item=key):
+                a = e["acquisition"]
+                source = a["preconditions"]
+                self.assertNotIn("shop", source.lower())
+                self.assertIn(f"SEED default weight {self.weights[e['class_name']]}", source)
+                for term in ("Recycle", "ScrollOfTransmutation"):
+                    self.assertIn(term, source)
+                if key == "seed_rotberry":
+                    self.assertEqual(a["sources"], ["quest_item:Wandmaker_Rotberry"])
+                    self.assertEqual(a["transformations_producing"], [])
+                    for term in ("RotHeart", "Wandmaker", "RotGardenRoom", "7-9", "input only"):
+                        self.assertIn(term, source)
+                else:
+                    self.assertEqual(a["sources"], ["generator:SEED", "item_transformation"])
+                    self.assertEqual(a["transformations_producing"], ["tx__recycle_consumable", "tx__transmute_seed"])
+                    for term in ("high grass", "Snake", "RotLasher", "Seedpod", "different seed"):
+                        self.assertIn(term, source)
+
+    def test_seed_actions_and_planting_guards(self) -> None:
+        for key, e in self.entries.items():
+            with self.subTest(item=key):
+                b = e["behavior"]
+                self.assertEqual(b["default_action"], "THROW")
+                self.assertEqual(b["actions"], ["DROP", "THROW", "PLANT"])
+                self.assertFalse(b["uses_targeting"])
+                self.assertIn("detach one seed", b["action_conditions"]["PLANT"])
+                for term in ("DROP or PLANT 1 turn", "THROW 1 turn", "LethalMomentumTracker"):
+                    self.assertIn(term, b["turn_cost"])
+                for term in ("no seed or time", "alchemy", "pits", "any trap", "NO_HERBALISM",
+                             "PLANT and THROW", "ordinary item throw", "without planting or furrowing"):
+                    self.assertIn(term, b["failure_or_cancel"])
+                effects = " ".join(b["environment_effects"])
+                for term in ("hero cell", "landing cell", "wither any existing plant", "FURROWED_GRASS",
+                             "Warden furrows EMPTY, EMPTY_DECO, EMBERS and GRASS", "eight neighboring",
+                             "Lotus", "occupied cell", "wither before activation", "preserve a seed"):
+                    self.assertIn(term, effects)
+
+    def test_seed_triggers_warden_branches_and_potion_mapping(self) -> None:
+        checks = {
+            "seed_blindweed": ("Blindness and Cripple", "Invisibility for 10 turns instead"),
+            "seed_earthroot": ("stationary armor", "(scalingDepth + 5) / 2", "Barkskin instead", "hero level + 5"),
+            "seed_fadeleaf": ("movable mob", "interfloor teleport", "branch 0", "max(1, depth - 1)"),
+            "seed_firebloom": ("2 units of Fire", "first gains FireImbue for 15 turns"),
+            "seed_icecap": ("non-solid", "3x3", "three times", "first gains FrostImbue for 15 turns"),
+            "seed_mageroyal": ("PotionOfHealing.cure", "also gains BlobImmunity for 10 turns"),
+            "seed_rotberry": ("always drops one seed", "100 ToxicGas", "AdrenalineSurge", "+1 strength for 200 turns"),
+            "seed_sorrowmoss": ("6 + round(2 * scalingDepth / 3)", "ToxicImbue for 15 turns", "Poison immunity"),
+            "seed_starflower": ("Bless for 30 turns", "also gains Recharging for 30 turns"),
+            "seed_stormvine": ("Vertigo for 10 turns", "Levitation for 10 turns instead"),
+            "seed_sungrass": ("stationary healing", "mobile Healing instead", "1 HP per tick", "COOKING_HP"),
+            "seed_swiftthistle": ("TimeBubble to 6 turns", "also gains Haste for 1 turn"),
+        }
+        self.assertEqual(set(self.entries), set(checks))
+        for key, terms in checks.items():
+            with self.subTest(item=key):
+                e = self.entries[key]
+                potion = self.potions[e["class_name"]].split(".")[-1]
+                for term in ("Warden", f"SeedToPotion maps to {potion}", *terms):
+                    self.assertIn(term, e["behavior"]["summary"])
+
+    def test_rotberry_distinguishes_alchemy_from_manual_tipping(self) -> None:
+        summary = self.entries["seed_rotberry"]["behavior"]["summary"]
+        for term in ("PotionOfStrength", "3 seeds", "0 energy", "mixed results can vary",
+                     "Blandfruit for Rotfruit (2 energy)", "Dart.AC_TIP", "1-2 plain darts into RotDart in 1 turn"):
+            self.assertIn(term, summary)
+        self.assertNotIn("brew", summary.lower())
+
+
 class ScrollSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -1725,16 +1806,16 @@ class EquipmentSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         for hero, example in cases.items():
             with self.subTest(hero=hero):
                 entry = armor[hero + "_armor"]
-                for token in ("DETACH 0", "TRANSFER 1", "ABILITY", example):
+                for token in ("DETACH 0", "TRANSFER 1", "confirming a skill costs 1 turn", "ABILITY", example):
                     self.assertIn(token, entry["turn_cost"])
-                for token in ("low charge", "itself", "A curse prevents"):
+                for token in ("Opening or cancelling", "low charge", "itself", "A curse prevents"):
                     self.assertIn(token, entry["failure_or_cancel"])
 
     def test_shard_loot_multiplier_counts_trackers_and_caps(self) -> None:
         catalog, *_ = _load_committed()
         entry = next(e["behavior"] for e in catalog["playable_entries"] if e["id"] == "shard_of_oblivion")
         self.assertEqual([entry["summary"]], entry["passive_effects"])
-        for token in ("loot", "1 + 0.2", "level + 1", "WandUseTracker", "ThrownUseTracker"):
+        for token in ("loot", "1 + 0.2", "level + 1", "adds the excess over 1", "WandUseTracker", "ThrownUseTracker"):
             self.assertIn(token, entry["summary"])
 
     def test_summon_elemental_recall_does_not_spend_a_copy(self) -> None:
