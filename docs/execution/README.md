@@ -2,6 +2,13 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接手 `09028f91`。本批 [P1-02 R7、R8](submissions/P1-02-R7-R8.md) 在 `195d7202`、`44ba3640` 完成 66 个余项与治疗飞镖关联字段的[独立复核](../acceptance/reports/P1-02-R7-R8.md)。本批产品保持 `5008d7dd`。
+
+- 接手先核北京时间、并发、实际工作区、远端与祖先关系。P1-02-A 余 177 条，按 P3-07 炼金 29、P3-08 杂项 33、P3-03 消耗品 115 继续。前两组已查到返工项。液金修复成功在移植版多耗一回合，原版 LiquidMetal.onSelect 只播操作动画。须验证 P3-07 结算、P5-08 的取消与存读。清单和产品分开验。
+- [P1-02-B](../acceptance/reports/P1-02-R3-R4.md) 沿用已验结论。Windows FAST-003 正式包、P3-10 同环境差分、其余历史复验和 P5-04 至 10 同版双端材料仍按[退回清单](submissions/P6-01.md#p6-01-b-退回清单)补齐。P6-02 至 04 及 P7 未开放。
+
+### 前次交接 · P1-02 R6
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接手 `9a0b89f5`，参考修订 `944a26e7`，产品仍为 `5008d7dd`。无待接手的未提交文件。
 
 - 第 4 项 [P1-02 R6](submissions/P1-02-R6.md) 处理完 R5 退回的 31 条非近战资料。r6_artdev 修订神器，Dot 主任务修订其余装备并集成，r6_semantics 和 r6_refs 分别完成[原版及下游复验](../acceptance/reports/P1-02-R6.md)。P1-02-B 沿用 [R3、R4](../acceptance/reports/P1-02-R3-R4.md)。
@@ -741,6 +748,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P1-02 R7、R8 五组资料 | [交付](submissions/P1-02-R7-R8.md) · [独立复核](../acceptance/reports/P1-02-R7-R8.md) |
 | P6-01-B · P1-02 R6 非近战资料 | [交付](submissions/P1-02-R6.md) · [独立复核](../acceptance/reports/P1-02-R6.md) |
 | P6-01-B · P1-02 R5 近战资料 | [交付](submissions/P1-02-R5.md) · [独立复核](../acceptance/reports/P1-02-R5.md) |
 | P6-01-B · P2-04 环境与跨层交互 | [交付](submissions/P6-01-environment.md) · [独立复核](../acceptance/reports/P6-01-environment.md) |
