@@ -80,7 +80,7 @@ func _run() -> void:
 	var turn := int(dungeon.get("LiveTurnCount"))
 	if not await _tap(dungeon, "WaitToolButton"):
 		return
-	if not await _wait_for_turn_at_least(dungeon, turn + 1):
+	if not await _wait_for_touch_turn(dungeon, turn + 1):
 		_fail("Touch did not advance turn.")
 		return
 	await create_timer(.35).timeout
@@ -94,7 +94,7 @@ func _run() -> void:
 		return
 	var point: Vector2 = canvas.get_screen_transform() * canvas.call("CellCenter", 1038)
 	await _touch(point)
-	if not await _wait_for_turn_at_least(dungeon, turn + 2) or dungeon.get("LiveHeroCell") != 1038:
+	if not await _wait_for_touch_turn(dungeon, turn + 2) or dungeon.get("LiveHeroCell") != 1038:
 		_fail("First map tap did not reach 1038.")
 		return
 	await create_timer(.5).timeout
@@ -130,7 +130,7 @@ func _run() -> void:
 	dungeon = await _wait_for_scene_name("DungeonPage", 360)
 	if dungeon == null:
 		return
-	if not await _wait_for_turn_at_least(dungeon, turn + 2) or dungeon.get("LiveHeroCell") != 1038 or dungeon.get("LiveTurnCount") != turn + 2:
+	if not await _wait_for_touch_turn(dungeon, turn + 2) or dungeon.get("LiveHeroCell") != 1038 or dungeon.get("LiveTurnCount") != turn + 2:
 		_fail("Touch resume changed position or turn.")
 		return
 	current_scene.queue_free()
@@ -370,6 +370,15 @@ func _slide(index: int, start: Vector2, finish: Vector2) -> void:
 	Input.parse_input_event(drag)
 	Input.flush_buffered_events()
 	await process_frame
+
+
+# 无头运行时 120 帧可能短于一次异步提交。只等表现完成，不重发输入。
+func _wait_for_touch_turn(page: Node, target_turn: int) -> bool:
+	var deadline := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < deadline:
+		if await _wait_for_turn_at_least(page, target_turn, 1):
+			return true
+	return false
 
 
 func _tap(page: Node, target: String) -> bool:
