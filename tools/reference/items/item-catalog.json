@@ -4340,7 +4340,7 @@
         "availability": "alchemy_or_shop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot. ShopRoom also stocks 2-3.",
         "recipes_producing": [
           "recipe__alchemize"
         ],
@@ -4358,10 +4358,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target/item selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune, cancellation or an ineligible item prevents a trade without spending a turn or charge.",
         "passive_effects": [],
-        "summary": "Converts inventory items directly into Gold or Alchemical Energy away from shops/pots.",
-        "turn_cost": "1.0 turn",
+        "summary": "Sell or energize an eligible inventory item, excluding Alchemize itself. Each completed trade uses 1 charge.",
+        "turn_cost": "No extra CAST time. Trade uses the sale or energize path with cooldown adjustment and pickup delay.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -4644,7 +4644,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__aqua_brew_recipe"
         ],
@@ -4661,12 +4661,12 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Shatters without pressing the cell. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Thrown brew (8 per craft) flooding tiles with water, knocking back foes, and disarming traps.",
-        "turn_cost": "1.0 turn",
+        "summary": "Activates a GeyserTrap that can flood cells, disarm traps, extinguish fire, damage fiery targets and push characters including the hero.",
+        "turn_cost": "DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -4771,7 +4771,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed by dissolving uncursed Wands (cost 5 Energy).",
+        "preconditions": "Dissolve one wand with known curse status and no curse for 5 energy. Yield is 2*(level-resinBonus+1) plus WAND_PRESERVATION points for a non-Mage.",
         "recipes_producing": [
           "recipe__arcane_resin"
         ],
@@ -4789,10 +4789,10 @@
         ],
         "default_action": "APPLY",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Cancellation, an unidentified wand, level >= 3 or insufficient resin costs nothing.",
         "passive_effects": [],
-        "summary": "Upgrades identified Wands up to +3 (costs level+1 resin per upgrade).",
-        "turn_cost": "1.0 turn",
+        "summary": "APPLY spends level+1 resin on an identified wand below +3, increasing resinBonus and current charges by one each.",
+        "turn_cost": "APPLY 1 turn on success. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -5402,7 +5402,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__beacon_of_returning_recipe"
         ],
@@ -5420,10 +5420,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Dropping or throwing clears legacy returnDepth state.",
+        "failure_or_cancel": "MagicImmune prevents setting the beacon without spending time or a charge.",
         "passive_effects": [],
-        "summary": "Binds the hero's current depth, branch, and cell into BeaconTracker without consuming a spell charge.",
-        "turn_cost": "1.0 turn",
+        "summary": "Stores the current depth, branch and cell on the hero in BeaconTracker and marks the location in Notes.",
+        "turn_cost": "CAST sets the beacon for 1 turn without spending a charge.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -5444,7 +5444,7 @@
         "energy_val": 2,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "State variant (unset) persisted in Item/Hero buff bundle.",
+        "persistence_notes": "BeaconTracker saves depth, branch and cell on the hero. Legacy saves can store them on the item.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -5455,7 +5455,7 @@
       "secondary_p3_owners": [],
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/spells/BeaconOfReturning.java",
       "source_git_blob": "fb32b2277be5a377e33b93ae504ab366950cf740",
-      "variant_condition": "No BeaconTracker buff or stored returnDepth.",
+      "variant_condition": "No BeaconTracker buff and legacy returnDepth == -1.",
       "variant_key": "unset"
     },
     {
@@ -5463,7 +5463,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__beacon_of_returning_recipe"
         ],
@@ -5481,10 +5481,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Interfloor return blocked on boss/locked levels or into Mining/Vault sub-branch (depths 11-19, branch 1).",
+        "failure_or_cancel": "MagicImmune, cancellation or failed teleport costs nothing. Same-floor displacement needs a free neighbor. Interfloor travel rejects a locked level, MiningLevel, VaultLevel or carrying the Amulet, and destinations at depths 11-19 on branch 1.",
         "passive_effects": [],
-        "summary": "Prompts to reset anchor or teleport back to the bound depth/cell (consuming 1 spell charge on return).",
-        "turn_cost": "1.0 turn",
+        "summary": "Choose reset or return. A successful return consumes 1 charge. The final charge clears the anchor. DROP and THROW reset the item's legacy returnDepth.",
+        "turn_cost": "Reset costs 1 turn and no charge. Same-floor return costs 1 turn. Interfloor return switches scenes without an explicit turn cost.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -5505,7 +5505,7 @@
         "energy_val": 2,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "State variant (set) persisted in Item/Hero buff bundle.",
+        "persistence_notes": "BeaconTracker saves depth, branch and cell on the hero. Legacy saves can store them on the item.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -5516,7 +5516,7 @@
       "secondary_p3_owners": [],
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/spells/BeaconOfReturning.java",
       "source_git_blob": "fb32b2277be5a377e33b93ae504ab366950cf740",
-      "variant_condition": "Hero has BeaconTracker anchor (or saved returnDepth != -1).",
+      "variant_condition": "Hero has a BeaconTracker anchor or a legacy returnDepth != -1.",
       "variant_key": "set"
     },
     {
@@ -6536,7 +6536,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__blizzard_brew_recipe"
         ],
@@ -6553,12 +6553,12 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Thrown brew creating a sustained Blizzard cloud freezing targets.",
-        "turn_cost": "1.0 turn",
+        "summary": "Seeds 120 Blizzard on each non-solid neighbor and 120 plus each blocked share at the center.",
+        "turn_cost": "DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -7037,7 +7037,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__caustic_brew_recipe"
         ],
@@ -7054,12 +7054,12 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Thrown brew splashing Caustic Ooze across a wide radius.",
-        "turn_cost": "1.0 turn",
+        "summary": "Applies Ooze to characters on reachable cells within path distance 3.",
+        "turn_cost": "DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -8046,7 +8046,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__curse_infusion_recipe"
         ],
@@ -8064,10 +8064,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target/item selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune, an invalid item or cancelled selection costs nothing.",
         "passive_effects": [],
-        "summary": "Applies a curse and +1 bonus upgrade (+1..+3 scaling) to a weapon, armor, or wand.",
-        "turn_cost": "1.0 turn",
+        "summary": "Curses upgradable equipment, a wand or Spirit Bow. Weapons, armor and wands gain 1 + level/6 using integer division. Rings receive the curse without an infusion bonus.",
+        "turn_cost": "CAST 1 turn and 1 charge on item selection.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -8850,7 +8850,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__elixir_of_aquatic_rejuvenation_recipe"
         ],
@@ -8868,12 +8868,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Grants buff healing hero steadily whenever standing in water.",
-        "turn_cost": "1.0 turn",
+        "summary": "AquaHealing reserves round(1.5*HT) healing for missing HP while in water and not flying. NO_HEALING triggers pharmacophobia instead.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -8913,7 +8913,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__elixir_of_arcane_armor_recipe"
         ],
@@ -8931,12 +8931,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Grants Arcane Armor buff reducing incoming magical damage.",
-        "turn_cost": "1.0 turn",
+        "summary": "Applies ArcaneArmor.set(5 + lvl/2, 80) for magic damage reduction.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -8976,7 +8976,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__elixir_of_dragons_blood_recipe"
         ],
@@ -8994,12 +8994,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Grants Fire Imbue buff setting melee targets ablaze and granting fire immunity.",
-        "turn_cost": "1.0 turn",
+        "summary": "FireImbue for 50 turns grants Burning immunity and a 1/2 chance to ignite on proc.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -9039,7 +9039,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__elixir_of_feather_fall_recipe"
         ],
@@ -9057,12 +9057,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Grants Feather Fall buff negating chasm fall damage and bleeding.",
-        "turn_cost": "1.0 turn",
+        "summary": "FeatherBuff lasts 50 turns. A protected landing avoids fall damage and spends 10 turns of the buff.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -9102,7 +9102,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__elixir_of_honeyed_healing_recipe"
         ],
@@ -9116,16 +9116,17 @@
         "actions": [
           "DROP",
           "THROW",
-          "DRINK"
+          "DRINK",
+          "CHOOSE"
         ],
-        "default_action": "DRINK",
+        "default_action": "CHOOSE",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Drinkable elixir restoring full HP and hunger while befriending Bees on shatter.",
-        "turn_cost": "1.0 turn",
+        "summary": "Cures ailments and heals int(0.8*HT+14) over time. Under NO_HEALING the hero gets poison instead of healing. DRINK also satisfies HUNGRY/2. Shattering treats the character on impact and can turn a Bee into an ally.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn. CHOOSE is the quickslot shortcut to the menu (0 turns).",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -9165,7 +9166,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__elixir_of_icy_touch_recipe"
         ],
@@ -9183,12 +9184,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Grants Frost Imbue buff chilling melee targets and granting frost immunity.",
-        "turn_cost": "1.0 turn",
+        "summary": "FrostImbue for 50 turns grants Frost and Chill immunity and applies 3 turns of Chill on proc.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -9228,7 +9229,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__elixir_of_might_recipe"
         ],
@@ -9246,12 +9247,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Grants +1 permanent Strength plus temporary bonus max HP for several levels.",
-        "turn_cost": "1.0 turn",
+        "summary": "Adds 1 permanent Strength and resets HTBoost, which decays over 5 level-ups.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -9291,7 +9292,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__elixir_of_toxic_essence_recipe"
         ],
@@ -9309,12 +9310,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Grants Toxic Imbue buff emitting toxic gas around the hero and toxic immunity.",
-        "turn_cost": "1.0 turn",
+        "summary": "ToxicImbue for 50 turns emits gas and grants ToxicGas and Poison immunity.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -9414,7 +9415,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in Laboratory rooms and drops from enemies/chests.",
+        "preconditions": "LaboratoryRoom drops 5 crystals. SecretLaboratoryRoom drops two stacks of 3-5. Energizing eligible items also credits energy.",
         "recipes_producing": [],
         "sources": [
           "room:LaboratoryRoom",
@@ -9429,10 +9430,10 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "No inventory menu or backpack space required.",
         "passive_effects": [],
-        "summary": "Alchemical energy resource stored into Alchemy.availableEnergy on pickup.",
-        "turn_cost": "1.0 turn",
+        "summary": "Pickup adds the stack quantity directly to Dungeon.energy.",
+        "turn_cost": "PICKUP 1 turn (pickupDelay).",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -9453,7 +9454,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Dungeon.energy persists in the run bundle after pickup.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -11886,7 +11887,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__infernal_brew_recipe"
         ],
@@ -11903,12 +11904,12 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Thrown brew creating a sustained blazing Inferno cloud.",
-        "turn_cost": "1.0 turn",
+        "summary": "Seeds 120 Inferno on each non-solid neighbor and 120 plus each blocked share at the center.",
+        "turn_cost": "DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -12263,7 +12264,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed by melting uncursed MissileWeapons (cost 3 Energy).",
+        "preconditions": "Melt a full set of upgradable MissileWeapons with known curse status and no curse for 3 energy. Yield scales with tier, quantity, durability and level capped at 5.",
         "recipes_producing": [
           "recipe__liquid_metal"
         ],
@@ -12280,11 +12281,13 @@
           "APPLY"
         ],
         "default_action": "APPLY",
-        "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "environment_effects": [
+          "THROW presses the cell and shatters. Wells and pits use ordinary item throw handling instead."
+        ],
+        "failure_or_cancel": "Cancellation, an ineligible target, a complete set with full uses or insufficient metal to restore one use of a missing weapon costs neither metal nor time.",
         "passive_effects": [],
-        "summary": "Repairs durability and restores lost MissileWeapons in a set when applied.",
-        "turn_cost": "1.0 turn",
+        "summary": "APPLY prefers MagicalHolster and selects a MissileWeapon excluding Dart and its subclasses. Repairs durability or restores one missing weapon if enough metal remains for one use. Keeps any surplus and removes the stack on depletion.",
+        "turn_cost": "APPLY 0 turns, including a successful repair. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -12838,7 +12841,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__magical_infusion_recipe"
         ],
@@ -12856,10 +12859,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target/item selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune, an invalid item or cancelled selection costs nothing. Cancelling the upgrade reopens selection.",
         "passive_effects": [],
-        "summary": "Upgrades weapon or armor by +1 without erasing its existing enchantment or glyph.",
-        "turn_cost": "1.0 turn",
+        "summary": "Confirm an upgradable item in WndUpgrade for +1. Retains the enchantment or glyph, and preserves curses and wand curse infusion.",
+        "turn_cost": "CAST 1 turn and 1 charge only on WndUpgrade confirmation.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -14315,7 +14318,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__phase_shift_recipe"
         ],
@@ -14333,10 +14336,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target/item selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune or cancellation before firing costs nothing.",
         "passive_effects": [],
-        "summary": "Teleports a targeted enemy or self to a random valid cell on the floor.",
-        "turn_cost": "1.0 turn",
+        "summary": "Attempts to teleport the character at the collision cell. Success paralyzes targets other than bosses and minibosses. An empty cell or failed teleport still consumes a charge.",
+        "turn_cost": "CAST 1 turn and 1 charge after firing.",
         "uses_targeting": true
       },
       "catalog_group": "SPELLS",
@@ -16531,7 +16534,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__reclaim_trap_recipe"
         ],
@@ -16549,10 +16552,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "If target cell has no active visible trap, logs warning without consuming spell.",
+        "failure_or_cancel": "MagicImmune or cancellation before firing costs nothing. Missing, hidden or inactive traps give a warning.",
         "passive_effects": [],
-        "summary": "Targets a visible active trap, disarms it, stores its class in ReclaimedTrap buff, and does not consume a spell charge.",
-        "turn_cost": "1.0 turn",
+        "summary": "Disarms a visible active trap at the projectile collision cell and stores its class in ReclaimedTrap.",
+        "turn_cost": "CAST 1 turn after firing, even without a valid trap. No charge spent.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -16573,7 +16576,7 @@
         "energy_val": 2,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "State variant (empty) persisted in Item/Hero buff bundle.",
+        "persistence_notes": "ReclaimedTrap saves the captured trap class on the hero and persists through revival.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -16584,7 +16587,7 @@
       "secondary_p3_owners": [],
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/spells/ReclaimTrap.java",
       "source_git_blob": "f8d02e4ba5f33530730ca86b33ed90a5ed5272f9",
-      "variant_condition": "Default state when hero has no ReclaimedTrap buff.",
+      "variant_condition": "No ReclaimedTrap buff storing a trap class.",
       "variant_key": "empty"
     },
     {
@@ -16592,7 +16595,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__reclaim_trap_recipe"
         ],
@@ -16610,10 +16613,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune or cancellation before firing preserves the stored trap, charge and turn.",
         "passive_effects": [],
-        "summary": "Activates the stored trap at the targeted cell (marked reclaimed) and consumes one ReclaimTrap charge.",
-        "turn_cost": "1.0 turn",
+        "summary": "Removes ReclaimedTrap, recreates its trap at the collision cell, marks it reclaimed and activates it.",
+        "turn_cost": "CAST 1 turn and 1 charge on release.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -16634,7 +16637,7 @@
         "energy_val": 2,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "State variant (stored) persisted in Item/Hero buff bundle.",
+        "persistence_notes": "ReclaimedTrap saves the captured trap class on the hero and persists through revival.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -16653,7 +16656,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__recycle_recipe"
         ],
@@ -16671,10 +16674,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target/item selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune, an invalid item or cancelled selection costs nothing.",
         "passive_effects": [],
-        "summary": "Transmutes a Potion, Scroll, Seed, Runestone, or TippedDart into another of the same pool.",
-        "turn_cost": "1.0 turn",
+        "summary": "Rerolls one potion (excluding Elixir and Brew), scroll, seed, runestone or tipped dart. Preserves exotic groups and rejects the same class and challenge-blocked results.",
+        "turn_cost": "CAST 1 turn and 1 charge on item selection.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -21310,7 +21313,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__shocking_brew_recipe"
         ],
@@ -21327,12 +21330,12 @@
         ],
         "default_action": "THROW",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Thrown brew creating a sustained Electricity storm cloud.",
-        "turn_cost": "1.0 turn",
+        "summary": "Seeds 20 Electricity on each reachable cell within path distance 3.",
+        "turn_cost": "DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -23025,7 +23028,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__summon_elemental_recipe"
         ],
@@ -23090,7 +23093,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__summon_elemental_recipe"
         ],
@@ -23155,7 +23158,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__summon_elemental_recipe"
         ],
@@ -23220,7 +23223,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__summon_elemental_recipe"
         ],
@@ -23285,7 +23288,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__summon_elemental_recipe"
         ],
@@ -23559,7 +23562,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__telekinetic_grab_recipe"
         ],
@@ -23577,10 +23580,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target/item selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune or cancelling before firing costs nothing. A fired spell is spent even if pickup fails.",
         "passive_effects": [],
-        "summary": "Retrieves distant items or stuck thrown weapons in sight back to inventory.",
-        "turn_cost": "1.0 turn",
+        "summary": "Retrieves PinCushion weapons first, otherwise items from a plain heap at the collision cell. Consumes a charge even on an empty cell or a non-heap container.",
+        "turn_cost": "CAST adds 0 turns. Successful pickup delays total at most 1 turn. Empty or non-heap targets cost 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -24586,10 +24589,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_only",
+        "availability": "alchemy_or_wealth",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot. Also available as a RingOfWealth drop.",
         "recipes_producing": [
           "recipe__unstable_brew"
         ],
@@ -24608,12 +24611,12 @@
         ],
         "default_action": "CHOOSE",
         "environment_effects": [
-          "Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."
+          "Presses the impact cell before shattering. Wells and pits use ordinary item throw handling instead."
         ],
-        "failure_or_cancel": "Cancelling throw or dropping consumes no charges.",
+        "failure_or_cancel": "Cancelling before throwing consumes neither a dose nor a turn.",
         "passive_effects": [],
-        "summary": "Cheap alchemy brew applying a random beneficial potion on drink or harmful potion on shatter.",
-        "turn_cost": "1.0 turn",
+        "summary": "DRINK rolls a potion outside mustThrowPots and excludes healing under NO_HEALING. Shattering rolls from mustThrowPots or Levitation.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn. CHOOSE is the quickslot shortcut to the menu (0 turns).",
         "uses_targeting": false
       },
       "catalog_group": "BREWS_ELIXIRS",
@@ -24650,10 +24653,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_only",
+        "availability": "alchemy_or_wealth",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot. Also available as a RingOfWealth drop.",
         "recipes_producing": [
           "recipe__unstable_spell"
         ],
@@ -24671,10 +24674,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target/item selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune prevents CAST. A later scroll prompt opens after the spell was already consumed.",
         "passive_effects": [],
-        "summary": "Cheap alchemy spell casting a random context-appropriate Scroll effect.",
-        "turn_cost": "1.0 turn",
+        "summary": "Consumes one spell before rolling an anonymous scroll for combat or non-combat according to visible enemies, then calls doRead.",
+        "turn_cost": "CAST uses the selected scroll's doRead timing.",
         "uses_targeting": false
       },
       "catalog_group": "SPELLS",
@@ -26246,7 +26249,7 @@
         "availability": "alchemy_only",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally.",
+        "preconditions": "Crafted in an alchemy pot.",
         "recipes_producing": [
           "recipe__wild_energy_recipe"
         ],
@@ -26264,10 +26267,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Blocked by MagicImmune; cancelled target/item selection does not consume spell.",
+        "failure_or_cancel": "MagicImmune or cancellation before firing costs nothing.",
         "passive_effects": [],
-        "summary": "Zaps target with chaotic cursed-wand lightning while recharging hero artifacts and wands.",
-        "turn_cost": "1.0 turn",
+        "summary": "Triggers a random cursedZap. Immediately charges wands by 1 and uncursed artifacts by 4, then applies Recharging and extends ArtifactRecharge by 8 turns.",
+        "turn_cost": "CAST 1 turn and 1 charge after firing.",
         "uses_targeting": true
       },
       "catalog_group": "SPELLS",

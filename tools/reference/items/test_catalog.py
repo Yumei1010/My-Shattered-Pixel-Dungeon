@@ -1367,6 +1367,90 @@ class EquipmentSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         self.assertNotIn("1 + lvl/5", rule)
 
 
+class AlchemySourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_sources_and_consumable_resources(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"] if e["p3_owner"] == "P3-07"}
+        for key, entry in entries.items():
+            if entry["category"] not in ("brew_elixir", "spell") or key.startswith("summon_elemental"):
+                continue
+            with self.subTest(item=key):
+                source = entry["acquisition"]
+                self.assertEqual(source["sources"], ["alchemy_recipe"])
+                self.assertEqual("ShopRoom" in source["preconditions"], key == "alchemize")
+                wealth = key in ("unstable_brew", "unstable_spell")
+                self.assertEqual("RingOfWealth" in source["preconditions"], wealth)
+                self.assertEqual(source["availability"] == "alchemy_or_wealth", wealth)
+                self.assertNotIn("not dropped naturally", source["preconditions"])
+        energy = entries["energy_crystal"]
+        self.assertIn("SecretLaboratoryRoom", energy["acquisition"]["preconditions"])
+        self.assertEqual(energy["behavior"]["actions"], ["PICKUP"])
+        self.assertIn("Dungeon.energy", energy["lifecycle"]["persistence_notes"])
+        metal = entries["liquid_metal"]["behavior"]
+        self.assertIn("APPLY 0 turns", metal["turn_cost"])
+        for phrase in ("MagicalHolster", "excluding Dart", "one missing weapon", "depletion"):
+            self.assertIn(phrase, metal["summary"])
+        self.assertIn("Wells and pits", metal["environment_effects"][0])
+        resin = entries["arcane_resin"]["behavior"]
+        self.assertIn("APPLY 1 turn", resin["turn_cost"])
+        for phrase in ("level+1", "identified wand", "below +3", "resinBonus", "current charges"):
+            self.assertIn(phrase, resin["summary"])
+
+    def test_brew_impact_and_elixir_drinking(self) -> None:
+        catalog, *_ = _load_committed()
+        potions = {e["id"]: e["behavior"] for e in catalog["playable_entries"] if e["category"] == "brew_elixir"}
+        summaries = {
+            "unstable_brew": ("NO_HEALING", "Levitation"),
+            "blizzard_brew": ("120 Blizzard", "blocked"),
+            "infernal_brew": ("120 Inferno", "blocked"),
+            "shocking_brew": ("20 Electricity", "distance 3"),
+            "caustic_brew": ("Ooze", "distance 3"),
+            "aqua_brew": ("GeyserTrap", "including the hero"),
+            "elixir_of_arcane_armor": ("5 + lvl/2", "80"),
+            "elixir_of_aquatic_rejuvenation": ("1.5*HT", "not flying", "NO_HEALING"),
+            "elixir_of_dragons_blood": ("50 turns", "1/2", "Burning"),
+            "elixir_of_icy_touch": ("50 turns", "3 turns of Chill"),
+            "elixir_of_toxic_essence": ("50 turns", "Poison"),
+            "elixir_of_honeyed_healing": ("0.8*HT+14", "HUNGRY/2", "Bee", "NO_HEALING"),
+            "elixir_of_might": ("1 permanent Strength", "5 level-ups"),
+            "elixir_of_feather_fall": ("50 turns", "10 turns"),
+        }
+        self.assertEqual(set(potions), set(summaries))
+        for key, b in potions.items():
+            with self.subTest(item=key):
+                for phrase in summaries[key]:
+                    self.assertIn(phrase, b["summary"])
+                choice = key in ("elixir_of_honeyed_healing", "unstable_brew")
+                self.assertEqual(b["default_action"], "CHOOSE" if choice else "THROW" if key.endswith("_brew") else "DRINK")
+                self.assertEqual("DRINK" in b["actions"], choice or key.startswith("elixir_"))
+                self.assertEqual("quickslot" in b["turn_cost"], choice)
+                self.assertEqual("without pressing" in b["environment_effects"][0], key == "aqua_brew")
+                self.assertIn("DROP or THROW 1 turn", b["turn_cost"])
+
+    def test_spell_confirmation_collision_and_variants(self) -> None:
+        catalog, *_ = _load_committed()
+        spells = {e["id"]: e["behavior"] for e in catalog["playable_entries"] if e["category"] == "spell"}
+        for key, phrases in {
+            "alchemize": ("eligible", "1 charge", "pickup delay"),
+            "unstable_spell": ("visible enemies", "doRead", "already consumed"),
+            "wild_energy": ("cursedZap", "wands by 1", "artifacts by 4", "8 turns"),
+            "telekinetic_grab": ("PinCushion", "0 turns", "at most 1 turn", "non-heap"),
+            "phase_shift": ("collision", "minibosses", "still consumes"),
+            "recycle": ("excluding Elixir and Brew", "exotic", "challenge-blocked"),
+            "curse_infusion": ("Spirit Bow", "1 + level/6", "Rings"),
+            "magical_infusion": ("upgradable", "WndUpgrade confirmation", "reopens selection"),
+            "beacon_of_returning": ("BeaconTracker", "1 turn without spending"),
+            "beacon_of_returning__set": ("final charge", "Amulet", "branch 1", "without an explicit turn"),
+            "reclaim_trap": ("visible active", "collision", "1 turn", "No charge"),
+            "reclaim_trap__stored": ("collision", "reclaimed", "1 charge", "preserves"),
+        }.items():
+            with self.subTest(spell=key):
+                b = spells[key]
+                self.assertIn("MagicImmune", b["failure_or_cancel"])
+                for phrase in phrases:
+                    self.assertIn(phrase, " ".join([b["summary"], b["turn_cost"], b["failure_or_cancel"]]))
+
+
 class MissileSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def test_non_dart_hits_delays_and_special_landings(self) -> None:
         catalog, *_ = _load_committed()

@@ -703,32 +703,43 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
         {
             "variant_key": "empty",
             "is_variant": False,
-            "variant_condition": "Default state when hero has no ReclaimedTrap buff.",
-            "summary": "Targets a visible active trap, disarms it, stores its class in ReclaimedTrap buff, and does not consume a spell charge.",
-            "failure_or_cancel": "If target cell has no active visible trap, logs warning without consuming spell.",
+            "variant_condition": "No ReclaimedTrap buff storing a trap class.",
+            "summary": "Disarms a visible active trap at the projectile collision cell and stores its class in ReclaimedTrap.",
+            "turn_cost": "CAST 1 turn after firing, even without a valid trap. No charge spent.",
+            "failure_or_cancel": "MagicImmune or cancellation before firing costs nothing. Missing, hidden or inactive traps give a warning.",
         },
         {
             "variant_key": "stored",
             "is_variant": True,
             "variant_condition": "Hero has ReclaimedTrap buff storing a captured Trap class.",
-            "summary": "Activates the stored trap at the targeted cell (marked reclaimed) and consumes one ReclaimTrap charge.",
-            "failure_or_cancel": "Blocked by MagicImmune; cancelled target selection does not consume spell.",
+            "summary": "Removes ReclaimedTrap, recreates its trap at the collision cell, marks it reclaimed and activates it.",
+            "turn_cost": "CAST 1 turn and 1 charge on release.",
+            "failure_or_cancel": "MagicImmune or cancellation before firing preserves the stored trap, charge and turn.",
         },
     ],
     f"{PKG}items.spells.BeaconOfReturning": [
         {
             "variant_key": "unset",
             "is_variant": False,
-            "variant_condition": "No BeaconTracker buff or stored returnDepth.",
-            "summary": "Binds the hero's current depth, branch, and cell into BeaconTracker without consuming a spell charge.",
-            "failure_or_cancel": "Dropping or throwing clears legacy returnDepth state.",
+            "variant_condition": "No BeaconTracker buff and legacy returnDepth == -1.",
+            "summary": "Stores the current depth, branch and cell on the hero in BeaconTracker and marks the location in Notes.",
+            "turn_cost": "CAST sets the beacon for 1 turn without spending a charge.",
+            "failure_or_cancel": "MagicImmune prevents setting the beacon without spending time or a charge.",
         },
         {
             "variant_key": "set",
             "is_variant": True,
-            "variant_condition": "Hero has BeaconTracker anchor (or saved returnDepth != -1).",
-            "summary": "Prompts to reset anchor or teleport back to the bound depth/cell (consuming 1 spell charge on return).",
-            "failure_or_cancel": "Interfloor return blocked on boss/locked levels or into Mining/Vault sub-branch (depths 11-19, branch 1).",
+            "variant_condition": "Hero has a BeaconTracker anchor or a legacy returnDepth != -1.",
+            "summary": (
+                "Choose reset or return. A successful return consumes 1 charge. The final charge clears the anchor. "
+                "DROP and THROW reset the item's legacy returnDepth."
+            ),
+            "turn_cost": "Reset costs 1 turn and no charge. Same-floor return costs 1 turn. Interfloor return switches scenes without an explicit turn cost.",
+            "failure_or_cancel": (
+                "MagicImmune, cancellation or failed teleport costs nothing. Same-floor displacement needs a free neighbor. "
+                "Interfloor travel rejects a locked level, MiningLevel, VaultLevel or carrying the Amulet, "
+                "and destinations at depths 11-19 on branch 1."
+            ),
         },
     ],
     f"{PKG}items.BrokenSeal": [
@@ -1570,7 +1581,17 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
         "failure_or_cancel": "Pickup credits Dungeon.gold and Statistics.goldCollected directly, without requiring a free slot.",
         "persistence_notes": "Dungeon.gold is saved as a run total. Ground piles retain their quantity until picked up.",
     },
-    f"{PKG}items.EnergyCrystal": {"sources": ["room:LaboratoryRoom", "alchemy_energize"], "preconditions": "Spawns in Laboratory rooms and drops from enemies/chests.", "availability": "universal", "actions": ["PICKUP"], "summary": "Alchemical energy resource stored into Alchemy.availableEnergy on pickup."},
+    f"{PKG}items.EnergyCrystal": {
+        "sources": ["room:LaboratoryRoom", "alchemy_energize"],
+        "preconditions": (
+            "LaboratoryRoom drops 5 crystals. SecretLaboratoryRoom drops two stacks of 3-5. "
+            "Energizing eligible items also credits energy."
+        ),
+        "availability": "universal",
+        "actions": ["PICKUP"],
+        "summary": "Pickup adds the stack quantity directly to Dungeon.energy.",
+        "failure_or_cancel": "No inventory menu or backpack space required.",
+    },
     f"{PKG}items.Dewdrop": {"sources": ["terrain:HighGrass_trample"], "preconditions": "Drops from trampled high grass or WaterOfAwareness/dew rooms.", "availability": "universal", "actions": ["PICKUP"], "summary": "Heals hero directly (if Waterskin full/missing) or fills Waterskin by +1..+2 drops."},
     f"{PKG}items.keys.IronKey": {
         "sources": ["room_lock:regular_locked_door"],
@@ -1715,8 +1736,35 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
         "summary": "Boss alchemy reagent used to brew ShrapnelBomb, CurseInfusion, ReclaimTrap, and WildEnergy.",
     },
     f"{PKG}items.KingsCrown": {"sources": ["boss_drop:DwarfKing_depth20"], "preconditions": "Guaranteed drop from Dwarf King boss on depth 20.", "availability": "boss_drop", "actions": ["DROP", "THROW", "WEAR"], "summary": "Upgrades equipped Armor into hero ClassArmor and unlocks tier-4 ArmorAbility."},
-    f"{PKG}items.LiquidMetal": {"sources": ["alchemy:LiquidMetal_Recipe"], "preconditions": "Brewed by melting uncursed MissileWeapons (cost 3 Energy).", "availability": "alchemy_only", "actions": ["DROP", "THROW", "APPLY"], "summary": "Repairs durability and restores lost MissileWeapons in a set when applied."},
-    f"{PKG}items.ArcaneResin": {"sources": ["alchemy:ArcaneResin_Recipe"], "preconditions": "Brewed by dissolving uncursed Wands (cost 5 Energy).", "availability": "alchemy_only", "actions": ["DROP", "THROW", "APPLY"], "summary": "Upgrades identified Wands up to +3 (costs level+1 resin per upgrade)."},
+    f"{PKG}items.LiquidMetal": {
+        "sources": ["alchemy:LiquidMetal_Recipe"],
+        "preconditions": (
+            "Melt a full set of upgradable MissileWeapons with known curse status and no curse for 3 energy. "
+            "Yield scales with tier, quantity, durability and level capped at 5."
+        ),
+        "availability": "alchemy_only",
+        "actions": ["DROP", "THROW", "APPLY"],
+        "summary": (
+            "APPLY prefers MagicalHolster and selects a MissileWeapon excluding Dart and its subclasses. "
+            "Repairs durability or restores one missing weapon if enough metal remains for one use. "
+            "Keeps any surplus and removes the stack on depletion."
+        ),
+        "failure_or_cancel": (
+            "Cancellation, an ineligible target, a complete set with full uses or insufficient metal to restore "
+            "one use of a missing weapon costs neither metal nor time."
+        ),
+    },
+    f"{PKG}items.ArcaneResin": {
+        "sources": ["alchemy:ArcaneResin_Recipe"],
+        "preconditions": (
+            "Dissolve one wand with known curse status and no curse for 5 energy. "
+            "Yield is 2*(level-resinBonus+1) plus WAND_PRESERVATION points for a non-Mage."
+        ),
+        "availability": "alchemy_only",
+        "actions": ["DROP", "THROW", "APPLY"],
+        "summary": "APPLY spends level+1 resin on an identified wand below +3, increasing resinBonus and current charges by one each.",
+        "failure_or_cancel": "Cancellation, an unidentified wand, level >= 3 or insufficient resin costs nothing.",
+    },
 }
 
 
@@ -1940,29 +1988,62 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.bombs.ArcaneBomb": "Enhanced bomb detonating a delayed high-damage arcane blast like Goo's pumped attack.",
     f"{PKG}items.bombs.ShrapnelBomb": "Enhanced bomb firing lethal shrapnel shards across open sightlines.",
     # Brews & Elixirs
-    f"{PKG}items.potions.brews.UnstableBrew": "Cheap alchemy brew applying a random beneficial potion on drink or harmful potion on shatter.",
-    f"{PKG}items.potions.brews.InfernalBrew": "Thrown brew creating a sustained blazing Inferno cloud.",
-    f"{PKG}items.potions.brews.BlizzardBrew": "Thrown brew creating a sustained Blizzard cloud freezing targets.",
-    f"{PKG}items.potions.brews.ShockingBrew": "Thrown brew creating a sustained Electricity storm cloud.",
-    f"{PKG}items.potions.brews.CausticBrew": "Thrown brew splashing Caustic Ooze across a wide radius.",
-    f"{PKG}items.potions.brews.AquaBrew": "Thrown brew (8 per craft) flooding tiles with water, knocking back foes, and disarming traps.",
-    f"{PKG}items.potions.elixirs.ElixirOfHoneyedHealing": "Drinkable elixir restoring full HP and hunger while befriending Bees on shatter.",
-    f"{PKG}items.potions.elixirs.ElixirOfAquaticRejuvenation": "Grants buff healing hero steadily whenever standing in water.",
-    f"{PKG}items.potions.elixirs.ElixirOfArcaneArmor": "Grants Arcane Armor buff reducing incoming magical damage.",
-    f"{PKG}items.potions.elixirs.ElixirOfDragonsBlood": "Grants Fire Imbue buff setting melee targets ablaze and granting fire immunity.",
-    f"{PKG}items.potions.elixirs.ElixirOfIcyTouch": "Grants Frost Imbue buff chilling melee targets and granting frost immunity.",
-    f"{PKG}items.potions.elixirs.ElixirOfToxicEssence": "Grants Toxic Imbue buff emitting toxic gas around the hero and toxic immunity.",
-    f"{PKG}items.potions.elixirs.ElixirOfMight": "Grants +1 permanent Strength plus temporary bonus max HP for several levels.",
-    f"{PKG}items.potions.elixirs.ElixirOfFeatherFall": "Grants Feather Fall buff negating chasm fall damage and bleeding.",
-    # Spells (remaining; ReclaimTrap, BeaconOfReturning, SummonElemental in BEHAVIOR_VARIANTS_8)
-    f"{PKG}items.spells.UnstableSpell": "Cheap alchemy spell casting a random context-appropriate Scroll effect.",
-    f"{PKG}items.spells.WildEnergy": "Zaps target with chaotic cursed-wand lightning while recharging hero artifacts and wands.",
-    f"{PKG}items.spells.TelekineticGrab": "Retrieves distant items or stuck thrown weapons in sight back to inventory.",
-    f"{PKG}items.spells.PhaseShift": "Teleports a targeted enemy or self to a random valid cell on the floor.",
-    f"{PKG}items.spells.Alchemize": "Converts inventory items directly into Gold or Alchemical Energy away from shops/pots.",
-    f"{PKG}items.spells.CurseInfusion": "Applies a curse and +1 bonus upgrade (+1..+3 scaling) to a weapon, armor, or wand.",
-    f"{PKG}items.spells.MagicalInfusion": "Upgrades weapon or armor by +1 without erasing its existing enchantment or glyph.",
-    f"{PKG}items.spells.Recycle": "Transmutes a Potion, Scroll, Seed, Runestone, or TippedDart into another of the same pool.",
+    f"{PKG}items.potions.brews.UnstableBrew": (
+        "DRINK rolls a potion outside mustThrowPots and excludes healing under NO_HEALING. "
+        "Shattering rolls from mustThrowPots or Levitation."
+    ),
+    f"{PKG}items.potions.brews.InfernalBrew": "Seeds 120 Inferno on each non-solid neighbor and 120 plus each blocked share at the center.",
+    f"{PKG}items.potions.brews.BlizzardBrew": "Seeds 120 Blizzard on each non-solid neighbor and 120 plus each blocked share at the center.",
+    f"{PKG}items.potions.brews.ShockingBrew": "Seeds 20 Electricity on each reachable cell within path distance 3.",
+    f"{PKG}items.potions.brews.CausticBrew": "Applies Ooze to characters on reachable cells within path distance 3.",
+    f"{PKG}items.potions.brews.AquaBrew": (
+        "Activates a GeyserTrap that can flood cells, disarm traps, extinguish fire, "
+        "damage fiery targets and push characters including the hero."
+    ),
+    f"{PKG}items.potions.elixirs.ElixirOfHoneyedHealing": (
+        "Cures ailments and heals int(0.8*HT+14) over time. Under NO_HEALING the hero gets poison instead of healing. "
+        "DRINK also satisfies HUNGRY/2. Shattering treats the character on impact and can turn a Bee into an ally."
+    ),
+    f"{PKG}items.potions.elixirs.ElixirOfAquaticRejuvenation": (
+        "AquaHealing reserves round(1.5*HT) healing for missing HP while in water and not flying. "
+        "NO_HEALING triggers pharmacophobia instead."
+    ),
+    f"{PKG}items.potions.elixirs.ElixirOfArcaneArmor": "Applies ArcaneArmor.set(5 + lvl/2, 80) for magic damage reduction.",
+    f"{PKG}items.potions.elixirs.ElixirOfDragonsBlood": "FireImbue for 50 turns grants Burning immunity and a 1/2 chance to ignite on proc.",
+    f"{PKG}items.potions.elixirs.ElixirOfIcyTouch": "FrostImbue for 50 turns grants Frost and Chill immunity and applies 3 turns of Chill on proc.",
+    f"{PKG}items.potions.elixirs.ElixirOfToxicEssence": "ToxicImbue for 50 turns emits gas and grants ToxicGas and Poison immunity.",
+    f"{PKG}items.potions.elixirs.ElixirOfMight": "Adds 1 permanent Strength and resets HTBoost, which decays over 5 level-ups.",
+    f"{PKG}items.potions.elixirs.ElixirOfFeatherFall": "FeatherBuff lasts 50 turns. A protected landing avoids fall damage and spends 10 turns of the buff.",
+    # Spells (state-specific summaries are in BEHAVIOR_VARIANTS_8)
+    f"{PKG}items.spells.UnstableSpell": (
+        "Consumes one spell before rolling an anonymous scroll for combat or non-combat "
+        "according to visible enemies, then calls doRead."
+    ),
+    f"{PKG}items.spells.WildEnergy": (
+        "Triggers a random cursedZap. Immediately charges wands by 1 and uncursed artifacts by 4, "
+        "then applies Recharging and extends ArtifactRecharge by 8 turns."
+    ),
+    f"{PKG}items.spells.TelekineticGrab": (
+        "Retrieves PinCushion weapons first, otherwise items from a plain heap at the collision cell. "
+        "Consumes a charge even on an empty cell or a non-heap container."
+    ),
+    f"{PKG}items.spells.PhaseShift": (
+        "Attempts to teleport the character at the collision cell. Success paralyzes targets other than bosses "
+        "and minibosses. An empty cell or failed teleport still consumes a charge."
+    ),
+    f"{PKG}items.spells.Alchemize": "Sell or energize an eligible inventory item, excluding Alchemize itself. Each completed trade uses 1 charge.",
+    f"{PKG}items.spells.CurseInfusion": (
+        "Curses upgradable equipment, a wand or Spirit Bow. Weapons, armor and wands gain 1 + level/6 "
+        "using integer division. Rings receive the curse without an infusion bonus."
+    ),
+    f"{PKG}items.spells.MagicalInfusion": (
+        "Confirm an upgradable item in WndUpgrade for +1. Retains the enchantment or glyph, "
+        "and preserves curses and wand curse infusion."
+    ),
+    f"{PKG}items.spells.Recycle": (
+        "Rerolls one potion (excluding Elixir and Brew), scroll, seed, runestone or tipped dart. "
+        "Preserves exotic groups and rejects the same class and challenge-blocked results."
+    ),
     # Remains
     f"{PKG}items.remains.SealShard": "Warrior remains increase Barrier shielding by round(HT/5).",
     f"{PKG}items.remains.BrokenStaff": "Mage remains immediately give each Wand.Charger 1 charge.",
@@ -2094,8 +2175,14 @@ def build_entry_acquisition(
                 preconditions += " The Mage starts with one imbued in the staff."
             availability = "universal"
         elif category in ("brew_elixir", "spell"):
-            preconditions = "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally."
-            availability = "alchemy_only" if class_name != f"{PKG}items.spells.Alchemize" else "alchemy_or_shop"
+            preconditions = "Crafted in an alchemy pot."
+            availability = "alchemy_only"
+            if class_name == f"{PKG}items.spells.Alchemize":
+                preconditions += " ShopRoom also stocks 2-3."
+                availability = "alchemy_or_shop"
+            elif class_name in (f"{PKG}items.potions.brews.UnstableBrew", f"{PKG}items.spells.UnstableSpell"):
+                preconditions += " Also available as a RingOfWealth drop."
+                availability = "alchemy_or_wealth"
         elif category == "trinket":
             preconditions = "Selected from 4 random options when brewing TrinketCatalyst (or transmuted/upgraded)."
             availability = "trinket_catalyst"
@@ -2374,16 +2461,24 @@ def build_entry_behavior(
             environment_effects = ["Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."]
             failure_or_cancel = "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking."
         elif category == "brew_elixir":
-            if class_name.endswith("UnstableBrew"):
+            # The JVM probe reads Item.defaultAction. Potion and Brew override the method.
+            actions = ["DROP", "THROW"]
+            if class_name.endswith(("UnstableBrew", "ElixirOfHoneyedHealing")):
                 default_action = "CHOOSE"
-                actions = ["DROP", "THROW", "DRINK", "CHOOSE"]
-            elif "Brew" in class_name:
+                actions.extend(["DRINK", "CHOOSE"])
+            elif ".brews." in class_name:
                 default_action = "THROW"
-                actions = ["DROP", "THROW"]
             else:
-                actions = ["DROP", "THROW", "DRINK"]
-            environment_effects = ["Thrown brews shatter into sustained gas/liquid fields (AquaBrew disarms traps without pressing them)."]
-            failure_or_cancel = "Cancelling throw or dropping consumes no charges."
+                actions.append("DRINK")
+            turn_cost = "DROP or THROW 1 turn."
+            if "DRINK" in actions:
+                turn_cost += " DRINK 1 turn."
+            if default_action == "CHOOSE":
+                turn_cost += " CHOOSE is the quickslot shortcut to the menu (0 turns)."
+            failure_or_cancel = "Cancelling before throwing consumes neither a dose nor a turn."
+            impact = ("Shatters without pressing the cell." if class_name.endswith(".AquaBrew")
+                      else "Presses the impact cell before shattering.")
+            environment_effects = [impact + " Wells and pits use ordinary item throw handling instead."]
         elif category == "seed":
             actions = ["DROP", "THROW"]
             environment_effects = ["PLANT targets the hero cell. THROW targets the landing cell. Warden furrows eligible adjacent terrain when planting."]
@@ -2408,6 +2503,24 @@ def build_entry_behavior(
         elif category == "spell":
             actions = ["DROP", "THROW", "CAST"]
             failure_or_cancel = "Blocked by MagicImmune; cancelled target/item selection does not consume spell."
+            if class_name.endswith(".Alchemize"):
+                turn_cost = "No extra CAST time. Trade uses the sale or energize path with cooldown adjustment and pickup delay."
+                failure_or_cancel = "MagicImmune, cancellation or an ineligible item prevents a trade without spending a turn or charge."
+            elif class_name.endswith(".UnstableSpell"):
+                turn_cost = "CAST uses the selected scroll's doRead timing."
+                failure_or_cancel = "MagicImmune prevents CAST. A later scroll prompt opens after the spell was already consumed."
+            elif class_name.endswith(".TelekineticGrab"):
+                turn_cost = "CAST adds 0 turns. Successful pickup delays total at most 1 turn. Empty or non-heap targets cost 1 turn."
+                failure_or_cancel = "MagicImmune or cancelling before firing costs nothing. A fired spell is spent even if pickup fails."
+            elif class_name.endswith((".PhaseShift", ".WildEnergy")):
+                turn_cost = "CAST 1 turn and 1 charge after firing."
+                failure_or_cancel = "MagicImmune or cancellation before firing costs nothing."
+            elif class_name.endswith((".CurseInfusion", ".MagicalInfusion", ".Recycle")):
+                turn_cost = "CAST 1 turn and 1 charge on item selection."
+                failure_or_cancel = "MagicImmune, an invalid item or cancelled selection costs nothing."
+                if class_name.endswith(".MagicalInfusion"):
+                    turn_cost = "CAST 1 turn and 1 charge only on WndUpgrade confirmation."
+                    failure_or_cancel += " Cancelling the upgrade reopens selection."
         elif category == "bag":
             actions = ["DROP", "THROW", "OPEN"]
             turn_cost = "Default OPEN 0 turns, DROP or THROW 1 turn"
@@ -2428,6 +2541,13 @@ def build_entry_behavior(
             "DROP or THROW 1 turn. Choosing a trinket in alchemy costs no turn. "
             "After reload, successful pickup costs 1 turn, with no pickup cost if dropped instead."
         )
+    elif class_name == f"{PKG}items.EnergyCrystal":
+        turn_cost = "PICKUP 1 turn (pickupDelay)."
+    elif class_name == f"{PKG}items.LiquidMetal":
+        turn_cost = "APPLY 0 turns, including a successful repair. DROP or THROW 1 turn."
+        environment_effects = ["THROW presses the cell and shatters. Wells and pits use ordinary item throw handling instead."]
+    elif class_name == f"{PKG}items.ArcaneResin":
+        turn_cost = "APPLY 1 turn on success. DROP or THROW 1 turn."
     elif class_name == f"{PKG}items.weapon.missiles.darts.Dart":
         turn_cost = "TIP 1 turn on success. " + _MISSILE_DELAY
     elif class_name == f"{PKG}items.BrokenSeal":
@@ -2471,6 +2591,12 @@ def build_entry_lifecycle(
 ) -> dict[str, object]:
     if class_name in OUTSIDE_CATALOG_PLAYABLE_17:
         pnotes = str(OUTSIDE_CATALOG_PLAYABLE_17[class_name]["persistence_notes"])
+    elif class_name == f"{PKG}items.EnergyCrystal":
+        pnotes = "Dungeon.energy persists in the run bundle after pickup."
+    elif class_name == f"{PKG}items.spells.BeaconOfReturning":
+        pnotes = "BeaconTracker saves depth, branch and cell on the hero. Legacy saves can store them on the item."
+    elif class_name == f"{PKG}items.spells.ReclaimTrap":
+        pnotes = "ReclaimedTrap saves the captured trap class on the hero and persists through revival."
     elif variant_spec is not None:
         pnotes = f"State variant ({variant_spec['variant_key']}) persisted in Item/Hero buff bundle."
     elif class_name == f"{PKG}items.trinkets.TrinketCatalyst":
