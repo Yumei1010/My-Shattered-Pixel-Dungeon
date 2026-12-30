@@ -147,6 +147,24 @@ public sealed class SourceRuleTests(ITestOutputHelper output)
             i => i.Definition.Category == ItemCategory.Bag);
     }
 
+    [Theory]
+    [InlineData(VelvetPouch, GooBlob, MetalShard)]
+    [InlineData(PotionBandolier, PotionHealing, PotionStrength, LiquidMetal)]
+    [InlineData(ScrollHolder, ScrollIdentify, Stylus, ArcaneResin)]
+    [InlineData(MagicalHolster, WandLightning, Bomb, ShrapnelBomb)]
+    public void P301_ShopScoresEligibleStacksAtBackpackRoot(string expected, params string[] items)
+    {
+        var pack = new HeroBelongingsState();
+        foreach (var id in items)
+            Assert.True(pack.TryCollect(ItemInstance.Create(++_itemId, id, 1, 0, true, false)));
+        // 竞争者占两格或两分，背包直系的一整堆只计一格。
+        string[] competing = expected == VelvetPouch ? [PotionHealing, PotionStrength] : [SeedSungrass];
+        foreach (var id in competing)
+            Assert.True(pack.TryCollect(ItemInstance.Create(++_itemId, id, 5, 0, true, false)));
+        var stock = Stock(6, pack, 100).Items;
+        Assert.Equal(expected, Assert.Single(stock, i => i.Definition.Category == ItemCategory.Bag).DefinitionId);
+    }
+
     [Fact]
     public void ShopSand()
     {

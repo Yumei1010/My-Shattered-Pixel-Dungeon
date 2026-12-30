@@ -1123,7 +1123,7 @@ public static partial class RunSaveCodec
                         var stored = storedItems[index];
                         if (stored == null || stored.ContainerId != itemDto.ItemId ||
                             !TryValidateItemInstance(stored, seenItemIds, ref maxItemId, out var child, out _, inBackpack: true) ||
-                            child == null || !HeroBelongingsState.Fits(def.Id, child.Definition.Category))
+                            child == null || !HeroBelongingsState.Fits(def.Id, child.Definition))
                             return FailValidation("Invalid item inside dropped bag.");
                         contents[index] = child;
                     }

@@ -269,12 +269,16 @@ public sealed class HeroBelongingsState
 
     public const int BagCapacity = 19;
 
-    internal static bool Fits(string bag, ItemCategory category) => bag switch
+    // 原版 items/bags 的 canHold 还按具体物品判断，任务物品和炼金材料不能整类收纳。
+    internal static bool Fits(string bag, ItemDefinition item) => bag switch
     {
-        ItemDefinitionId.VelvetPouch => category is ItemCategory.Seed or ItemCategory.Runestone,
-        ItemDefinitionId.PotionBandolier => category is ItemCategory.Potion or ItemCategory.Waterskin or ItemCategory.Brew or ItemCategory.Elixir,
-        ItemDefinitionId.ScrollHolder => category is ItemCategory.Scroll or ItemCategory.Spell,
-        ItemDefinitionId.MagicalHolster => category is ItemCategory.Wand or ItemCategory.MissileWeapon,
+        ItemDefinitionId.VelvetPouch => item.Category is ItemCategory.Seed or ItemCategory.Runestone
+            || item.Id is ItemDefinitionId.GooBlob or ItemDefinitionId.MetalShard,
+        ItemDefinitionId.PotionBandolier => item.Category is ItemCategory.Potion or ItemCategory.Waterskin
+            or ItemCategory.Brew or ItemCategory.Elixir || item.Id == ItemDefinitionId.LiquidMetal,
+        ItemDefinitionId.ScrollHolder => item.Category is ItemCategory.Scroll or ItemCategory.Spell
+            || item.Id is ItemDefinitionId.Stylus or ItemDefinitionId.ArcaneResin,
+        ItemDefinitionId.MagicalHolster => item.Category is ItemCategory.Wand or ItemCategory.MissileWeapon or ItemCategory.Bomb,
         _ => false
     };
 
@@ -289,7 +293,7 @@ public sealed class HeroBelongingsState
         {
             var bag = bags.FirstOrDefault(i => i.ItemId == group.Key);
             if (bag == null || group.Count() > BagCapacity ||
-                group.Any(i => !Fits(bag.DefinitionId, i.Definition.Category))) return false;
+                group.Any(i => !Fits(bag.DefinitionId, i.Definition))) return false;
         }
         return true;
     }
@@ -321,7 +325,7 @@ public sealed class HeroBelongingsState
 
         var effective = ApplyTypeKnowledgeView(item);
         ItemInstance? Stack(int id) => _backpack.FirstOrDefault(i => i.ContainerId == id && i.CanStackWith(effective));
-        var bag = _backpack.FirstOrDefault(i => Fits(i.DefinitionId, def.Category));
+        var bag = _backpack.FirstOrDefault(i => Fits(i.DefinitionId, def));
         if (bag != null && ((match = Stack(bag.ItemId)) != null || HasRoom(bag.ItemId)))
             container = bag.ItemId;
         else
@@ -383,7 +387,7 @@ public sealed class HeroBelongingsState
     private void Organize(ItemInstance bag)
     {
         foreach (var item in _backpack)
-            if (UsesRootSlot(item) && Fits(bag.DefinitionId, item.Definition.Category) && HasRoom(bag.ItemId))
+            if (UsesRootSlot(item) && Fits(bag.DefinitionId, item.Definition) && HasRoom(bag.ItemId))
                 item.ContainerId = bag.ItemId;
     }
 
@@ -391,7 +395,7 @@ public sealed class HeroBelongingsState
     {
         if (FindInBackpack(itemId) is not { } item || item.Definition.Category == ItemCategory.Bag ||
             item.ContainerId == targetId) return false;
-        if (targetId != 0 && (FindInBackpack(targetId) is not { } bag || !Fits(bag.DefinitionId, item.Definition.Category)))
+        if (targetId != 0 && (FindInBackpack(targetId) is not { } bag || !Fits(bag.DefinitionId, item.Definition)))
             return false;
         var match = _backpack.FirstOrDefault(i => i.ContainerId == targetId && i.CanStackWith(item));
         if (match != null)

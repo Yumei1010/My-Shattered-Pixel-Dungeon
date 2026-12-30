@@ -25,6 +25,7 @@ AIM = {
 
 INVENTORY = {case: ["BindQuickSlot"] for case in ("select", "window", "hold", "filled", "same-bind", "liquid-metal")}
 INVENTORY.update({case: [] for case in ("pages", "quick-bag", "legacy", "edge", "cancel")})
+INVENTORY["metal-pack"] = ["BindQuickSlot", "TransferItem"]
 INVENTORY["holster"] = ["BindQuickSlot", "ThrowItem"]
 
 
@@ -41,7 +42,7 @@ ALCHEMY = {
 GHOST = {case: ["ClaimGhostReward"] for case in ("ghost", "ghost-full")}
 NOTES = {"notes": ["WriteItemNote"] * 4}
 RELOAD = {"catalyst": ["ChooseTrinket"], "paid": ["ResolveScroll"], "notes": ["WriteItemNote"] * 2,
-          "holster": [], "liquid-metal": ["UseItem"]}
+          "holster": [], "liquid-metal": ["UseItem"], "metal-pack": ["TransferItem"]}
 
 
 def add_item(data, name, quantity=1, **attrs):
@@ -69,6 +70,9 @@ def fixture(case):
         next(m for m in mobs if m["actorId"] == 1)["cell"] = 1039
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
+    if case == "metal-pack":
+        add_item(data, "liquid_metal", 10)
+        add_item(data, "potion_bandolier")
     if case == "liquid-metal":
         add_item(data, "liquid_metal", 10)
         next(i for i in data["dungeon"]["hero"]["backpack"] if i["definitionId"] == "throwing_stone")["durability"] = 50
@@ -184,6 +188,10 @@ def audit_resume(folder, case, before):
             valid = (hero["quickSlots"][3]["itemId"] == 22 and hero["quickSlots"][0]["itemId"] == 17
                      and items[22]["definitionId"] == "magical_holster" and items[17]["containerId"] == 22
                      and items[17]["definitionId"] == "throwing_stone" and items[17]["quantity"] == 2)
+        elif case == "metal-pack":
+            valid = (hero["quickSlots"][3]["itemId"] == 20 and items[20]["definitionId"] == "liquid_metal"
+                     and items[20]["quantity"] == 10 and items[21]["definitionId"] == "potion_bandolier"
+                     and items[20].get("containerId", 0) == (0 if final else 21))
         elif case == "liquid-metal":
             valid = (hero["quickSlots"][3]["itemId"] == 20 and items[20]["definitionId"] == "liquid_metal"
                      and items[20]["quantity"] == (5 if final else 10) and items[17]["quantity"] == 3

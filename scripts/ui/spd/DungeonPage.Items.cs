@@ -411,8 +411,9 @@ public partial class DungeonPage
         {
             if (item.ContainerId != 0)
                 yield return new("Unpack", "移回背包", () => DispatchHeroIntent(HeroIntent.Transfer(id, 0)));
+            var definition = ItemCatalog.Get(item.DefinitionId);
             foreach (var bag in hero.Backpack.Where(i => i.Category == ItemCategory.Bag && i.ItemId != item.ContainerId &&
-                         HeroBelongingsState.Fits(i.DefinitionId, item.Category)))
+                         HeroBelongingsState.Fits(i.DefinitionId, definition)))
                 yield return new("Pack", "收纳", () => DispatchHeroIntent(HeroIntent.Transfer(id, bag.ItemId)));
         }
     }

@@ -19,6 +19,7 @@ func _run() -> void:
 		"select": ok = await _select()
 		"window": ok = await _window()
 		"pages": ok = await _pages()
+		"metal-pack", "metal-pack-reload": ok = await _pack_metal(scenario.ends_with("-reload"))
 		"holster": ok = await _holster()
 		"holster-reload": ok = await _reopen_holster()
 		"liquid-metal", "liquid-metal-reload": ok = await _liquid_metal(scenario.ends_with("-reload"))
@@ -31,7 +32,7 @@ func _run() -> void:
 	var turn := 1 if scenario.begins_with("holster") else 0
 	if not await _check_state(page, turn, 1037): return
 	await _capture("reloaded" if scenario.ends_with("-reload") else "done")
-	if scenario == "holster" or scenario.begins_with("liquid-metal"):
+	if scenario == "holster" or scenario.begins_with("liquid-metal") or scenario.begins_with("metal-pack"):
 		await _click_control(_btn("PauseMenuButton"))
 		await _click_control(_btn("SaveAndReturnButton"))
 		if not await _wait_for_scene_name("TitlePage", 360): return
@@ -190,6 +191,31 @@ func _reopen_holster() -> bool:
 	await _capture("holster-reload")
 	await _key(KEY_ESCAPE)
 	return _check(not page.find_child("QuickBag", true, false), "Close resumed holster")
+
+
+func _pack_metal(reloaded: bool) -> bool:
+	# 主包的口粮、投石和子袋的容器、水袋各占前两格。
+	var metal := _btn("Items2")
+	if reloaded:
+		await _click_control(_btn("ExtraBag21"))
+	else:
+		await _key(KEY_4)
+		await _click_control(metal)
+		if not await _check_state(page, 0, 1037): return false
+	var slot := _btn("QuickSlotButton_4")
+	if not _check(metal.get_node("Badge").text == "10" and slot.get_node("Badge").text == "10",
+			"Liquid metal stack and binding before transfer"): return false
+	await _click_control(metal)
+	var transfer := page.find_child("ActionUnpack" if reloaded else "ActionPack", true, false) as Button
+	if not _check(transfer != null and transfer.is_visible_in_tree() and not transfer.disabled,
+			"Liquid metal transfer action"): return false
+	await _capture("unpack" if reloaded else "pack")
+	await _click_control(transfer)
+	if not await _check_state(page, 0, 1037): return false
+	var tab := _btn("MainBag" if reloaded else "ExtraBag21")
+	await _click_control(tab)
+	return _check(tab.modulate == Color.WHITE and metal.get_node("Badge").text == "10"
+			and slot.get_node("Badge").text == "10", "Liquid metal moved without changing binding or quantity")
 
 
 func _liquid_metal(reloaded: bool) -> bool:

@@ -534,7 +534,7 @@ xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' python3 -B tests/godot/p50
 BASH
 ```
 
-[桌面脚本](../tests/godot/p508.py)支持多次 `--case`。例如 `--case paid --case catalyst --case notes --case holster` 会运行四组重启，在退出时校验付款、笔记及物品绑定。全量应打印 51 条 `P508 VERIFIED`，包括 5 次新进程继续。定向检查液金绑定、取消和袋中投石时加 `--case liquid-metal --case cancel --case holster`，含两次重新启动。即使不消耗回合，也检查请求、命令完成、错误日志和唯一成功标志。
+[桌面脚本](../tests/godot/p508.py)支持多次 `--case`。例如 `--case paid --case catalyst --case notes --case holster` 会运行四组重启，在退出时校验付款、笔记及物品绑定。全量应打印 53 条 `P508 VERIFIED`，包括 6 次新进程继续。定向检查液金绑定、修复、收纳、取消和袋中投石时加 `--case liquid-metal --case metal-pack --case cancel --case holster`，含三次重新启动。metal-pack 在绑定后收纳，读档后移回主包，核对物品 ID、数量、快捷栏和零耗时。即使不消耗回合，也检查请求、命令完成、错误日志和唯一成功标志。
 
 在同一条 Godot 测试命令末尾单独加 `--guide-sizes`，可复跑 720×400、640×380 的 2× 界面和 960×600、1152×720、1280×720 的 3× 界面。每组逐页操作手册、核对加料与回填，读取配置缩放并校验四张 PNG 的实际尺寸。成功时有五行 `P508 GUIDE PASS`。用 `python3 -B tests/godot/p508.py --audit "$P508_REVIEW/regression/sizes" --guide-sizes` 可在下述证据包上复核。
 

@@ -44,7 +44,7 @@ public static class ShopRules
 
         string? bag = Bags.Where(id => !offeredBags.Contains(id) && pack.FindFirstInBackpackByDefinition(id) == null)
             .MaxBy(id => (id == VelvetPouch ? 1 : 0) + pack.Backpack.Count(i =>
-                i.ContainerId == 0 && HeroBelongingsState.Fits(id, i.Definition.Category)));
+                i.ContainerId == 0 && HeroBelongingsState.Fits(id, i.Definition)));
         if (bag != null) Add(bag);
 
         void Consumable(string id) => Add(id, known: pack.IsTypeIdentified(id));

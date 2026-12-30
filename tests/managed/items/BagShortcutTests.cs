@@ -1,4 +1,7 @@
+using System.Text.Json.Nodes;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
+using MyShatteredPixelDungeon.scripts.model.dungeon;
+using MyShatteredPixelDungeon.scripts.persistence;
 using MyShatteredPixelDungeon.scripts.world.grid;
 using MyShatteredPixelDungeon.scripts.world.items;
 using static MyShatteredPixelDungeon.scripts.world.items.ItemDefinitionId;
@@ -49,6 +52,55 @@ public sealed class BagShortcutTests : EquipmentCommandFixture
         Assert.Equal(amount, restored.Quantity);
         Assert.False(Dungeon.BuildViewSnapshot().Hero.WaterskinLost);
         Assert.Equal(7, Hero.DewCharges);
+    }
+
+    [Theory]
+    [InlineData(VelvetPouch, GooBlob, DarkGold)]
+    [InlineData(VelvetPouch, MetalShard, DarkGold)]
+    [InlineData(PotionBandolier, LiquidMetal, ArcaneResin)]
+    [InlineData(ScrollHolder, Stylus, LiquidMetal)]
+    [InlineData(ScrollHolder, ArcaneResin, LiquidMetal)]
+    [InlineData(MagicalHolster, Bomb, Torch)]
+    [InlineData(MagicalHolster, DoubleBomb, Torch)]
+    [InlineData(MagicalHolster, ShrapnelBomb, Torch)]
+    public async Task P301_PickupAndReloadCarriedAndDroppedBag(string bag, string kind, string invalid)
+    {
+        int container = (Bag.FindFirstInBackpackByDefinition(bag) ?? Give(bag)).ItemId;
+        int cell = Hero.Cell + 1;
+        Floor.SetTerrain(cell, TerrainType.Empty);
+        Floor.Plants.Remove(cell);
+        Floor.Traps.Remove(cell);
+        var ground = ItemInstance.Create(Dungeon.AllocateItemId(Run), kind, 1, 0, true, false);
+        Floor.Items.Add(GroundItemState.FromItemInstance(ground, cell));
+        await Act(HeroIntent.Step(1, 0));
+        string collected = kind == DoubleBomb ? Bomb : kind;
+        int quantity = kind == DoubleBomb ? 2 : 1;
+        var item = Assert.Single(Bag.Backpack, i => i.DefinitionId == collected);
+        Assert.Equal(container, item.ContainerId);
+        Assert.Equal(quantity, item.Quantity);
+        Assert.DoesNotContain(Floor.Items, i => i.ItemId == ground.ItemId);
+
+        var path = new AtomicFileRunSaveStore(_dir).GetPrimaryPath(SaveFormatConstants.DefaultSlotId);
+        await Resume();
+        Assert.Equal(container, Bag.FindInBackpack(item.ItemId)!.ContainerId);
+        var carried = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        carried["dungeon"]!["hero"]!["backpack"]!.AsArray().Single(i => (int)i!["itemId"]! == item.ItemId)!
+            ["definitionId"] = invalid;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(carried.ToJsonString()).Success);
+
+        await Act(HeroIntent.Drop(container));
+        await Resume();
+        Assert.Null(Bag.FindInBackpack(item.ItemId));
+        var dropped = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        var contents = dropped["dungeon"]!["floors"]![0]!["items"]!.AsArray()
+            .Single(i => (int)i!["itemId"]! == container)!["bagContents"]!.AsArray();
+        contents.Single(i => (int)i!["itemId"]! == item.ItemId)!["definitionId"] = invalid;
+        Assert.False(RunSaveCodec.DeserializeAndValidate(dropped.ToJsonString()).Success);
+
+        await Act(HeroIntent.Step(-1, 0));
+        await Act(HeroIntent.Step(1, 0));
+        var restored = Assert.Single(Bag.Backpack, i => i.DefinitionId == collected);
+        Assert.Equal((item.ItemId, container, quantity), (restored.ItemId, restored.ContainerId, restored.Quantity));
     }
 
     [Fact]
