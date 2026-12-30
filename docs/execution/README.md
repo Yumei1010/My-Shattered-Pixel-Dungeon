@@ -2,6 +2,13 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。基于 `d62d4c3d`，`98cef674` 修订[三语穿戴日志](../acceptance/reports/P6-01-wear.md)，`46569b32` 修复[涂药镖合堆和回收](../acceptance/reports/P6-01-dart.md)，`e586d542` 修复测试拒绝输入时的提前退出。`b667c483` 的[触控测试](../acceptance/reports/P6-01-touch.md)按实际时间等待回合和表现。旧档未存的二次命中负耐久无法精确恢复。
+
+- 先核北京时间、并发、工作区、远端与祖先。已补 P1-02 至 07、FAST-002、P2-01 至 05、P3-01 至 09 的分项复核，范围按各报告。新补 [P3-07 炼金](../acceptance/reports/P6-01-alchemy.md)和 [P3-09 审计](../acceptance/reports/P6-01-nine.md)。P3-10 的[逐抽诊断](../acceptance/reports/P6-01-draws.md)仅解释 Linux 七处分歧。
+- 接续 P4 历史重放与 P5 桌面交互。现版 FAST-003 源工程需核对当前战斗、生成、存读及物品变化的影响。Windows 正式驱动、同环境 P3-10、P5 同版双端证据仍按[退回清单](submissions/P6-01.md#p6-01-b-退回清单)补齐。P6-02 至 04 和 P7 未开放。
+
+### 前次交接 · P3-03 地图取点回放
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。基于 `1aee5d55` 的[物品脚本](submissions/P6-01-aim.md) `51d4c6ff` 改用真实格心，核龙息方向，修复法师选杖与异步等档。见[指定提交复验](../acceptance/reports/P6-01-aim.md)和 [P3-08 历史任务与金库](../acceptance/reports/P6-01-quest.md)。旧桌面退出异常保留。
 
 - 接力先核北京时间、并发、工作区、远端和祖先。P3-02 尚有涂药镖合并、回收、转移和耐久续用的失败输入，P3-05 英繁穿戴提示已复现。两组修订分别按指定提交复核。
@@ -795,6 +802,12 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P3-02 涂药镖合堆 | [交付](submissions/P6-01-dart.md) · [独立复核](../acceptance/reports/P6-01-dart.md) |
+| P6-01-B · P3-05 穿戴提示 | [交付](submissions/P6-01-wear.md) · [独立复核](../acceptance/reports/P6-01-wear.md) |
+| P6-01-B · P3-07 炼金历史 | [交付](submissions/P6-01-alchemy.md) · [独立复核](../acceptance/reports/P6-01-alchemy.md) |
+| P6-01-B · P3-09 逐项审计 | [交付](submissions/P6-01-nine.md) · [独立复核](../acceptance/reports/P6-01-nine.md) |
+| P6-01-B · P3-10 逐抽诊断 | [交付](submissions/P6-01-draws.md) · [独立复核](../acceptance/reports/P6-01-draws.md) |
+| P6-01-B · P5-06 触控回合等待 | [交付](submissions/P6-01-touch.md) · [独立复核](../acceptance/reports/P6-01-touch.md) |
 | P6-01-B · P3-03 地图取点回放 | [交付](submissions/P6-01-aim.md) · [独立复核](../acceptance/reports/P6-01-aim.md) |
 | P6-01-B · P3-08 任务与金库历史 | [交付](submissions/P6-01-quest.md) · [独立复核](../acceptance/reports/P6-01-quest.md) |
 | P6-01-B · P3-03 露珠和花瓣堆序 | [交付](submissions/P6-01-order.md) · [独立复核](../acceptance/reports/P6-01-order.md) |
