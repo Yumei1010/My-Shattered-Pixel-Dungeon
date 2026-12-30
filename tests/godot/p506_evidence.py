@@ -4,7 +4,7 @@ import gzip
 import json
 from pathlib import Path
 
-from p507_evidence import audit_output, paired_intents, summary_errors
+from p507_evidence import audit_output, paired_intents
 
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-06"
 EXPECTED = {
@@ -36,9 +36,6 @@ EXPECTED = {
 def check_log(case, text):
     marker = f"P506 PASS {case}"
     lines, passed_at = audit_output(text, marker)
-    errors = summary_errors(text)
-    if errors:
-        raise ValueError(f"{case}: {errors[0]}")
     if any("SubmitHeroIntent" in line for line in lines[passed_at + 1:]):
         raise ValueError(f"{case}: intent after success")
     commands = paired_intents(text)

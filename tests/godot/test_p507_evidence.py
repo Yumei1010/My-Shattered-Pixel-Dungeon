@@ -21,6 +21,15 @@ def request(number, intent="StepOrAttack", run="r1", rejected=False):
             f"DEBUG Completed SubmitHeroIntent:{intent}. {ids} Status={status}; BeforeRevision=0; AfterRevision=1."]
 
 
+def save_events(run, token="b" * 32):
+    ids = f"RunId={run}; RequestId={token};"
+    return ["Dispatching command: SaveActiveRunCommand.",
+            f"Dispatching SaveActiveRunCommand. {ids} SlotId=slot_1.",
+            f"Starting SaveActiveRun. RequestId={token}; ActionId=; RunId={run}; Lifecycle=Active; BeforeRevision=7.",
+            f"Completed SaveActiveRun. {ids} Status=Accepted; ReasonCode=none; BeforeRevision=7; AfterRevision=7.",
+            "Completed command: SaveActiveRunCommand. | Command=SaveActiveRunCommand"]
+
+
 class EvidenceTests(unittest.TestCase):
     def test_interrupts_require_resume_and_no_replay_on_load(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
@@ -74,12 +83,72 @@ class EvidenceTests(unittest.TestCase):
             audit(raw + "\nWARNING: unrelated")
             for failure in ("System.InvalidOperationException: Handle is not initialized.",
                             "Handle is not initialized.", "FATAL: interrupted",
+                            "Log appender 'FileAppender' failed: Cannot access a disposed object.",
+                            "\x1b[31mFileAppender\x1b[0m failed: closed",
                             "WARNING: ObjectDB instances leaked at exit",
                             "Leaked unsafe reference", "1 RID allocations of type Texture were leaked",
                             "resources still in use at exit", 'Condition "!rc_owner" is true'):
                 for log in (f"{failure}\n{raw}", f"{raw}\n{failure}"):
                     with self.subTest(log=log), self.assertRaises(ValueError):
                         audit(log)
+
+    def test_movement_audits_queries_to_eof(self):
+        marker = "P507 PASS focus"
+        command = "QuerySaveSlotSummaryCommand"
+        send, done = f"Dispatching command: {command}.", f"Completed command: {command}."
+        query = f"Dispatching {command}. RequestId={'a' * 32}; SlotId=slot_1."
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(tmp)
+
+            def check(*lines):
+                (folder / "p507_movement--focus.log").write_text("\n".join(lines))
+                evidence.check_log("focus", [], folder)
+
+            check(send, query, marker, done)
+            for rows in ([send, query, marker], [send, marker, done], [marker, done],
+                         [send, query, done, marker, send, query, done]):
+                with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, command):
+                    check(*rows)
+
+    def test_save_requires_each_stage_and_the_same_accepted_request(self):
+        marker = "P507 PASS focus"
+        run, token = "a" * 32, "b" * 32
+        save = save_events(run, token)
+
+        def audit(*lines):
+            evidence.audit_requests("\n".join(lines), marker, [])
+
+        audit(*save, marker)
+        audit(*save[:3], marker, *save[3:])
+        second = [row.replace(token, "c" * 32) for row in save]
+        audit(*save[:3], *second[:3], marker, *second[3:], *save[3:])
+        audit("Starting unrelated probe for SaveActiveRunCommand", marker, "Object name: 'FileAppender'.")
+        bad = [save[:i] + save[i + 1:] for i in range(len(save))]
+        bad += [save + save, save + [save[-1]], save[:2] + [save[3], save[2], save[4]],
+                save[:3] + [save[4], save[3]], save[:2] + [save[2] + " " + save[3], save[4]]]
+        for index, old, new in ((1, "slot_1", "slot_0"), (2, run, "c" * 32), (3, token, "c" * 32),
+                                (3, "Accepted", "Rejected"), (3, "none", "unstable"),
+                                (2, "BeforeRevision=7", "BeforeRevision=8"), (3, "AfterRevision=7", "AfterRevision=8"),
+                                (3, "AfterRevision=7.", "AfterRevision=7. | AfterRevision=8"),
+                                (4, "Command=SaveActiveRunCommand", "Command=OtherCommand")):
+            rows = save.copy()
+            rows[index] = rows[index].replace(old, new)
+            bad.append(rows)
+        for rows in bad:
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "SaveActiveRun"):
+                audit(marker, *rows)
+
+    def test_movement_needs_the_active_slot_even_when_no_save_lines_remain(self):
+        run = "d" * 32
+        for case in ("stairs", "transition", "tome"):
+            marker = f"P507 PASS {case}"
+            rows = request(1, run=run)
+            save = save_events(run)
+            evidence.audit_output("\n".join([*rows, *save, marker]), marker)
+            for bad in ([], save_events("c" * 32), [s.replace("slot_1", "slot_2") for s in save],
+                        save + save_events(run, "e" * 32)):
+                with self.subTest(case=case, bad=bad), self.assertRaisesRegex(ValueError, "SaveActiveRun"):
+                    evidence.audit_output("\n".join([*rows, *bad, marker]), marker)
 
     def test_focus_requires_the_cycle_before_success(self):
         marker = "P507 FOCUS PASS native drag"
@@ -165,7 +234,9 @@ class EvidenceTests(unittest.TestCase):
             for case, intents in evidence.EXPECTED.items():
                 rows = []
                 for i, intent in enumerate(intents):
-                    rows.extend(request(i, intent, rejected=case == "blocked" and i == 1))
+                    rows.extend(request(i, intent, run="a" * 32, rejected=case == "blocked" and i == 1))
+                if case in ("stairs", "transition", "tome"):
+                    rows.extend(save_events("a" * 32))
                 rows.append(f"P507 PASS {case}")
                 (folder / f"p507_movement--{case}.log").write_text("\n".join(rows), encoding="utf-8-sig")
 

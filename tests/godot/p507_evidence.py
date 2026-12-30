@@ -14,6 +14,7 @@ COMPLETE = re.compile(r"Completed SubmitHeroIntent:(\w+)\. " + IDENTITY + r"Stat
 _RESULT = re.compile(COMPLETE.pattern + r" BeforeRevision=([0-9]+); AfterRevision=([0-9]+)\.")
 FAILURE = re.compile(
     r"\b(?:ERROR|FATAL|CRITICAL)\b|Unhandled exception|\b\w*Exception:|Handle is not initialized"
+    r"|\bFileAppender['\"]? failed\b"
     r"|!rc_owner|\bleak(?:ed|s|ing)?\b|still in use at exit|crash_handler|signal \d+",
     re.IGNORECASE,
 )
@@ -29,9 +30,13 @@ EXPECTED = {
 }
 
 
+def _uncolored(line: str) -> str:
+    return re.sub(r"\x1b\[[0-9;]*m", "", line)
+
+
 def runtime_errors(raw: str) -> list[str]:
     """Keep the original failure lines, including colored diagnostics after a success marker."""
-    return [line for line in raw.splitlines() if FAILURE.search(re.sub(r"\x1b\[[0-9;]*m", "", line))]
+    return [line for line in raw.splitlines() if FAILURE.search(_uncolored(line))]
 
 
 def summary_errors(raw: str) -> list[str]:
@@ -40,9 +45,9 @@ def summary_errors(raw: str) -> list[str]:
     sent = completed = 0
     seen = set()
     for i, line in enumerate(raw.splitlines(), 1):
+        line = _uncolored(line)
         if command not in line:
             continue
-        line = re.sub(r"\x1b\[[0-9;]*m", "", line)
         events = list(re.finditer(r"\b(Dispatching(?: command:)?|Completed command:) QuerySaveSlotSummaryCommand\.", line))
         if not events and not any(word in line for word in ("Dispatching", "command:", "Command=")):
             continue
@@ -120,16 +125,83 @@ def paired_intents(raw):
     return results
 
 
+_SAVE_EVENT = re.compile(r"\b(Dispatching command:|Completed command:|Dispatching|Starting|Completed|Faulted) "
+                         r"(SaveActiveRun(?:Command)?)\b")
+
+
+def _audit_saves(lines, marker):
+    """Wrapper messages are anonymous. Match the three inner events by request, even across PASS."""
+    sent = finished = returned = 0
+    seen, pending = set(), {}
+    saves = []
+    for number, line in enumerate(lines, 1):
+        clean = _uncolored(line)
+        if "SaveActiveRun" not in clean:
+            continue
+
+        def require(ok):
+            if not ok:
+                raise ValueError(f"{marker}: invalid SaveActiveRun event at line {number}: {line}")
+
+        events = list(_SAVE_EVENT.finditer(clean))
+        if not events and not re.search(r"\b(?:Command|Operation)=SaveActiveRun(?:Command)?\b", clean):
+            continue
+        require(len(events) == 1)
+        event = events[0]
+        verb, name = event.groups()
+        require(verb != "Faulted" and clean.startswith(".", event.end()))
+        require(name == ("SaveActiveRun" if verb in ("Starting", "Completed") else "SaveActiveRunCommand"))
+        fields = {"Command": "SaveActiveRunCommand", "Operation": "SaveActiveRun"}
+        for key, value in re.findall(r"\b(\w+)=([^,;\s]*)", clean[event.end():]):
+            value = value.removesuffix(".")
+            require(fields.setdefault(key, value) == value)
+        if verb == "Dispatching command:":
+            sent += 1
+        elif verb == "Completed command:":
+            returned += 1
+            require(returned <= finished)
+        else:
+            run, token = fields.get("RunId", ""), fields.get("RequestId", "")
+            require(all(re.fullmatch(r"[0-9a-f]{32}", key) and int(key, 16) for key in (run, token)))
+            if verb == "Dispatching":
+                require(token not in seen and len(seen) < sent and re.fullmatch("slot_[1-6]", fields.get("SlotId", "")))
+                seen.add(token)
+                saves.append((run, fields["SlotId"]))
+                pending[token] = (run, None)
+            elif verb == "Starting":
+                before = fields.get("BeforeRevision", "")
+                require(pending.get(token) == (run, None) and re.fullmatch("[0-9]+", before))
+                pending[token] = (run, before)
+            else:
+                before = fields.get("BeforeRevision")
+                require(before and pending.pop(token, None) == (run, before)
+                        and fields.get("AfterRevision") == before
+                        and fields.get("Status") == "Accepted" and fields.get("ReasonCode") == "none")
+                finished += 1
+    if sent != returned:
+        raise ValueError(f"{marker}: SaveActiveRun dispatched={sent}, handled={len(seen)}, "
+                         f"finished={finished}, returned={returned}")
+    if marker in ("P507 PASS stairs", "P507 PASS transition", "P507 PASS tome"):
+        # Floor changes and the return from the tome always save the active test slot.
+        intent = DISPATCH.search("\n".join(lines))
+        if not intent or saves != [(intent[1], "slot_1")]:
+            raise ValueError(f"{marker}: expected one SaveActiveRun for this run in slot_1")
+
+
 def audit_output(raw, marker, *, code=0):
     """Check the whole process log, including failures during shutdown after PASS."""
     lines = raw.splitlines()
-    first = next((f"{i}: {line}" for i, line in enumerate(lines, 1) if FAILURE.search(line)), None)
+    first = next((f"{i}: {line}" for i, line in enumerate(lines, 1) if FAILURE.search(_uncolored(line))), None)
     if code != 0 or first:
         raise ValueError(f"{marker}: exit={code}, first error={first}")
     markers = [(i, line) for i, line in enumerate(lines) if re.search(r"\bPASS\b", line)]
     pattern = re.escape(marker) + (r" .+" if marker.endswith(":") else "")
     if len(markers) != 1 or not re.fullmatch(pattern, markers[0][1]):
         raise ValueError(f"{marker}: expected one success marker, got {markers}")
+    errors = summary_errors(raw)
+    if errors:
+        raise ValueError(f"{marker}: {errors[0]}")
+    _audit_saves(lines, marker)
     return lines, markers[0][0]
 
 

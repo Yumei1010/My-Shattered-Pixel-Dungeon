@@ -273,6 +273,19 @@ func _run() -> void:
 			if page.get("LiveDepth") != 2 or page.get("LiveTurnCount") != turns or resume.visible:
 				_fail("Floor change retained an action")
 				return
+			# Depth changes before the floor autosave has finished.
+			var deadline := Time.get_ticks_msec() + 10000
+			var slot := folder.path_join("slot_1.json")
+			var saved
+			while Time.get_ticks_msec() < deadline:
+				await process_frame
+				if not FileAccess.file_exists(slot): continue
+				saved = JSON.parse_string(FileAccess.get_file_as_string(slot))
+				if saved and saved.dungeon.currentFloor.depth == 2: break
+			if not saved or saved.dungeon.currentFloor.depth != 2 or saved.dungeon.turnCount != turns:
+				_fail("Floor autosave did not persist the arrival")
+				return
+			await _wait_frames(3)
 		"reload":
 			if not _find_button(page, "ActionButton").visible:
 				_fail("Quick spell did not survive save")
@@ -291,7 +304,7 @@ func _run() -> void:
 			await _sewer_key(KEY_ESCAPE)
 			await _wait_frames(4)
 			await _click_control(_find_button(page, "SaveAndReturnButton"))
-			if not await _wait_for_scene_name("TitlePage", 400): return
+			if not await _wait_for_saved_title(): return
 			var doc = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
 			var tome = doc.dungeon.hero.equippedArtifact1
 			if tome.curCharges != 1 or not tome.artifact.has("quickSpell"):
