@@ -4173,7 +4173,7 @@
       "source_git_blob": "b0a33944a05f126fa4dad72cc0c99a82b55b4876"
     },
     {
-      "effect_summary": "Consumes unblessed Ankh, inflicts LostInventory, and drops LostBackpack at death location.",
+      "effect_summary": "Consumes the unblessed Ankh, inflicts LostInventory and drops LostBackpack. An unlocked floor keeps the death cell. A locked floor is regenerated and the pack drops at a random respawn cell, falling back to the entrance.",
       "id": "tx__unblessed_ankh_lost_backpack",
       "input_class_refs": [
         "com.shatteredpixel.shatteredpixeldungeon.items.Ankh"
@@ -4401,7 +4401,7 @@
         "availability": "dungeon_room_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Placed inside LaboratoryRoom in chapters 1-5 to unlock Document.ALCHEMY_GUIDE pages.",
+        "preconditions": "LaboratoryRoom targets chapter 2 if at most five pages are missing, otherwise chapter 1. Starting in that chapter, drop the first min(missing, chapter - target + 1) pages still undiscovered.",
         "recipes_producing": [],
         "sources": [
           "room:LaboratoryRoom"
@@ -4478,10 +4478,10 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "AscensionChallenge clears the entire menu. END opens the Amulet scene.",
         "passive_effects": [],
         "summary": "Amulet of Yendor allowing immediate victory or Ascension challenge return to depth 1.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "END 0 turns. First pickup refunds the hero cooldown. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_EQUIPMENT",
@@ -6726,7 +6726,7 @@
         "hero_classes": [
           "HUNTRESS"
         ],
-        "preconditions": "Drops from a previous run's hero bones pile for matching HeroClass.",
+        "preconditions": "Bones uses the fallen hero's saved class regardless of the current hero's class. No remains in daily runs.",
         "recipes_producing": [],
         "sources": [
           "bones_remains:HUNTRESS"
@@ -6744,7 +6744,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Consumed immediately on USE.",
         "passive_effects": [],
-        "summary": "Huntress bones-run remains sprouting healing/seed high grass around hero on use.",
+        "summary": "Huntress remains grow grass on eligible tiles in the surrounding 3x3 area. Among five randomly chosen cells there, eligible terrain with no plant becomes high grass.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -6787,7 +6787,7 @@
         "hero_classes": [
           "DUELIST"
         ],
-        "preconditions": "Drops from a previous run's hero bones pile for matching HeroClass.",
+        "preconditions": "Bones uses the fallen hero's saved class regardless of the current hero's class. No remains in daily runs.",
         "recipes_producing": [],
         "sources": [
           "bones_remains:DUELIST"
@@ -6805,7 +6805,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Consumed immediately on USE.",
         "passive_effects": [],
-        "summary": "Duelist bones-run remains granting temporary melee/weapon charge boost on use.",
+        "summary": "Duelist remains grant PhysicalEmpower for two hits at max(2, lvl/3) extra damage each (integer division). Replaces an existing boost only if total remaining bonus damage increases.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -6978,7 +6978,7 @@
         "hero_classes": [
           "MAGE"
         ],
-        "preconditions": "Drops from a previous run's hero bones pile for matching HeroClass.",
+        "preconditions": "Bones uses the fallen hero's saved class regardless of the current hero's class. No remains in daily runs.",
         "recipes_producing": [],
         "sources": [
           "bones_remains:MAGE"
@@ -6996,7 +6996,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Consumed immediately on USE.",
         "passive_effects": [],
-        "summary": "Mage bones-run remains granting temporary wand recharging on use.",
+        "summary": "Mage remains immediately give each Wand.Charger 1 charge.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -7653,7 +7653,7 @@
         "hero_classes": [
           "ROGUE"
         ],
-        "preconditions": "Drops from a previous run's hero bones pile for matching HeroClass.",
+        "preconditions": "Bones uses the fallen hero's saved class regardless of the current hero's class. No remains in daily runs.",
         "recipes_producing": [],
         "sources": [
           "bones_remains:ROGUE"
@@ -7671,7 +7671,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Consumed immediately on USE.",
         "passive_effects": [],
-        "summary": "Rogue bones-run remains granting temporary artifact recharging on use.",
+        "summary": "Rogue remains immediately apply 4 turns of charging to uncursed artifacts.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -7722,14 +7722,13 @@
       "base_entry_id": "corpse_dust",
       "behavior": {
         "actions": [
-          "DROP",
-          "THROW"
+          "PICKUP"
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "No inventory actions. Inaccessible dust resets spawn power.",
         "passive_effects": [],
-        "summary": "Cursed quest item periodically spawning Wraiths until returned to the Wandmaker.",
+        "summary": "Successful pickup attaches DustGhostSpawner. Detaching the dust dispels the spawner and its wraiths.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -7751,7 +7750,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "DustGhostSpawner persists across revival and saves spawn power while the dust is carried.",
         "stackable": false,
         "tier": null,
         "unique": true,
@@ -7928,9 +7927,9 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Only valid at the matching depth on the main branch.",
         "passive_effects": [],
-        "summary": "Depth-bound key opening crystal doors or crystal chests.",
+        "summary": "Opens a CRYSTAL_DOOR or CRYSTAL_CHEST.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -7952,7 +7951,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "On pickup Notes stores the key by depth instead of adding an inventory stack.",
         "stackable": true,
         "tier": null,
         "unique": true,
@@ -8184,7 +8183,7 @@
         "availability": "quest_gated",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Mined from walls in the Caves MiningLevel sub-branch.",
+        "preconditions": "Mine decorated walls in the Caves MiningLevel. The GNOLL secret room chest contains 4-5 ore. GnollGeomancer can also break decorated walls and release ore.",
         "recipes_producing": [],
         "sources": [
           "quest_item:Blacksmith_MiningLevel"
@@ -8793,7 +8792,7 @@
         "availability": "vault_subbranch",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Dropped by Vault guardians in the Dwarven Vault.",
+        "preconditions": "Dropped by vault guardians and placed in vault treasure rooms.",
         "recipes_producing": [],
         "sources": [
           "quest_item:Imp_VaultLevel"
@@ -8808,10 +8807,10 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "After mirrorUsed, pickup discards the token.",
         "passive_effects": [],
-        "summary": "Vault tokens used to unlock the VaultTokenDoor and boost EscapeCrystal score.",
-        "turn_cost": "1.0 turn",
+        "summary": "Opening VaultTokenDoor requires at least 10 tokens and consumes the whole stack on confirmation. Tokens or the opened door contribute to the escape score.",
+        "turn_cost": "Pickup 1 turn, or 0 if mirrorUsed. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -9487,10 +9486,10 @@
         ],
         "default_action": "USE",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Below 50 points or on cancellation the hero stays. Outside VaultLevel an error is shown and the crystal is removed if no belongings were stored.",
         "passive_effects": [],
-        "summary": "Teleports hero out of the Dwarven Vault back to CityLevel and computes Imp quest reward score.",
-        "turn_cost": "1.0 turn",
+        "summary": "A vault exit requires 50 points and confirmation. From 250 points the hero may select an eligible item to keep. Legacy quests exit directly. Leaving restores the original belongings and fully heals the hero.",
+        "turn_cost": "USE 0 turns",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -9511,7 +9510,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "The crystal stores the original belongings, quickslots, gold and energy separately during the vault trip.",
         "stackable": false,
         "tier": null,
         "unique": true,
@@ -10574,10 +10573,10 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Pickup credits Dungeon.gold and Statistics.goldCollected directly, without requiring a free slot.",
         "passive_effects": [],
         "summary": "Dungeon currency spent at Shopkeepers and earned by selling items or Alchemize.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "1 turn on pickup",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -10598,7 +10597,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Dungeon.gold is saved as a run total. Ground piles retain their quantity until picked up.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -10617,7 +10616,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns on the same depth as a golden chest or treasury door.",
+        "preconditions": "Spawns at the depth of a locked chest.",
         "recipes_producing": [],
         "sources": [
           "room_lock:locked_chest"
@@ -10631,9 +10630,9 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Only valid at the matching depth on the main branch.",
         "passive_effects": [],
-        "summary": "Depth-bound key opening golden chests or special locked rooms.",
+        "summary": "Opens a LOCKED_CHEST.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -10655,7 +10654,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "On pickup Notes stores the key by depth instead of adding an inventory stack.",
         "stackable": true,
         "tier": null,
         "unique": true,
@@ -10674,7 +10673,7 @@
         "availability": "boss_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Guaranteed drop from Goo boss on depth 5.",
+        "preconditions": "Goo on depth 5 drops 2, 3 or 4 (weights 6:3:1). CausticSlime drops one if hero level is at most maxLvl + 2.",
         "recipes_producing": [],
         "sources": [
           "boss_drop:Goo_depth5"
@@ -10953,7 +10952,7 @@
         "availability": "dungeon_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Placed on early Sewers/Entrance floors while Adventurer's Guide pages remain unread.",
+        "preconditions": "Depth 2 entrance supplies GUIDE_SEARCHING if undiscovered. Each regular floor rolls 0.25 * (depth - 1), guaranteed at depth 5 or deeper, for the first other undiscovered page.",
         "recipes_producing": [],
         "sources": [
           "dungeon_drop:EntranceRoom_and_RegularLevel"
@@ -11012,7 +11011,7 @@
         "availability": "depth1_pickup",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns on depth 1 if core Adventurer's Guide pages are not yet unlocked.",
+        "preconditions": "Depth 1 entrance if GUIDE_INTRO is unread or SPDSettings.intro() is true.",
         "recipes_producing": [],
         "sources": [
           "room:Sewers_depth1_entrance"
@@ -11963,9 +11962,9 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Only valid at the matching depth on the main branch.",
         "passive_effects": [],
-        "summary": "Depth-bound key opening regular locked doors on its depth.",
+        "summary": "Opens a LOCKED_DOOR.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -11987,7 +11986,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "On pickup Notes stores the key by depth instead of adding an inventory stack.",
         "stackable": true,
         "tier": null,
         "unique": true,
@@ -12398,7 +12397,7 @@
         "availability": "resurrection_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Dropped at the hero's death cell upon reviving with an unblessed Ankh.",
+        "preconditions": "Revive using an unblessed Ankh. An unlocked floor keeps the death cell. A locked floor is regenerated and the pack drops at a random respawn cell, falling back to the entrance.",
         "recipes_producing": [],
         "sources": [
           "resurrection:unblessed_ankh"
@@ -13036,7 +13035,7 @@
         "availability": "boss_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Guaranteed drop from DM-300 boss on depth 15.",
+        "preconditions": "DM300 on depth 15 drops 2, 3 or 4 (weights 6:3:1). DM201 drops one if hero level is at most maxLvl + 2.",
         "recipes_producing": [],
         "sources": [
           "boss_drop:DM300_depth15"
@@ -16715,7 +16714,7 @@
         "availability": "region_lore_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in Caves (depths 11-14) until all CAVES_EXPLORER lore pages are found.",
+        "preconditions": "Caves (depths 11-14), CAVES_EXPLORER. Requires all guide pages found and incomplete regional lore. Drop the first missing page once per region per run, starting at the region's first depth + round(3 * found / total) on regular floors.",
         "recipes_producing": [],
         "sources": [
           "dungeon_drop:Caves_floors"
@@ -16774,7 +16773,7 @@
         "availability": "region_lore_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in Dwarven City (depths 16-19) until all CITY_WARLOCK lore pages are found.",
+        "preconditions": "Dwarven City (depths 16-19), CITY_WARLOCK. Requires all guide pages found and incomplete regional lore. Drop the first missing page once per region per run, starting at the region's first depth + round(3 * found / total) on regular floors.",
         "recipes_producing": [],
         "sources": [
           "dungeon_drop:City_floors"
@@ -16833,7 +16832,7 @@
         "availability": "region_lore_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in Demon Halls (depths 21-24) until all HALLS_KING lore pages are found.",
+        "preconditions": "Demon Halls (depths 21-24), HALLS_KING. Requires all guide pages found and incomplete regional lore. Drop the first missing page once per region per run, starting at the region's first depth + round(3 * found / total) on regular floors.",
         "recipes_producing": [],
         "sources": [
           "dungeon_drop:Halls_floors"
@@ -16892,7 +16891,7 @@
         "availability": "region_lore_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in Prison (depths 6-9) until all PRISON_WARDEN lore pages are found.",
+        "preconditions": "Prison (depths 6-9), PRISON_WARDEN. Requires all guide pages found and incomplete regional lore. Drop the first missing page once per region per run, starting at the region's first depth + round(3 * found / total) on regular floors.",
         "recipes_producing": [],
         "sources": [
           "dungeon_drop:Prison_floors"
@@ -16951,7 +16950,7 @@
         "availability": "region_lore_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns in Sewers (depths 1-4) until all SEWERS_GUARD lore pages are found.",
+        "preconditions": "Sewers (depths 1-4), SEWERS_GUARD. Requires all guide pages found and incomplete regional lore. Drop the first missing page once per region per run, starting at the region's first depth + round(3 * found / total) on regular floors.",
         "recipes_producing": [],
         "sources": [
           "dungeon_drop:Sewers_floors"
@@ -20273,7 +20272,7 @@
         "hero_classes": [
           "WARRIOR"
         ],
-        "preconditions": "Drops from a previous run's hero bones pile for matching HeroClass.",
+        "preconditions": "Bones uses the fallen hero's saved class regardless of the current hero's class. No remains in daily runs.",
         "recipes_producing": [],
         "sources": [
           "bones_remains:WARRIOR"
@@ -20291,7 +20290,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Consumed immediately on USE.",
         "passive_effects": [],
-        "summary": "Warrior bones-run remains granting temporary Warrior Shielding on use.",
+        "summary": "Warrior remains increase Barrier shielding by round(HT/5).",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -23621,7 +23620,7 @@
         "availability": "boss_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Guaranteed drop from Tengu boss on depth 10.",
+        "preconditions": "Tengu drops the mask on depth 10 only if the hero subclass is NONE.",
         "recipes_producing": [],
         "sources": [
           "boss_drop:Tengu_depth10"
@@ -23637,10 +23636,10 @@
         ],
         "default_action": "WEAR",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Only confirming a subclass consumes the mask.",
         "passive_effects": [],
         "summary": "Grants hero Subclass selection and tier-3 subclass talents when worn.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "WEAR 1 turn after confirmation. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -24337,7 +24336,7 @@
         "hero_classes": [
           "CLERIC"
         ],
-        "preconditions": "Drops from a previous run's hero bones pile for matching HeroClass.",
+        "preconditions": "Bones uses the fallen hero's saved class regardless of the current hero's class. No remains in daily runs.",
         "recipes_producing": [],
         "sources": [
           "bones_remains:CLERIC"
@@ -24355,7 +24354,7 @@
         "environment_effects": [],
         "failure_or_cancel": "Consumed immediately on USE.",
         "passive_effects": [],
-        "summary": "Cleric bones-run remains granting temporary divine shielding/spell charge on use.",
+        "summary": "Cleric remains heal round(HT/10) HP, capped at HT.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -24806,10 +24805,10 @@
         ],
         "default_action": "CAST",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "MagicImmune blocks CAST. Only successful teleportation consumes the beacon.",
         "passive_effects": [],
-        "summary": "Single-use beacon that teleports the hero back to the Vault entrance cell.",
-        "turn_cost": "1.0 turn",
+        "summary": "CAST teleports the hero to the entrance of the current floor.",
+        "turn_cost": "CAST 1 turn on success. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_CONSUMABLES",
@@ -26444,7 +26443,7 @@
         "availability": "quest_or_boss",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns on boss/quest floors (e.g. Tengu/Vault/Blacksmith).",
+        "preconditions": "Dropped by Goo on depth 5.",
         "recipes_producing": [],
         "sources": [
           "room_lock:special_vault_or_prison_door"
@@ -26458,9 +26457,9 @@
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Only valid at the matching depth on the main branch.",
         "passive_effects": [],
-        "summary": "Worn depth-bound key opening special iron-barred or boss-adjacent doors.",
+        "summary": "Opens the LOCKED_EXIT.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -26482,7 +26481,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "On pickup Notes stores the key by depth instead of adding an inventory stack.",
         "stackable": true,
         "tier": null,
         "unique": true,

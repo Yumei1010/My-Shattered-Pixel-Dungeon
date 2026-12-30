@@ -1131,6 +1131,86 @@ class ReportPathProtectionTests(_BaselineIntegrityMixin, unittest.TestCase):
             self.assertEqual(custom_cat.read_bytes(), original_cat_bytes)
 
 
+class QuestSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_remains_use_the_fallen_hero_class(self) -> None:
+        catalog, *_ = _load_committed()
+        remains = {e["id"]: e for e in catalog["playable_entries"] if e["category"] == "remains"}
+        effects = {
+            "bow_fragment": ("five", "no plant", "high grass"),
+            "broken_hilt": ("PhysicalEmpower", "max(2, lvl/3)", "two hits"),
+            "broken_staff": ("Wand.Charger", "1 charge"),
+            "cloak_scrap": ("uncursed", "4 turns"),
+            "seal_shard": ("Barrier", "round(HT/5)"),
+            "torn_page": ("round(HT/10)", "HP"),
+        }
+        self.assertEqual(set(remains), set(effects))
+        for key, tokens in effects.items():
+            with self.subTest(item=key):
+                e = remains[key]
+                self.assertIn("fallen hero", e["acquisition"]["preconditions"])
+                self.assertIn("daily", e["acquisition"]["preconditions"])
+                self.assertEqual(e["behavior"]["actions"], ["DROP", "THROW", "USE"])
+                for word in tokens:
+                    self.assertIn(word, e["behavior"]["summary"])
+
+    def test_notes_and_pickups(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key, lock in (("iron_key", "LOCKED_DOOR"), ("golden_key", "LOCKED_CHEST"),
+                          ("crystal_key", "CRYSTAL_DOOR"), ("worn_key", "LOCKED_EXIT")):
+            with self.subTest(item=key):
+                e = entries[key]
+                self.assertIn(lock, e["behavior"]["summary"])
+                self.assertIn("main branch", e["behavior"]["failure_or_cancel"])
+                self.assertIn("Notes", e["lifecycle"]["persistence_notes"])
+        self.assertIn("Goo", entries["worn_key"]["acquisition"]["preconditions"])
+        self.assertNotIn("door", entries["golden_key"]["behavior"]["summary"].lower())
+        self.assertIn("Dungeon.gold", entries["gold"]["lifecycle"]["persistence_notes"])
+        dust = entries["corpse_dust"]["behavior"]
+        self.assertEqual(dust["actions"], ["PICKUP"])
+        self.assertIn("DustGhostSpawner", dust["summary"])
+        self.assertIn("AscensionChallenge", entries["amulet"]["behavior"]["failure_or_cancel"])
+        self.assertIn("END 0", entries["amulet"]["behavior"]["turn_cost"])
+        tx = {r["id"]: r for r in catalog["non_alchemy_transformations"]}
+        for text in (entries["lost_backpack"]["acquisition"]["preconditions"],
+                     tx["tx__unblessed_ankh_lost_backpack"]["effect_summary"]):
+            for word in ("locked", "death cell", "entrance"):
+                self.assertIn(word, text)
+
+    def test_vault_and_quest_conditions(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key, tokens in {
+            "dwarf_token": ("mirrorUsed", "at least 10", "whole stack", "treasure"),
+            "escape_crystal": ("50 points", "250 points", "USE 0", "quickslots"),
+            "vault_beacon": ("current floor", "MagicImmune", "success"),
+            "dark_gold": ("GNOLL", "4-5", "GnollGeomancer"),
+            "goo_blob": ("CausticSlime", "maxLvl + 2", "6:3:1"),
+            "metal_shard": ("DM201", "maxLvl + 2", "6:3:1"),
+            "tengus_mask": ("NONE", "confirmation"),
+        }.items():
+            with self.subTest(item=key):
+                e = entries[key]
+                text = " ".join((e["acquisition"]["preconditions"], e["behavior"]["summary"],
+                                 e["behavior"]["turn_cost"], e["behavior"]["failure_or_cancel"],
+                                 e["lifecycle"]["persistence_notes"]))
+                for word in tokens:
+                    self.assertIn(word, text)
+
+    def test_journal_page_gates(self) -> None:
+        catalog, *_ = _load_committed()
+        conditions = {e["id"]: e["acquisition"]["preconditions"] for e in catalog["playable_entries"]}
+        self.assertIn("SPDSettings.intro()", conditions["guidebook"])
+        self.assertIn("GUIDE_SEARCHING", conditions["guide_page"])
+        self.assertIn("0.25 * (depth - 1)", conditions["guide_page"])
+        self.assertIn("chapter - target + 1", conditions["alchemy_page"])
+        for region in ("sewers", "prison", "caves", "city", "halls"):
+            with self.subTest(region=region):
+                gate = conditions["region_lore_page_" + region]
+                for word in ("all guide pages", "once per region per run", "round(3 * found / total)"):
+                    self.assertIn(word, gate)
+
+
 class BagSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def test_backpack_capacity_and_overflow(self) -> None:
         catalog, *_ = _load_committed()

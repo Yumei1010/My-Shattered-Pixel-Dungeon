@@ -107,6 +107,17 @@ CSHARP_ID_MAP: dict[str, tuple[str, str]] = {
 }
 
 
+# InterlevelScene.resurrect and RegularLevel.createItems share these rules across rows.
+_LOST_PACK_POSITION = (
+    "An unlocked floor keeps the death cell. A locked floor is regenerated and the pack "
+    "drops at a random respawn cell, falling back to the entrance."
+)
+_REGION_LORE_GATE = (
+    "Requires all guide pages found and incomplete regional lore. Drop the first missing page once per "
+    "region per run, starting at the region's first depth + round(3 * found / total) on regular floors."
+)
+
+
 OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
     f"{PKG}actors.hero.Belongings$Backpack": {
         "id": "backpack",
@@ -166,7 +177,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": ["P3-01"],
         "sources": ["resurrection:unblessed_ankh"],
         "hero_classes": [],
-        "preconditions": "Dropped at the hero's death cell upon reviving with an unblessed Ankh.",
+        "preconditions": "Revive using an unblessed Ankh. " + _LOST_PACK_POSITION,
         "availability": "resurrection_drop",
         "actions": ["PICKUP"],
         "passive_effects": ["Picking up clears LostInventory debuff and restores access/passive buffs of locked inventory."],
@@ -277,7 +288,11 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": ["P3-07"],
         "sources": ["room:LaboratoryRoom"],
         "hero_classes": [],
-        "preconditions": "Placed inside LaboratoryRoom in chapters 1-5 to unlock Document.ALCHEMY_GUIDE pages.",
+        "preconditions": (
+            "LaboratoryRoom targets chapter 2 if at most five pages are missing, otherwise chapter 1. "
+            "Starting in that chapter, drop the first min(missing, chapter - target + 1) pages still "
+            "undiscovered."
+        ),
         "availability": "dungeon_room_drop",
         "actions": ["PICKUP"],
         "passive_effects": ["Unlocks the corresponding Alchemy Guide journal page on pickup."],
@@ -294,7 +309,10 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["dungeon_drop:EntranceRoom_and_RegularLevel"],
         "hero_classes": [],
-        "preconditions": "Placed on early Sewers/Entrance floors while Adventurer's Guide pages remain unread.",
+        "preconditions": (
+            "Depth 2 entrance supplies GUIDE_SEARCHING if undiscovered. Each regular floor rolls 0.25 * "
+            "(depth - 1), guaranteed at depth 5 or deeper, for the first other undiscovered page."
+        ),
         "availability": "dungeon_drop",
         "actions": ["PICKUP"],
         "passive_effects": ["Unlocks an Adventurer's Guide page on pickup."],
@@ -311,7 +329,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["room:Sewers_depth1_entrance"],
         "hero_classes": [],
-        "preconditions": "Spawns on depth 1 if core Adventurer's Guide pages are not yet unlocked.",
+        "preconditions": "Depth 1 entrance if GUIDE_INTRO is unread or SPDSettings.intro() is true.",
         "availability": "depth1_pickup",
         "actions": ["PICKUP"],
         "passive_effects": ["Unlocks the core 7 Adventurer's Guide tutorial pages on pickup."],
@@ -328,7 +346,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["dungeon_drop:Sewers_floors"],
         "hero_classes": [],
-        "preconditions": "Spawns in Sewers (depths 1-4) until all SEWERS_GUARD lore pages are found.",
+        "preconditions": "Sewers (depths 1-4), SEWERS_GUARD. " + _REGION_LORE_GATE,
         "availability": "region_lore_drop",
         "actions": ["PICKUP"],
         "passive_effects": ["Unlocks a Sewers lore page in Document.SEWERS_GUARD on pickup."],
@@ -345,7 +363,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["dungeon_drop:Prison_floors"],
         "hero_classes": [],
-        "preconditions": "Spawns in Prison (depths 6-9) until all PRISON_WARDEN lore pages are found.",
+        "preconditions": "Prison (depths 6-9), PRISON_WARDEN. " + _REGION_LORE_GATE,
         "availability": "region_lore_drop",
         "actions": ["PICKUP"],
         "passive_effects": ["Unlocks a Prison lore page in Document.PRISON_WARDEN on pickup."],
@@ -362,7 +380,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["dungeon_drop:Caves_floors"],
         "hero_classes": [],
-        "preconditions": "Spawns in Caves (depths 11-14) until all CAVES_EXPLORER lore pages are found.",
+        "preconditions": "Caves (depths 11-14), CAVES_EXPLORER. " + _REGION_LORE_GATE,
         "availability": "region_lore_drop",
         "actions": ["PICKUP"],
         "passive_effects": ["Unlocks a Caves lore page in Document.CAVES_EXPLORER on pickup."],
@@ -379,7 +397,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["dungeon_drop:City_floors"],
         "hero_classes": [],
-        "preconditions": "Spawns in Dwarven City (depths 16-19) until all CITY_WARLOCK lore pages are found.",
+        "preconditions": "Dwarven City (depths 16-19), CITY_WARLOCK. " + _REGION_LORE_GATE,
         "availability": "region_lore_drop",
         "actions": ["PICKUP"],
         "passive_effects": ["Unlocks a City lore page in Document.CITY_WARLOCK on pickup."],
@@ -396,7 +414,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["dungeon_drop:Halls_floors"],
         "hero_classes": [],
-        "preconditions": "Spawns in Demon Halls (depths 21-24) until all HALLS_KING lore pages are found.",
+        "preconditions": "Demon Halls (depths 21-24), HALLS_KING. " + _REGION_LORE_GATE,
         "availability": "region_lore_drop",
         "actions": ["PICKUP"],
         "passive_effects": ["Unlocks a Demon Halls lore page in Document.HALLS_KING on pickup."],
@@ -1210,7 +1228,7 @@ NON_ALCHEMY_TRANSFORMATIONS_23: tuple[dict[str, object], ...] = (
         "input_expand": [f"{PKG}items.Ankh"],
         "output_expand": [f"{PKG}items.LostBackpack"],
         "preconditions": "Hero suffers fatal damage while holding an unblessed Ankh.",
-        "effect_summary": "Consumes unblessed Ankh, inflicts LostInventory, and drops LostBackpack at death location.",
+        "effect_summary": "Consumes the unblessed Ankh, inflicts LostInventory and drops LostBackpack. " + _LOST_PACK_POSITION,
         "p3_owner": "P3-08",
     },
     {
@@ -1475,7 +1493,15 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
             "instead of 0.875. Missile durability multiplier is 1.2."
         ),
     },
-    f"{PKG}items.Amulet": {"sources": ["level_spawn:LastLevel_depth26"], "preconditions": "Placed at a fixed position on depth 26 after defeating Yog-Dzewa on depth 25.", "availability": "endgame_objective", "actions": ["DROP", "THROW", "END"], "summary": "Amulet of Yendor allowing immediate victory or Ascension challenge return to depth 1."},
+    f"{PKG}items.Amulet": {
+        "sources": ["level_spawn:LastLevel_depth26"],
+        "preconditions": "Placed at a fixed position on depth 26 after defeating Yog-Dzewa on depth 25.",
+        "availability": "endgame_objective",
+        "actions": ["DROP", "THROW", "END"],
+        "summary": "Amulet of Yendor allowing immediate victory or Ascension challenge return to depth 1.",
+        "turn_cost": "END 0 turns. First pickup refunds the hero cooldown. DROP or THROW 1 turn.",
+        "failure_or_cancel": "AscensionChallenge clears the entire menu. END opens the Amulet scene.",
+    },
     f"{PKG}items.artifacts.CloakOfShadows": {"sources": ["starting_inventory:ROGUE", "quest_reward:VaultMirror:ROGUE"], "preconditions": "Rogue starting artifact and Rogue VaultMirror reward. Listed in Generator.Category.ARTIFACT with default weight 0.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "STEALTH"], "summary": "Grants Invisibility while active and uses charge over time."},
     f"{PKG}items.artifacts.HolyTome": {"sources": ["starting_inventory:CLERIC", "quest_reward:VaultMirror:CLERIC"], "preconditions": "Cleric starting artifact and Cleric VaultMirror reward. Listed in Generator.Category.ARTIFACT with default weight 0.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "CAST"], "summary": "Casts Cleric spells from tiers 1-4 according to unlocked abilities."},
     f"{PKG}items.weapon.melee.MagesStaff": {
@@ -1534,13 +1560,50 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.food.FrozenCarpaccio": {"sources": ["world_element:Frost_on_MysteryMeat"], "preconditions": "Produced when MysteryMeat on ground freezes.", "availability": "world_transformation", "summary": "Chilled 150-hunger meat granting a random buff (Invisibility, Barkskin, Heal, or Cure)."},
     f"{PKG}items.food.StewedMeat": {"sources": ["alchemy:StewedMeat_one_two_three"], "preconditions": "Brewed from 1-3 MysteryMeat in an alchemy pot.", "availability": "alchemy_only", "summary": "Stewed 150-hunger meat cooked safely via alchemy."},
     f"{PKG}items.food.MeatPie": {"sources": ["alchemy:MeatPie_Recipe"], "preconditions": "Brewed from Pasty/PhantomMeat + Ration + Meat + 6 Energy.", "availability": "alchemy_only", "summary": "Hearty 900-hunger meal granting the WellFed buff (+HP regen/max-HP sustain)."},
-    f"{PKG}items.Gold": {"sources": ["generator:GOLD", "dungeon_loot", "shop_sell"], "preconditions": "Spawns throughout all depths, chests, and enemy drops.", "availability": "universal", "actions": ["PICKUP"], "summary": "Dungeon currency spent at Shopkeepers and earned by selling items or Alchemize."},
+    f"{PKG}items.Gold": {
+        "sources": ["generator:GOLD", "dungeon_loot", "shop_sell"],
+        "preconditions": "Spawns throughout all depths, chests, and enemy drops.",
+        "availability": "universal",
+        "actions": ["PICKUP"],
+        "summary": "Dungeon currency spent at Shopkeepers and earned by selling items or Alchemize.",
+        "turn_cost": "1 turn on pickup",
+        "failure_or_cancel": "Pickup credits Dungeon.gold and Statistics.goldCollected directly, without requiring a free slot.",
+        "persistence_notes": "Dungeon.gold is saved as a run total. Ground piles retain their quantity until picked up.",
+    },
     f"{PKG}items.EnergyCrystal": {"sources": ["room:LaboratoryRoom", "alchemy_energize"], "preconditions": "Spawns in Laboratory rooms and drops from enemies/chests.", "availability": "universal", "actions": ["PICKUP"], "summary": "Alchemical energy resource stored into Alchemy.availableEnergy on pickup."},
     f"{PKG}items.Dewdrop": {"sources": ["terrain:HighGrass_trample"], "preconditions": "Drops from trampled high grass or WaterOfAwareness/dew rooms.", "availability": "universal", "actions": ["PICKUP"], "summary": "Heals hero directly (if Waterskin full/missing) or fills Waterskin by +1..+2 drops."},
-    f"{PKG}items.keys.IronKey": {"sources": ["room_lock:regular_locked_door"], "preconditions": "Spawns on the same depth as its matching locked door.", "availability": "universal", "actions": ["PICKUP"], "summary": "Depth-bound key opening regular locked doors on its depth."},
-    f"{PKG}items.keys.GoldenKey": {"sources": ["room_lock:locked_chest"], "preconditions": "Spawns on the same depth as a golden chest or treasury door.", "availability": "universal", "actions": ["PICKUP"], "summary": "Depth-bound key opening golden chests or special locked rooms."},
-    f"{PKG}items.keys.CrystalKey": {"sources": ["room_lock:crystal_door_or_chest"], "preconditions": "Spawns on the same depth as crystal doors or crystal choice chests.", "availability": "universal", "actions": ["PICKUP"], "summary": "Depth-bound key opening crystal doors or crystal chests."},
-    f"{PKG}items.keys.WornKey": {"sources": ["room_lock:special_vault_or_prison_door"], "preconditions": "Spawns on boss/quest floors (e.g. Tengu/Vault/Blacksmith).", "availability": "quest_or_boss", "actions": ["PICKUP"], "summary": "Worn depth-bound key opening special iron-barred or boss-adjacent doors."},
+    f"{PKG}items.keys.IronKey": {
+        "sources": ["room_lock:regular_locked_door"],
+        "preconditions": "Spawns on the same depth as its matching locked door.",
+        "availability": "universal",
+        "actions": ["PICKUP"],
+        "summary": "Opens a LOCKED_DOOR.",
+        "failure_or_cancel": "Only valid at the matching depth on the main branch.",
+    },
+    f"{PKG}items.keys.GoldenKey": {
+        "sources": ["room_lock:locked_chest"],
+        "preconditions": "Spawns at the depth of a locked chest.",
+        "availability": "universal",
+        "actions": ["PICKUP"],
+        "summary": "Opens a LOCKED_CHEST.",
+        "failure_or_cancel": "Only valid at the matching depth on the main branch.",
+    },
+    f"{PKG}items.keys.CrystalKey": {
+        "sources": ["room_lock:crystal_door_or_chest"],
+        "preconditions": "Spawns on the same depth as crystal doors or crystal choice chests.",
+        "availability": "universal",
+        "actions": ["PICKUP"],
+        "summary": "Opens a CRYSTAL_DOOR or CRYSTAL_CHEST.",
+        "failure_or_cancel": "Only valid at the matching depth on the main branch.",
+    },
+    f"{PKG}items.keys.WornKey": {
+        "sources": ["room_lock:special_vault_or_prison_door"],
+        "preconditions": "Dropped by Goo on depth 5.",
+        "availability": "quest_or_boss",
+        "actions": ["PICKUP"],
+        "summary": "Opens the LOCKED_EXIT.",
+        "failure_or_cancel": "Only valid at the matching depth on the main branch.",
+    },
     f"{PKG}items.trinkets.TrinketCatalyst": {
         "sources": ["dungeon_drop:Sewers_depth1_to_4"],
         "preconditions": (
@@ -1559,17 +1622,98 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.Torch": {"sources": ["dungeon_loot:DemonHalls", "shop", "challenge:IntoDarkness"], "preconditions": "Guaranteed in Demon Halls (depths 21-24) and under Into Darkness challenge.", "availability": "late_or_challenge", "actions": ["DROP", "THROW", "LIGHT"], "summary": "Lights a bright radius around the hero for 250 turns."},
     f"{PKG}items.Honeypot": {"sources": ["dungeon_loot", "shop"], "preconditions": "Spawns in dungeon rooms and shops.", "availability": "universal", "actions": ["DROP", "THROW", "SHATTER"], "summary": "Shatters on throw/use to spawn a Bee defending the resulting ShatteredPot."},
     f"{PKG}items.Ankh": {"sources": ["shop:depths_6_11_16_20", "secret_room"], "preconditions": "Sold 1 per shop (or rare secret room).", "availability": "shop_progression", "actions": ["DROP", "THROW", "BLESS"], "summary": "Grants second life on fatal damage (see unblessed vs blessed variants)."},
-    f"{PKG}items.quest.CorpseDust": {"sources": ["quest_item:Wandmaker_CorpseDust"], "preconditions": "Found in Prison mass-grave room for Wandmaker quest.", "availability": "quest_gated", "actions": ["DROP", "THROW"], "summary": "Cursed quest item periodically spawning Wraiths until returned to the Wandmaker."},
+    f"{PKG}items.quest.CorpseDust": {
+        "sources": ["quest_item:Wandmaker_CorpseDust"],
+        "preconditions": "Found in Prison mass-grave room for Wandmaker quest.",
+        "availability": "quest_gated",
+        "actions": ["PICKUP"],
+        "summary": "Successful pickup attaches DustGhostSpawner. Detaching the dust dispels the spawner and its wraiths.",
+        "failure_or_cancel": "No inventory actions. Inaccessible dust resets spawn power.",
+        "persistence_notes": "DustGhostSpawner persists across revival and saves spawn power while the dust is carried.",
+    },
     f"{PKG}items.quest.Embers": {"sources": ["quest_item:Wandmaker_NewbornElemental"], "preconditions": "Dropped by Newborn Fire Elemental in Wandmaker quest.", "availability": "quest_gated", "actions": ["DROP", "THROW"], "summary": "Quest item given to Wandmaker for a Wand reward or brewed into SummonElemental."},
     f"{PKG}items.quest.CeremonialCandle": {"sources": ["quest_item:Wandmaker_RitualSite"], "preconditions": "The Wandmaker's ritual quest adds four candles to the level's random drop queue.", "availability": "quest_gated", "actions": ["DROP", "THROW"], "summary": "Place one candle on each of the four cells directly north, east, south and west of the ritual center to summon the Newborn Fire Elemental."},
-    f"{PKG}items.quest.DarkGold": {"sources": ["quest_item:Blacksmith_MiningLevel"], "preconditions": "Mined from walls in the Caves MiningLevel sub-branch.", "availability": "quest_gated", "actions": ["DROP", "THROW"], "summary": "Quest ore mined for the Troll Blacksmith to unlock smithing/reforge favor."},
-    f"{PKG}items.quest.EscapeCrystal": {"sources": ["quest_item:Imp_VaultLevel"], "preconditions": "Given upon entering the Dwarven Vault sub-branch.", "availability": "vault_subbranch", "actions": ["USE"], "summary": "Teleports hero out of the Dwarven Vault back to CityLevel and computes Imp quest reward score."},
-    f"{PKG}items.quest.VaultBeacon": {"sources": ["quest_item:Imp_VaultLevel"], "preconditions": "Found in the Vault entrance room.", "availability": "vault_subbranch", "actions": ["DROP", "THROW", "CAST"], "summary": "Single-use beacon that teleports the hero back to the Vault entrance cell."},
-    f"{PKG}items.quest.DwarfToken": {"sources": ["quest_item:Imp_VaultLevel"], "preconditions": "Dropped by Vault guardians in the Dwarven Vault.", "availability": "vault_subbranch", "actions": ["DROP", "THROW"], "summary": "Vault tokens used to unlock the VaultTokenDoor and boost EscapeCrystal score."},
+    f"{PKG}items.quest.DarkGold": {
+        "sources": ["quest_item:Blacksmith_MiningLevel"],
+        "preconditions": (
+            "Mine decorated walls in the Caves MiningLevel. The GNOLL secret room chest contains 4-5 ore. "
+            "GnollGeomancer can also break decorated walls and release ore."
+        ),
+        "availability": "quest_gated",
+        "actions": ["DROP", "THROW"],
+        "summary": "Quest ore mined for the Troll Blacksmith to unlock smithing/reforge favor.",
+    },
+    f"{PKG}items.quest.EscapeCrystal": {
+        "sources": ["quest_item:Imp_VaultLevel"],
+        "preconditions": "Given upon entering the Dwarven Vault sub-branch.",
+        "availability": "vault_subbranch",
+        "actions": ["USE"],
+        "summary": (
+            "A vault exit requires 50 points and confirmation. From 250 points the hero may select an "
+            "eligible item to keep. Legacy quests exit directly. Leaving restores the original belongings "
+            "and fully heals the hero."
+        ),
+        "turn_cost": "USE 0 turns",
+        "failure_or_cancel": (
+            "Below 50 points or on cancellation the hero stays. Outside VaultLevel an error is shown and the "
+            "crystal is removed if no belongings were stored."
+        ),
+        "persistence_notes": (
+            "The crystal stores the original belongings, quickslots, gold and energy separately during the "
+            "vault trip."
+        ),
+    },
+    f"{PKG}items.quest.VaultBeacon": {
+        "sources": ["quest_item:Imp_VaultLevel"],
+        "preconditions": "Found in the Vault entrance room.",
+        "availability": "vault_subbranch",
+        "actions": ["DROP", "THROW", "CAST"],
+        "summary": "CAST teleports the hero to the entrance of the current floor.",
+        "turn_cost": "CAST 1 turn on success. DROP or THROW 1 turn.",
+        "failure_or_cancel": "MagicImmune blocks CAST. Only successful teleportation consumes the beacon.",
+    },
+    f"{PKG}items.quest.DwarfToken": {
+        "sources": ["quest_item:Imp_VaultLevel"],
+        "preconditions": "Dropped by vault guardians and placed in vault treasure rooms.",
+        "availability": "vault_subbranch",
+        "actions": ["DROP", "THROW"],
+        "summary": (
+            "Opening VaultTokenDoor requires at least 10 tokens and consumes the whole stack on "
+            "confirmation. Tokens or the opened door contribute to the escape score."
+        ),
+        "turn_cost": "Pickup 1 turn, or 0 if mirrorUsed. DROP or THROW 1 turn.",
+        "failure_or_cancel": "After mirrorUsed, pickup discards the token.",
+    },
     f"{PKG}items.quest.ImpStatue": {"sources": ["quest_item:Imp_VaultLevel"], "preconditions": "Found at the final chamber of the Dwarven Vault.", "availability": "vault_subbranch", "actions": ["DROP", "THROW"], "summary": "Escaping with the statuette grants 4000 points and lets the hero choose one eligible item to keep. The vault's ring candidate rolls +2 to +4."},
-    f"{PKG}items.quest.GooBlob": {"sources": ["boss_drop:Goo_depth5"], "preconditions": "Guaranteed drop from Goo boss on depth 5.", "availability": "boss_drop", "actions": ["DROP", "THROW"], "summary": "Boss alchemy reagent used to brew CausticBrew, ArcaneBomb, AquaticRejuvenation, and ArcaneArmor."},
-    f"{PKG}items.TengusMask": {"sources": ["boss_drop:Tengu_depth10"], "preconditions": "Guaranteed drop from Tengu boss on depth 10.", "availability": "boss_drop", "actions": ["DROP", "THROW", "WEAR"], "summary": "Grants hero Subclass selection and tier-3 subclass talents when worn."},
-    f"{PKG}items.quest.MetalShard": {"sources": ["boss_drop:DM300_depth15"], "preconditions": "Guaranteed drop from DM-300 boss on depth 15.", "availability": "boss_drop", "actions": ["DROP", "THROW"], "summary": "Boss alchemy reagent used to brew ShrapnelBomb, CurseInfusion, ReclaimTrap, and WildEnergy."},
+    f"{PKG}items.quest.GooBlob": {
+        "sources": ["boss_drop:Goo_depth5"],
+        "preconditions": (
+            "Goo on depth 5 drops 2, 3 or 4 (weights 6:3:1). CausticSlime drops one if hero level is at most "
+            "maxLvl + 2."
+        ),
+        "availability": "boss_drop",
+        "actions": ["DROP", "THROW"],
+        "summary": "Boss alchemy reagent used to brew CausticBrew, ArcaneBomb, AquaticRejuvenation, and ArcaneArmor.",
+    },
+    f"{PKG}items.TengusMask": {
+        "sources": ["boss_drop:Tengu_depth10"],
+        "preconditions": "Tengu drops the mask on depth 10 only if the hero subclass is NONE.",
+        "availability": "boss_drop",
+        "actions": ["DROP", "THROW", "WEAR"],
+        "summary": "Grants hero Subclass selection and tier-3 subclass talents when worn.",
+        "turn_cost": "WEAR 1 turn after confirmation. DROP or THROW 1 turn.",
+        "failure_or_cancel": "Only confirming a subclass consumes the mask.",
+    },
+    f"{PKG}items.quest.MetalShard": {
+        "sources": ["boss_drop:DM300_depth15"],
+        "preconditions": (
+            "DM300 on depth 15 drops 2, 3 or 4 (weights 6:3:1). DM201 drops one if hero level is at most "
+            "maxLvl + 2."
+        ),
+        "availability": "boss_drop",
+        "actions": ["DROP", "THROW"],
+        "summary": "Boss alchemy reagent used to brew ShrapnelBomb, CurseInfusion, ReclaimTrap, and WildEnergy.",
+    },
     f"{PKG}items.KingsCrown": {"sources": ["boss_drop:DwarfKing_depth20"], "preconditions": "Guaranteed drop from Dwarf King boss on depth 20.", "availability": "boss_drop", "actions": ["DROP", "THROW", "WEAR"], "summary": "Upgrades equipped Armor into hero ClassArmor and unlocks tier-4 ArmorAbility."},
     f"{PKG}items.LiquidMetal": {"sources": ["alchemy:LiquidMetal_Recipe"], "preconditions": "Brewed by melting uncursed MissileWeapons (cost 3 Energy).", "availability": "alchemy_only", "actions": ["DROP", "THROW", "APPLY"], "summary": "Repairs durability and restores lost MissileWeapons in a set when applied."},
     f"{PKG}items.ArcaneResin": {"sources": ["alchemy:ArcaneResin_Recipe"], "preconditions": "Brewed by dissolving uncursed Wands (cost 5 Energy).", "availability": "alchemy_only", "actions": ["DROP", "THROW", "APPLY"], "summary": "Upgrades identified Wands up to +3 (costs level+1 resin per upgrade)."},
@@ -1820,12 +1964,18 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.spells.MagicalInfusion": "Upgrades weapon or armor by +1 without erasing its existing enchantment or glyph.",
     f"{PKG}items.spells.Recycle": "Transmutes a Potion, Scroll, Seed, Runestone, or TippedDart into another of the same pool.",
     # Remains
-    f"{PKG}items.remains.SealShard": "Warrior bones-run remains granting temporary Warrior Shielding on use.",
-    f"{PKG}items.remains.BrokenStaff": "Mage bones-run remains granting temporary wand recharging on use.",
-    f"{PKG}items.remains.CloakScrap": "Rogue bones-run remains granting temporary artifact recharging on use.",
-    f"{PKG}items.remains.BowFragment": "Huntress bones-run remains sprouting healing/seed high grass around hero on use.",
-    f"{PKG}items.remains.BrokenHilt": "Duelist bones-run remains granting temporary melee/weapon charge boost on use.",
-    f"{PKG}items.remains.TornPage": "Cleric bones-run remains granting temporary divine shielding/spell charge on use.",
+    f"{PKG}items.remains.SealShard": "Warrior remains increase Barrier shielding by round(HT/5).",
+    f"{PKG}items.remains.BrokenStaff": "Mage remains immediately give each Wand.Charger 1 charge.",
+    f"{PKG}items.remains.CloakScrap": "Rogue remains immediately apply 4 turns of charging to uncursed artifacts.",
+    f"{PKG}items.remains.BowFragment": (
+        "Huntress remains grow grass on eligible tiles in the surrounding 3x3 area. Among five randomly "
+        "chosen cells there, eligible terrain with no plant becomes high grass."
+    ),
+    f"{PKG}items.remains.BrokenHilt": (
+        "Duelist remains grant PhysicalEmpower for two hits at max(2, lvl/3) extra damage each (integer "
+        "division). Replaces an existing boost only if total remaining bonus damage increases."
+    ),
+    f"{PKG}items.remains.TornPage": "Cleric remains heal round(HT/10) HP, capped at HT.",
 }
 
 
@@ -1903,7 +2053,10 @@ def build_entry_acquisition(
             sources.append("item_transformation")
         if category == "remains":
             sources = [f"bones_remains:{','.join(hero_classes)}"]
-            preconditions = "Drops from a previous run's hero bones pile for matching HeroClass."
+            preconditions = (
+                "Bones uses the fallen hero's saved class regardless of the current hero's class. "
+                "No remains in daily runs."
+            )
             availability = "bones_remains"
         elif class_name == f"{PKG}items.armor.ClothArmor":
             preconditions = (
@@ -2139,6 +2292,7 @@ def build_entry_behavior(
         turn_cost = "1.0 turn"
 
         if "actions" in note:
+            turn_cost = str(note.get("turn_cost", turn_cost))
             actions = list(note["actions"])  # type: ignore[arg-type]
             if "failure_or_cancel" in note:
                 failure_or_cancel = str(note["failure_or_cancel"])
@@ -2321,6 +2475,10 @@ def build_entry_lifecycle(
         pnotes = f"State variant ({variant_spec['variant_key']}) persisted in Item/Hero buff bundle."
     elif class_name == f"{PKG}items.trinkets.TrinketCatalyst":
         pnotes = "The replacement catalyst persists rolled_trinkets until the reward is selected."
+    elif class_name.startswith(f"{PKG}items.keys."):
+        pnotes = "On pickup Notes stores the key by depth instead of adding an inventory stack."
+    elif "persistence_notes" in SPECIFIC_ITEM_NOTES.get(class_name, {}):
+        pnotes = str(SPECIFIC_ITEM_NOTES[class_name]["persistence_notes"])
     elif class_name.startswith(f"{PKG}items.bags."):
         pnotes = (
             "Contents persist in the bag bundle. A bag cannot be selected for retention on unblessed "
