@@ -1263,6 +1263,101 @@ class FoodSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         self.assertNotIn("artifact", entries["pasty__winter_holidays"]["behavior"]["summary"])
 
 
+class PotionSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        catalog, snapshot, *_ = _load_committed()
+        self.entries = {e["id"]: e for e in catalog["playable_entries"]
+                        if e["category"] in ("potion", "exotic_potion")}
+        self.probe = {i["class"]: i for i in snapshot["item_classes"]}
+        self.bases = {v: k.split(".")[-1] for k, v in snapshot["static_maps"]["exotic_potions"].items()}
+
+    def test_known_and_unknown_shortcuts(self) -> None:
+        must_throw = {
+            "potion_frost", "potion_liquid_flame", "potion_toxic_gas", "potion_paralytic_gas",
+            "potion_of_corrosive_gas", "potion_of_snap_freeze", "potion_of_shrouding_fog", "potion_of_storm_clouds",
+        }
+        either = {"potion_levitation", "potion_purity", "potion_of_cleansing"}
+        for key, e in self.entries.items():
+            with self.subTest(item=key):
+                b = e["behavior"]
+                self.assertEqual(self.probe[e["class_name"]]["default_action"], "DRINK")
+                self.assertFalse(b["uses_targeting"])
+                known = "THROW" if key in must_throw else "CHOOSE" if key in either else "DRINK"
+                self.assertEqual(known, b["default_action"])
+                self.assertEqual(b["actions"], ["DROP", "THROW", "DRINK"] + (["CHOOSE"] if key in either else []))
+                self.assertIn("Unknown defaults to DRINK", b["failure_or_cancel"])
+                prompt = {"THROW": "confirm DRINK", "DRINK": "confirm THROW", "CHOOSE": "no confirmation"}
+                self.assertIn(f"Known defaults to {known}", b["failure_or_cancel"])
+                self.assertIn(prompt[known], b["failure_or_cancel"])
+                self.assertIn("THROW 1 turn", b["turn_cost"])
+                if key in either:
+                    self.assertIn("menu", b["turn_cost"])
+                    self.assertIn("0 turns", b["turn_cost"])
+                impact = b["environment_effects"][0]
+                self.assertIn("wells and pits", impact)
+                self.assertEqual("without pressing" in impact, key == "potion_of_storm_clouds")
+
+    def test_drink_selection_and_cancellation(self) -> None:
+        for key, success in (("mastery", "0 turns"), ("dragons_breath", "1 turn"), ("divine_inspiration", "1 turn")):
+            with self.subTest(potion=key):
+                b = self.entries["potion_of_" + key]["behavior"]
+                self.assertIn("DRINK " + success, b["turn_cost"])
+                self.assertIn("known cancellation is free", b["failure_or_cancel"])
+                self.assertIn("Unknown consumes first", b["failure_or_cancel"])
+                if key == "divine_inspiration":
+                    self.assertIn("Back disabled", b["failure_or_cancel"])
+                    self.assertIn("all tiers boosted", b["failure_or_cancel"])
+                else:
+                    self.assertIn("reselect or confirm abandonment for 1 turn", b["failure_or_cancel"])
+
+    def test_potion_effects_and_sources(self) -> None:
+        effects = {
+            "potion_strength": ("STR", "+1"),
+            "potion_healing": ("0.8*HT + 14", "NO_HEALING", "Poison", "Vertigo"),
+            "potion_mind_vision": ("MindVision", "20"),
+            "potion_frost": ("10 Freezing", "3x3"),
+            "potion_liquid_flame": ("2 Fire", "3x3"),
+            "potion_toxic_gas": ("1000 ToxicGas", "1 + scalingDepth()/5"),
+            "potion_haste": ("speed x3", "20"),
+            "potion_invisibility": ("Invisibility", "20"),
+            "potion_levitation": ("Levitation", "20", "1000 ConfusionGas"),
+            "potion_paralytic_gas": ("1000 ParalyticGas", "Paralysis"),
+            "potion_purity": ("BlobImmunity", "20", "distance 3"),
+            "potion_experience": ("maxExp()", "Bless"),
+            "potion_of_mastery": ("SpiritBow", "by 2", "masteryPotionBonus"),
+            "potion_of_shielding": ("Barrier", "0.6*HT + 10", "NO_HEALING"),
+            "potion_of_magical_sight": ("MagicalSight", "50", "12"),
+            "potion_of_snap_freeze": ("Freezing.affect", "Roots", "water"),
+            "potion_of_dragons_breath": ("60 degrees", "6 cells", "Burning", "Cripple"),
+            "potion_of_corrosive_gas": ("25 CorrosiveGas", "2 + scalingDepth()/5", "center"),
+            "potion_of_stamina": ("speed x1.5", "100"),
+            "potion_of_shrouding_fog": ("180 SmokeScreen", "center"),
+            "potion_of_storm_clouds": ("120 StormCloud", "center"),
+            "potion_of_earthen_armor": ("Barkskin", "2 + lvl/3", "50"),
+            "potion_of_cleansing": ("AllyBuff", "LostInventory", "STARVING", "Cleanse 5"),
+            "potion_of_divine_inspiration": ("+2", "subclass", "armor ability"),
+        }
+        self.assertEqual(set(effects), set(self.entries))
+        for key, e in self.entries.items():
+            with self.subTest(item=key):
+                for term in effects[key]:
+                    self.assertIn(term, e["behavior"]["summary"])
+                source = e["acquisition"]["preconditions"]
+                if e["category"] == "potion":
+                    for term in ("3 seeds", "0 energy", "LimitedDrops" if key == "potion_strength" else "ShopRoom"):
+                        self.assertIn(term, source)
+                else:
+                    self.assertIn(self.bases[e["class_name"]], source)
+                    self.assertIn("4 energy", source)
+                    self.assertNotIn("6 energy", source)
+                if key in ("potion_strength", "potion_of_mastery"):
+                    self.assertIn("zero weight", source)
+                else:
+                    self.assertIn("RingOfWealth", source)
+        self.assertIn("COOKING_HP", self.entries["potion_healing"]["acquisition"]["preconditions"])
+
+
 class StoneSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def test_inventory_use_and_throw_activation(self) -> None:
         catalog, *_ = _load_committed()

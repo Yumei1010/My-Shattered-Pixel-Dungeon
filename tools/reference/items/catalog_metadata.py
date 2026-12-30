@@ -1550,12 +1550,19 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     },
     f"{PKG}items.potions.PotionOfStrength": {
         "sources": ["level_guaranteed:LimitedDrops.STRENGTH_POTIONS", "alchemy_recipe", "item_transformation"],
-        "preconditions": "Guaranteed 2 per region via Level.create() (LimitedDrops.STRENGTH_POTIONS); also brewed from Rotberry$Seed (SeedToPotion) or transmuted from PotionOfMastery; prob 0 in POTION so never rolled by random Generator or Recycle.",
+        "preconditions": (
+            "LimitedDrops.STRENGTH_POTIONS schedules two per region on non-boss main floors. "
+            "SeedToPotion uses 3 seeds including Rotberry at 0 energy, or transmute PotionOfMastery. "
+            "Both POTION decks give it zero weight, excluding random drops and Recycle output."
+        ),
         "availability": "guaranteed_progression",
     },
     f"{PKG}items.potions.exotic.PotionOfMastery": {
         "sources": ["alchemy_recipe", "item_transformation"],
-        "preconditions": "Brewed from PotionOfStrength (+4 energy) or transmuted from PotionOfStrength via ScrollOfTransmutation; excluded from ExoticCrystals and Recycle because PotionOfStrength has prob 0.",
+        "preconditions": (
+            "PotionOfStrength plus 4 energy, or transmute PotionOfStrength. Its zero weight excludes "
+            "ExoticCrystals, RingOfWealth random potions and Recycle output."
+        ),
         "availability": "alchemy_or_transmutation",
     },
     f"{PKG}items.scrolls.ScrollOfUpgrade": {
@@ -1961,31 +1968,72 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.trinkets.FerretTuft": "Increases evasion of all characters (both hero and enemies) multiplicatively.",
     f"{PKG}items.trinkets.CrackedSpyglass": "RegularLevel hides floor(Random.Float() + 0.375 * (L + 1)) extra items at trinket level L, possibly zero.",
     # Potions
-    f"{PKG}items.potions.PotionOfStrength": "Permanently increases hero Strength by +1.",
-    f"{PKG}items.potions.PotionOfHealing": "Fully heals hero (scaling over turns) and cures Poison/Bleeding/Cripple/Weakness.",
-    f"{PKG}items.potions.PotionOfMindVision": "Grants Mind Vision revealing all enemies on the floor for 20 turns.",
-    f"{PKG}items.potions.PotionOfFrost": "Shatters into Freezing cold, chilling/freezing targets and cooking MysteryMeat to Carpaccio.",
-    f"{PKG}items.potions.PotionOfLiquidFlame": "Shatters into spreading Fire that ignites targets, burns barricades, and cooks meat.",
-    f"{PKG}items.potions.PotionOfToxicGas": "Shatters into a lingering cloud of Toxic Gas dealing scaling AoE poison damage.",
-    f"{PKG}items.potions.PotionOfHaste": "Grants Haste doubling movement speed for 20 turns.",
+    f"{PKG}items.potions.PotionOfStrength": "Permanently increases hero STR by +1.",
+    f"{PKG}items.potions.PotionOfHealing": (
+        "Cures Poison, Cripple, Weakness, Vulnerable, Bleeding, Blindness, Drowsy, Slow and Vertigo. "
+        "Base Healing is int(0.8*HT + 14) over time, subject to VialOfBlood. NO_HEALING replaces "
+        "healing with Poison for 4 + lvl/2."
+    ),
+    f"{PKG}items.potions.PotionOfMindVision": "MindVision for 20 turns reveals mobs across the floor.",
+    f"{PKG}items.potions.PotionOfFrost": (
+        "Shattering seeds 10 Freezing on each non-solid cell in the 3x3 area. Chill can build to Frost."
+    ),
+    f"{PKG}items.potions.PotionOfLiquidFlame": (
+        "Shattering seeds 2 Fire on each non-solid cell in the 3x3 area. Fire can spread and cook meat."
+    ),
+    f"{PKG}items.potions.PotionOfToxicGas": (
+        "Shattering seeds 1000 ToxicGas at the center. Gas deals 1 + scalingDepth()/5 damage per tick."
+    ),
+    f"{PKG}items.potions.PotionOfHaste": "Haste for 20 turns gives movement speed x3.",
     f"{PKG}items.potions.PotionOfInvisibility": "Grants Invisibility for 20 turns.",
-    f"{PKG}items.potions.PotionOfLevitation": "Grants Levitation over chasms/traps when drunk, or Vertigo confusion gas when thrown.",
-    f"{PKG}items.potions.PotionOfParalyticGas": "Shatters into a cloud of Paralytic Gas stunning characters inside.",
-    f"{PKG}items.potions.PotionOfPurity": "Cleanses harmful blobs in an area on throw or grants BlobImmunity on drink.",
-    f"{PKG}items.potions.PotionOfExperience": "Grants immediate hero XP equal to a full level-up.",
+    f"{PKG}items.potions.PotionOfLevitation": "Drink for Levitation for 20 turns or shatter for 1000 ConfusionGas.",
+    f"{PKG}items.potions.PotionOfParalyticGas": (
+        "Shattering seeds 1000 ParalyticGas at the center, prolonging Paralysis on susceptible targets."
+    ),
+    f"{PKG}items.potions.PotionOfPurity": (
+        "Drink for BlobImmunity for 20 turns or shatter to clear its listed blobs within path distance 3."
+    ),
+    f"{PKG}items.potions.PotionOfExperience": (
+        "Grants maxExp() experience. At level 30 this grants Bless and resets experience to zero."
+    ),
     # Exotic Potions
-    f"{PKG}items.potions.exotic.PotionOfMastery": "Permanently lowers the Strength requirement of a chosen weapon or armor by 2.",
-    f"{PKG}items.potions.exotic.PotionOfShielding": "Grants a large temporary Barrier shield when drunk.",
-    f"{PKG}items.potions.exotic.PotionOfMagicalSight": "Grants Magical Sight revealing enemies and hidden terrain/items through walls.",
-    f"{PKG}items.potions.exotic.PotionOfSnapFreeze": "Freezes and roots targets in a 3x3 area instantly on shatter.",
-    f"{PKG}items.potions.exotic.PotionOfDragonsBreath": "Breathes a long cone of intense fire in a chosen direction.",
-    f"{PKG}items.potions.exotic.PotionOfCorrosiveGas": "Releases an expanding cloud of high-damage Corrosive Gas.",
-    f"{PKG}items.potions.exotic.PotionOfStamina": "Grants Stamina (+50% movement speed for 100 turns).",
-    f"{PKG}items.potions.exotic.PotionOfShroudingFog": "Releases a thick SmokeScreen cloud blocking line of sight.",
-    f"{PKG}items.potions.exotic.PotionOfStormClouds": "Creates spreading Storm Clouds that flood cells with water and disarm traps.",
-    f"{PKG}items.potions.exotic.PotionOfEarthenArmor": "Grants Barkskin physical armor buff scaling with hero level.",
-    f"{PKG}items.potions.exotic.PotionOfCleansing": "Clears all negative debuffs and grants temporary debuff immunity.",
-    f"{PKG}items.potions.exotic.PotionOfDivineInspiration": "Grants +2 bonus talent points in a chosen talent tier (1-4).",
+    f"{PKG}items.potions.exotic.PotionOfMastery": (
+        "Reduce required Strength by 2 for a weapon except SpiritBow, or for armor. "
+        "Items with masteryPotionBonus are ineligible."
+    ),
+    f"{PKG}items.potions.exotic.PotionOfShielding": (
+        "Barrier.setShield(int(0.6*HT + 10)). NO_HEALING substitutes Poison for 4 + lvl/2."
+    ),
+    f"{PKG}items.potions.exotic.PotionOfMagicalSight": "MagicalSight for 50 turns raises sensing range to at least 12.",
+    f"{PKG}items.potions.exotic.PotionOfSnapFreeze": (
+        "Freezing.affect on each non-solid cell in the 3x3 area applies Frost (triple duration in water) "
+        "and clears fire. Characters also receive Roots for twice its base duration."
+    ),
+    f"{PKG}items.potions.exotic.PotionOfDragonsBreath": (
+        "Aim a cone of 60 degrees up to 6 cells. Opens doors, seeds 5 Fire except on adjacent "
+        "nonflammable cells, reignites Burning and applies Cripple for 5 turns."
+    ),
+    f"{PKG}items.potions.exotic.PotionOfCorrosiveGas": (
+        "Seed 25 CorrosiveGas per cell in a 3x3 area at strength 2 + scalingDepth()/5. "
+        "The center receives each solid neighbor's share."
+    ),
+    f"{PKG}items.potions.exotic.PotionOfStamina": "Stamina for 100 turns gives movement speed x1.5.",
+    f"{PKG}items.potions.exotic.PotionOfShroudingFog": (
+        "Seed 180 SmokeScreen per cell in a 3x3 area to block sight. The center receives each solid neighbor's share."
+    ),
+    f"{PKG}items.potions.exotic.PotionOfStormClouds": (
+        "Seed 120 StormCloud per cell in a 3x3 area. The center receives each solid neighbor's share. "
+        "Flood eligible terrain, clear fire and damage FIERY characters."
+    ),
+    f"{PKG}items.potions.exotic.PotionOfEarthenArmor": "Calls Barkskin.conditionallyAppend(hero, 2 + lvl/3, 50).",
+    f"{PKG}items.potions.exotic.PotionOfCleansing": (
+        "Drink or shatter on a character to remove negative buffs except AllyBuff and LostInventory. "
+        "Satisfy Hunger by STARVING and grant Cleanse 5 turns."
+    ),
+    f"{PKG}items.potions.exotic.PotionOfDivineInspiration": (
+        "Boost a tier from 1 to 4 once for +2 talent points. Level requirements apply, plus a subclass "
+        "at tier 3 and an armor ability at tier 4."
+    ),
     # Seeds (11 remaining; Rotberry$Seed in SPECIFIC_ITEM_NOTES)
     f"{PKG}plants.Sungrass$Seed": "Plants Sungrass healing the standing character over time (brews PotionOfHealing).",
     f"{PKG}plants.Fadeleaf$Seed": "Plants Fadeleaf teleporting the triggering character (brews PotionOfMindVision).",
@@ -2295,7 +2343,29 @@ def build_entry_acquisition(
         elif category == "trinket":
             preconditions = "Selected from 4 random options when brewing TrinketCatalyst (or transmuted/upgraded)."
             availability = "trinket_catalyst"
-        elif category == "exotic_potion" or category == "exotic_scroll":
+        elif category == "potion":
+            preconditions = (
+                "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. "
+                "SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion."
+            )
+            if class_name.endswith(".PotionOfHealing"):
+                preconditions += " ShopRoom also stocks one fixed bottle. COOKING_HP can force a brewing reroll."
+            elif class_name.endswith(".PotionOfExperience"):
+                preconditions += " Only the first POTION deck has positive weight."
+            availability = "universal"
+        elif category == "exotic_potion":
+            base = {
+                "Shielding": "Healing", "MagicalSight": "MindVision", "SnapFreeze": "Frost",
+                "DragonsBreath": "LiquidFlame", "CorrosiveGas": "ToxicGas", "Stamina": "Haste",
+                "ShroudingFog": "Invisibility", "StormClouds": "Levitation", "EarthenArmor": "ParalyticGas",
+                "Cleansing": "Purity", "DivineInspiration": "Experience",
+            }[class_name.removeprefix(f"{PKG}items.potions.exotic.PotionOf")]
+            preconditions = (
+                f"Brew PotionOf{base} with 4 energy or transmute it. Other sources include ExoticCrystals "
+                "on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion."
+            )
+            availability = "alchemy_or_random"
+        elif category == "exotic_scroll":
             preconditions = "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers."
             availability = "alchemy_or_trinket"
         elif category == "stone":
@@ -2580,10 +2650,47 @@ def build_entry_behavior(
             passive_effects = [summary]
             turn_cost = "0 turns (passive while carried)"
             failure_or_cancel = "Only one Trinket is obtained per run via TrinketCatalyst."
-        elif category == "potion" or category == "exotic_potion":
+        elif category in ("potion", "exotic_potion"):
+            # Potion.defaultAction() when known differs from the DRINK field read by the probe.
+            potion = class_name.rsplit(".", 1)[-1].removeprefix("PotionOf")
             actions = ["DROP", "THROW", "DRINK"]
-            environment_effects = ["Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."]
-            failure_or_cancel = "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking."
+            turn_cost = "DROP or THROW 1 turn. "
+            if potion == "Mastery":
+                turn_cost += "DRINK 0 turns on success (operate without spend)."
+            else:
+                turn_cost += "DRINK 1 turn on success."
+            if potion in ("ToxicGas", "LiquidFlame", "ParalyticGas", "Frost",
+                          "CorrosiveGas", "SnapFreeze", "ShroudingFog", "StormClouds"):
+                default_action = "THROW"
+                prompt = "confirm DRINK"
+            elif potion in ("Levitation", "Purity", "Cleansing"):
+                default_action = "CHOOSE"
+                actions.append("CHOOSE")
+                turn_cost += " CHOOSE opens the DROP, THROW, DRINK menu from the quickslot (0 turns)."
+                prompt = "no confirmation for either action"
+            else:
+                default_action = "DRINK"
+                prompt = "confirm THROW"
+            failure_or_cancel = (
+                f"Unknown defaults to DRINK without a warning. Known defaults to {default_action}, {prompt}. "
+                "Declining a warning or cancelling a throw costs nothing."
+            )
+            if potion in ("Mastery", "DragonsBreath", "DivineInspiration"):
+                failure_or_cancel += " On DRINK selection, known cancellation is free. Unknown consumes first."
+                if potion == "DivineInspiration":
+                    failure_or_cancel += " Back disabled if unknown. With all tiers boosted, return without spending time."
+                else:
+                    failure_or_cancel += " If unknown, reselect or confirm abandonment for 1 turn."
+            impact = ("Shatters without pressing the cell." if potion == "StormClouds"
+                      else "Presses the cell before shattering.")
+            environment_effects = [
+                impact + " Throws into wells and pits use ordinary item handling. Splash clears Fire "
+                "at impact and removes Burning and Ooze from allies there."
+            ]
+            if not snap_item.get("unique"):
+                environment_effects.append(
+                    "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
+                )
         elif category == "brew_elixir":
             # The JVM probe reads Item.defaultAction. Potion and Brew override the method.
             actions = ["DROP", "THROW"]

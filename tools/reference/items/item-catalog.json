@@ -14648,7 +14648,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion. Only the first POTION deck has positive weight.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -14671,12 +14671,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Grants immediate hero XP equal to a full level-up.",
-        "turn_cost": "1.0 turn",
+        "summary": "Grants maxExp() experience. At level 30 this grants Bless and resets experience to zero.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -14718,7 +14719,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -14739,14 +14740,15 @@
           "THROW",
           "DRINK"
         ],
-        "default_action": "DRINK",
+        "default_action": "THROW",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to THROW, confirm DRINK. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Shatters into Freezing cold, chilling/freezing targets and cooking MysteryMeat to Carpaccio.",
-        "turn_cost": "1.0 turn",
+        "summary": "Shattering seeds 10 Freezing on each non-solid cell in the 3x3 area. Chill can build to Frost.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -14788,7 +14790,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -14811,12 +14813,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Grants Haste doubling movement speed for 20 turns.",
-        "turn_cost": "1.0 turn",
+        "summary": "Haste for 20 turns gives movement speed x3.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -14858,7 +14861,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion. ShopRoom also stocks one fixed bottle. COOKING_HP can force a brewing reroll.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -14881,12 +14884,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Fully heals hero (scaling over turns) and cures Poison/Bleeding/Cripple/Weakness.",
-        "turn_cost": "1.0 turn",
+        "summary": "Cures Poison, Cripple, Weakness, Vulnerable, Bleeding, Blindness, Drowsy, Slow and Vertigo. Base Healing is int(0.8*HT + 14) over time, subject to VialOfBlood. NO_HEALING replaces healing with Poison for 4 + lvl/2.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -14928,7 +14932,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -14951,12 +14955,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
         "summary": "Grants Invisibility for 20 turns.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -14998,7 +15003,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -15017,16 +15022,18 @@
         "actions": [
           "DROP",
           "THROW",
-          "DRINK"
+          "DRINK",
+          "CHOOSE"
         ],
-        "default_action": "DRINK",
+        "default_action": "CHOOSE",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to CHOOSE, no confirmation for either action. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Grants Levitation over chasms/traps when drunk, or Vertigo confusion gas when thrown.",
-        "turn_cost": "1.0 turn",
+        "summary": "Drink for Levitation for 20 turns or shatter for 1000 ConfusionGas.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success. CHOOSE opens the DROP, THROW, DRINK menu from the quickslot (0 turns).",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -15068,7 +15075,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -15089,14 +15096,15 @@
           "THROW",
           "DRINK"
         ],
-        "default_action": "DRINK",
+        "default_action": "THROW",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to THROW, confirm DRINK. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Shatters into spreading Fire that ignites targets, burns barricades, and cooks meat.",
-        "turn_cost": "1.0 turn",
+        "summary": "Shattering seeds 2 Fire on each non-solid cell in the 3x3 area. Fire can spread and cook meat.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -15138,7 +15146,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -15161,12 +15169,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Grants Mind Vision revealing all enemies on the floor for 20 turns.",
-        "turn_cost": "1.0 turn",
+        "summary": "MindVision for 20 turns reveals mobs across the floor.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -15203,10 +15212,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfPurity with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15224,16 +15233,18 @@
         "actions": [
           "DROP",
           "THROW",
-          "DRINK"
+          "DRINK",
+          "CHOOSE"
         ],
-        "default_action": "DRINK",
+        "default_action": "CHOOSE",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to CHOOSE, no confirmation for either action. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Clears all negative debuffs and grants temporary debuff immunity.",
-        "turn_cost": "1.0 turn",
+        "summary": "Drink or shatter on a character to remove negative buffs except AllyBuff and LostInventory. Satisfy Hunger by STARVING and grant Cleanse 5 turns.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success. CHOOSE opens the DROP, THROW, DRINK menu from the quickslot (0 turns).",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15272,10 +15283,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfToxicGas with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15295,14 +15306,15 @@
           "THROW",
           "DRINK"
         ],
-        "default_action": "DRINK",
+        "default_action": "THROW",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to THROW, confirm DRINK. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Releases an expanding cloud of high-damage Corrosive Gas.",
-        "turn_cost": "1.0 turn",
+        "summary": "Seed 25 CorrosiveGas per cell in a 3x3 area at strength 2 + scalingDepth()/5. The center receives each solid neighbor's share.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15341,10 +15353,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfExperience with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15366,12 +15378,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing. On DRINK selection, known cancellation is free. Unknown consumes first. Back disabled if unknown. With all tiers boosted, return without spending time.",
         "passive_effects": [],
-        "summary": "Grants +2 bonus talent points in a chosen talent tier (1-4).",
-        "turn_cost": "1.0 turn",
+        "summary": "Boost a tier from 1 to 4 once for +2 talent points. Level requirements apply, plus a subclass at tier 3 and an armor ability at tier 4.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15410,10 +15423,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfLiquidFlame with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15435,12 +15448,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing. On DRINK selection, known cancellation is free. Unknown consumes first. If unknown, reselect or confirm abandonment for 1 turn.",
         "passive_effects": [],
-        "summary": "Breathes a long cone of intense fire in a chosen direction.",
-        "turn_cost": "1.0 turn",
+        "summary": "Aim a cone of 60 degrees up to 6 cells. Opens doors, seeds 5 Fire except on adjacent nonflammable cells, reignites Burning and applies Cripple for 5 turns.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15479,10 +15493,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfParalyticGas with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15504,12 +15518,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Grants Barkskin physical armor buff scaling with hero level.",
-        "turn_cost": "1.0 turn",
+        "summary": "Calls Barkskin.conditionallyAppend(hero, 2 + lvl/3, 50).",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15548,10 +15563,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfMindVision with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15573,12 +15588,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Grants Magical Sight revealing enemies and hidden terrain/items through walls.",
-        "turn_cost": "1.0 turn",
+        "summary": "MagicalSight for 50 turns raises sensing range to at least 12.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15620,7 +15636,7 @@
         "availability": "alchemy_or_transmutation",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from PotionOfStrength (+4 energy) or transmuted from PotionOfStrength via ScrollOfTransmutation; excluded from ExoticCrystals and Recycle because PotionOfStrength has prob 0.",
+        "preconditions": "PotionOfStrength plus 4 energy, or transmute PotionOfStrength. Its zero weight excludes ExoticCrystals, RingOfWealth random potions and Recycle output.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15641,12 +15657,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing. On DRINK selection, known cancellation is free. Unknown consumes first. If unknown, reselect or confirm abandonment for 1 turn.",
         "passive_effects": [],
-        "summary": "Permanently lowers the Strength requirement of a chosen weapon or armor by 2.",
-        "turn_cost": "1.0 turn",
+        "summary": "Reduce required Strength by 2 for a weapon except SpiritBow, or for armor. Items with masteryPotionBonus are ineligible.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 0 turns on success (operate without spend).",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15685,10 +15701,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfHealing with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15710,12 +15726,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Grants a large temporary Barrier shield when drunk.",
-        "turn_cost": "1.0 turn",
+        "summary": "Barrier.setShield(int(0.6*HT + 10)). NO_HEALING substitutes Poison for 4 + lvl/2.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15754,10 +15771,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfInvisibility with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15777,14 +15794,15 @@
           "THROW",
           "DRINK"
         ],
-        "default_action": "DRINK",
+        "default_action": "THROW",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to THROW, confirm DRINK. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Releases a thick SmokeScreen cloud blocking line of sight.",
-        "turn_cost": "1.0 turn",
+        "summary": "Seed 180 SmokeScreen per cell in a 3x3 area to block sight. The center receives each solid neighbor's share.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15823,10 +15841,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfFrost with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15846,14 +15864,15 @@
           "THROW",
           "DRINK"
         ],
-        "default_action": "DRINK",
+        "default_action": "THROW",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to THROW, confirm DRINK. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Freezes and roots targets in a 3x3 area instantly on shatter.",
-        "turn_cost": "1.0 turn",
+        "summary": "Freezing.affect on each non-solid cell in the 3x3 area applies Frost (triple duration in water) and clears fire. Characters also receive Roots for twice its base duration.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15892,10 +15911,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfHaste with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15917,12 +15936,13 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Grants Stamina (+50% movement speed for 100 turns).",
-        "turn_cost": "1.0 turn",
+        "summary": "Stamina for 100 turns gives movement speed x1.5.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -15961,10 +15981,10 @@
     },
     {
       "acquisition": {
-        "availability": "alchemy_or_trinket",
+        "availability": "alchemy_or_random",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Brewed from base Potion/Scroll (+4/+6 energy) or dropped when ExoticCrystals triggers.",
+        "preconditions": "Brew PotionOfLevitation with 4 energy or transmute it. Other sources include ExoticCrystals on a matching POTION roll, RingOfWealth and Recycle of a different exotic potion.",
         "recipes_producing": [
           "recipe__potion_to_exotic"
         ],
@@ -15984,14 +16004,15 @@
           "THROW",
           "DRINK"
         ],
-        "default_action": "DRINK",
+        "default_action": "THROW",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Shatters without pressing the cell. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to THROW, confirm DRINK. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Creates spreading Storm Clouds that flood cells with water and disarm traps.",
-        "turn_cost": "1.0 turn",
+        "summary": "Seed 120 StormCloud per cell in a 3x3 area. The center receives each solid neighbor's share. Flood eligible terrain, clear fire and damage FIERY characters.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "EXOTIC_POTIONS",
@@ -16035,7 +16056,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -16056,14 +16077,15 @@
           "THROW",
           "DRINK"
         ],
-        "default_action": "DRINK",
+        "default_action": "THROW",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to THROW, confirm DRINK. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Shatters into a cloud of Paralytic Gas stunning characters inside.",
-        "turn_cost": "1.0 turn",
+        "summary": "Shattering seeds 1000 ParalyticGas at the center, prolonging Paralysis on susceptible targets.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -16105,7 +16127,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -16124,16 +16146,18 @@
         "actions": [
           "DROP",
           "THROW",
-          "DRINK"
+          "DRINK",
+          "CHOOSE"
         ],
-        "default_action": "DRINK",
+        "default_action": "CHOOSE",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to CHOOSE, no confirmation for either action. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Cleanses harmful blobs in an area on throw or grants BlobImmunity on drink.",
-        "turn_cost": "1.0 turn",
+        "summary": "Drink for BlobImmunity for 20 turns or shatter to clear its listed blobs within path distance 3.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success. CHOOSE opens the DROP, THROW, DRINK menu from the quickslot (0 turns).",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -16175,7 +16199,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Guaranteed 2 per region via Level.create() (LimitedDrops.STRENGTH_POTIONS); also brewed from Rotberry$Seed (SeedToPotion) or transmuted from PotionOfMastery; prob 0 in POTION so never rolled by random Generator or Recycle.",
+        "preconditions": "LimitedDrops.STRENGTH_POTIONS schedules two per region on non-boss main floors. SeedToPotion uses 3 seeds including Rotberry at 0 energy, or transmute PotionOfMastery. Both POTION decks give it zero weight, excluding random drops and Recycle output.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -16197,12 +16221,12 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to DRINK, confirm THROW. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Permanently increases hero Strength by +1.",
-        "turn_cost": "1.0 turn",
+        "summary": "Permanently increases hero STR by +1.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
@@ -16244,7 +16268,7 @@
           "POTION"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "POTION pool, ShopRoom random rolls, RingOfWealth, Recycle or transmutation of the exotic form. SeedToPotion uses 3 seeds at 0 energy. Mixed seeds may roll a random potion.",
         "recipes_producing": [
           "recipe__seed_to_potion"
         ],
@@ -16265,14 +16289,15 @@
           "THROW",
           "DRINK"
         ],
-        "default_action": "DRINK",
+        "default_action": "THROW",
         "environment_effects": [
-          "Can be thrown to shatter on target tile (extinguishing fire on friendly splash)."
+          "Presses the cell before shattering. Throws into wells and pits use ordinary item handling. Splash clears Fire at impact and removes Burning and Ooze from allies there.",
+          "Frost can shatter a potion in the main backpack outside VaultLevel with inventory access."
         ],
-        "failure_or_cancel": "Helpful potions prompt confirmation before throwing; hazardous potions prompt before drinking.",
+        "failure_or_cancel": "Unknown defaults to DRINK without a warning. Known defaults to THROW, confirm DRINK. Declining a warning or cancelling a throw costs nothing.",
         "passive_effects": [],
-        "summary": "Shatters into a lingering cloud of Toxic Gas dealing scaling AoE poison damage.",
-        "turn_cost": "1.0 turn",
+        "summary": "Shattering seeds 1000 ToxicGas at the center. Gas deals 1 + scalingDepth()/5 damage per tick.",
+        "turn_cost": "DROP or THROW 1 turn. DRINK 1 turn on success.",
         "uses_targeting": false
       },
       "catalog_group": "POTIONS",
