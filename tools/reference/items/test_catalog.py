@@ -1709,6 +1709,46 @@ class WandSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
 
 
 class EquipmentSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+
+    def test_class_armor_delegates_ability_and_separates_transfer(self) -> None:
+        catalog, *_ = _load_committed()
+        armor = {e["id"]: e["behavior"] for e in catalog["playable_entries"] if e["category"] == "armor" and e["id"].endswith("_armor")}
+        cases = {
+            "warrior": "Endure 3 turns",
+            "rogue": "Death Mark 0 turns",
+            "mage": "Warp Beacon",
+            "duelist": "Challenge 0 turns",
+            "huntress": "Spectral Blades uses attackDelay",
+            "cleric": "active artifact",
+        }
+        self.assertEqual(set(armor), {hero + "_armor" for hero in cases})
+        for hero, example in cases.items():
+            with self.subTest(hero=hero):
+                entry = armor[hero + "_armor"]
+                for token in ("DETACH 0", "TRANSFER 1", "ABILITY", example):
+                    self.assertIn(token, entry["turn_cost"])
+                for token in ("low charge", "itself", "A curse prevents"):
+                    self.assertIn(token, entry["failure_or_cancel"])
+
+    def test_shard_loot_multiplier_counts_trackers_and_caps(self) -> None:
+        catalog, *_ = _load_committed()
+        entry = next(e["behavior"] for e in catalog["playable_entries"] if e["id"] == "shard_of_oblivion")
+        self.assertEqual([entry["summary"]], entry["passive_effects"])
+        for token in ("loot", "1 + 0.2", "level + 1", "WandUseTracker", "ThrownUseTracker"):
+            self.assertIn(token, entry["summary"])
+
+    def test_summon_elemental_recall_does_not_spend_a_copy(self) -> None:
+        catalog, *_ = _load_committed()
+        spells = [e for e in catalog["playable_entries"] if e["id"].startswith("summon_elemental")]
+        self.assertEqual(len(spells), 5)
+        for spell in spells:
+            with self.subTest(spell=spell["id"]):
+                entry = spell["behavior"]
+                for token in ("InvisAlly", "1 turn without consuming", "1 turn and 1 copy", "IMBUE 0"):
+                    self.assertIn(token, entry["turn_cost"])
+                for token in ("MagicImmune blocks CAST only", "empty passable neighbor", "nothing"):
+                    self.assertIn(token, entry["failure_or_cancel"])
+
     def test_ring_and_ordinary_armor_removal_exceptions(self) -> None:
         catalog, *_ = _load_committed()
         rings = [e for e in catalog["playable_entries"] if e["category"] == "ring"]

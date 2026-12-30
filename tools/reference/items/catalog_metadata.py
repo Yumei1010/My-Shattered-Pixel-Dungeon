@@ -1970,7 +1970,11 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.trinkets.EyeOfNewt": "Reduces hero torch/view distance while granting short-range mind vision through walls.",
     f"{PKG}items.trinkets.SaltCube": "Slows natural HP regeneration while greatly reducing hero hunger drain.",
     f"{PKG}items.trinkets.VialOfBlood": "Increases total healing from Healing/Waterskin/Wells while spreading healing over turns.",
-    f"{PKG}items.trinkets.ShardOfOblivion": "Prevents automatic equipment ID by use while boosting un-ID'd gear/loot bonuses.",
+    f"{PKG}items.trinkets.ShardOfOblivion": (
+        "Suppresses passive equipment identification. Multiplies loot chance by 1 + 0.2 * min(count, level + 1). "
+        "Count unidentified equipped weapons (both slots), armor, ring and misc, plus one each for "
+        "WandUseTracker and ThrownUseTracker."
+    ),
     f"{PKG}items.trinkets.ChaoticCenser": "Periodically targets an active non-passive enemy and releases gas on a visible cell at path distance 2-6. Possible effects include Regrowth.",
     f"{PKG}items.trinkets.FerretTuft": "Increases evasion of all characters (both hero and enemies) multiplicatively.",
     f"{PKG}items.trinkets.CrackedSpyglass": "RegularLevel hides floor(Random.Float() + 0.375 * (L + 1)) extra items at trinket level L, possibly zero.",
@@ -2604,6 +2608,17 @@ def action_conditions(class_name: str, classes: dict[str, dict[str, object]]) ->
     return conditions
 
 
+# ClassArmor.execute delegates ABILITY to the selected ArmorAbility.
+_CLASS_ARMOR_TIMING = {
+    "WarriorArmor": "Endure 3 turns.",
+    "MageArmor": "Warp Beacon can teleport without spending a turn.",
+    "RogueArmor": "Death Mark 0 turns.",
+    "HuntressArmor": "Spectral Blades uses attackDelay.",
+    "DuelistArmor": "Challenge 0 turns. Elemental Strike uses attackDelay.",
+    "ClericArmor": "Trinity Spirit Form takes 1 turn for rings or Chalice and delegates timing to the active artifact otherwise.",
+}
+
+
 # EquipableItem.doUnequip is shared by weapons, armor and rings.
 _CURSED_UNEQUIP = (
     "A curse prevents unequipping only without MagicImmune and if (inventory is not lost "
@@ -2930,6 +2945,25 @@ def build_entry_behavior(
         turn_cost = "TIP 1 turn on success. " + _MISSILE_DELAY
     elif class_name == f"{PKG}items.BrokenSeal":
         turn_cost = "AFFIX 0 turns. INFO_WINDOW is the quickslot default (0 turns), not a menu action."
+    elif class_name == f"{PKG}items.spells.SummonElemental":
+        turn_cost = (
+            "IMBUE 0 turns. CAST takes 1 turn without consuming a copy to recall an existing InvisAlly elemental, "
+            "or 1 turn and 1 copy to summon a new one."
+        )
+        failure_or_cancel = (
+            "MagicImmune blocks CAST only. A blocked CAST or lack of an empty passable neighbor costs nothing. "
+            "IMBUE consumes one selected reagent on success and nothing on cancellation."
+        )
+    elif category == "armor" and "ABILITY" in actions:
+        turn_cost = (
+            "EQUIP and UNEQUIP 1 turn each, DETACH 0 turns, TRANSFER 1 turn on success. "
+            "ABILITY follows the selected skill. " + _CLASS_ARMOR_TIMING[class_name.rsplit(".", 1)[-1]]
+        )
+        failure_or_cancel = (
+            "Choosing a skill, attempting a chosen skill while unequipped or at low charge, "
+            "cancelling TRANSFER or selecting the armor itself costs no turn. "
+            + _CURSED_UNEQUIP
+        )
     elif category == "artifact":
         turn_cost, failure_or_cancel = _ARTIFACT_USE[class_name.removeprefix(f"{PKG}items.artifacts.")]
 
