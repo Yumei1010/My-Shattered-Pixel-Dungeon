@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-30 · refactor · [P6-01](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`96675936` 的 [P3-05 神器显示](../acceptance/reports/P6-01-names.md)与历史受控行为分项复核。另见 [P3-06 饰品](../acceptance/reports/P6-01-trinket.md)、[P3-04 黄金莲投击](../acceptance/reports/P6-01-lotus.md)。P3-02 合堆、露珠和花瓣顺序、星花操作与历史单人项继续复核，平台材料仍缺。
+
 2026-12-30 · refactor · [P6-01](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`19dda743` 的 [P2-03 战士天赋和护盾](../acceptance/reports/P6-01-warrior.md)完成独立复核。继续复验黄金莲与涂药飞镖的交互、其他物品族和平台证据。
 
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`47bd5171` 修复[四袋收纳](submissions/P6-01-bags.md)并完成 [P3-01 分项复验](../acceptance/reports/P6-01-bags.md)。继续 P2-03 返工、其余历史复核与平台证据。

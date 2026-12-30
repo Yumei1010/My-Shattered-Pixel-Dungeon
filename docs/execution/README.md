@@ -2,6 +2,15 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。在 `e0ea306c` 上交接三项。产品截至 `96675936`，复核归属、旧版失败、输入与回退见各报告。
+
+- [黄金莲与涂药飞镖](../acceptance/reports/P6-01-lotus.md) 按 `67a0b052` 复核投击、下一击、详情和存读。P3-02 的另一个反例是两堆残损涂药镖合堆少返普通镖，含黄金莲保护后拾回。复查双方耐久、满包溢出、迟到请求、快捷栏与读档，不能据首击正确签收合堆。
+- [饰品](../acceptance/reports/P6-01-trinket.md) 历史 A/B 限 `ddbb62cb` 上的受控范围，脚本退出另验 `a8031a8b`。[神器](../acceptance/reports/P6-01-names.md) 历史 A/B 与 `96675936` 显示返工分列。历史单人项已有 P1-02 至 07、FAST-002、P2-01 至 05、P3-01、05、06 的分项复核，仍按各报告范围。
+- 接手先核北京时间、并发、工作区、远端及祖先。P3-03 的露珠及 P3-05 的花瓣在新落地和合堆时都应沉到同格下方。星花回放也要按实际格心核对取消、踩踏与投掷。已发现旧引擎若干脚本输出 PASS 仍有退出泄漏或续局异常，需按版本和错误分别复核。
+- 继续 P3-02、03、04、07、08 的历史和增量核验。另查英语界面仍用中文的通用穿戴成功日志。Windows FAST-003 / P4-04、P3-10 同环境差分及 P5-04 至 10 同版双端材料见[退回清单](submissions/P6-01.md#p6-01-b-退回清单)。P6-02 至 04 及 P7 仍未开放。
+
+### 前次交接 · P2-03 战士规则
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。在 `aa078575` 上完成 [P2-03 战士返工](submissions/P6-01-warrior.md)。产品 `19dda743` 已按指定提交[独立复核](../acceptance/reports/P6-01-warrior.md)。
 
 - 接手先查北京时间、并发、工作区、远端及祖先。先核对 P3-04 黄金莲与 P3-02 涂药飞镖。resume_bomb 在 `47bd5171` 的 Zap、Throw 和存读实测 7 项中 3 错。+5 黄金莲下致盲镖首击剩余耐久应约 66.666，实测 49.999。两次取整改为在保护效果之后一次取整，复验枪套、戒指、无莲花对照和腐莓镖。两批共用投掷文件，后者必须基于战士修订。
@@ -770,6 +779,9 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P3-05 神器显示 | [交付](submissions/P6-01-names.md) · [独立复核](../acceptance/reports/P6-01-names.md) |
+| P6-01-B · P3-04 黄金莲与涂药飞镖 | [交付](submissions/P6-01-lotus.md) · [独立复核](../acceptance/reports/P6-01-lotus.md) |
+| P6-01-B · P3-06 饰品历史与回放退出 | [交付](submissions/P6-01-trinket.md) · [独立复核](../acceptance/reports/P6-01-trinket.md) |
 | P6-01-B · P2-03 战士规则 | [交付](submissions/P6-01-warrior.md) · [独立复核](../acceptance/reports/P6-01-warrior.md) |
 | P6-01-B · P3-01 物品与四袋收纳 | [交付](submissions/P6-01-bags.md) · [独立复核](../acceptance/reports/P6-01-bags.md) |
 | P6-01-B · P2-05 投放和正式隔离 | [交付](submissions/P6-01-lab.md) · [独立复核](../acceptance/reports/P6-01-lab.md) |
