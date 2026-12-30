@@ -35,7 +35,7 @@ internal static class AdventureText
             {
                 foreach (var line in Arrival(detail)) yield return line;
             }
-            else yield return detail == null ? new(text, NewLine: true) : Format(detail, text);
+            else yield return detail == null ? new(EquipmentText(text), NewLine: true) : Format(detail, text);
         }
     }
 
@@ -99,6 +99,32 @@ internal static class AdventureText
             if (Matches(value) && Table("items").TryGetValue(key, out var label))
                 return label + name[value.Length..];
         return name;
+    }
+
+    // 穿戴记录只存当时可见的名称。切换语言后仍沿用当时的外观、等级和诅咒提示。
+    private static string EquipmentText(string text)
+    {
+        const string artifact = "你装备了 _";
+        const string ring = "你佩戴了 _";
+        const string end = "_。";
+        const string curse = " 不好！它带有 _诅咒_，无法直接卸下！";
+        if (Language == "zhs") return text;
+        bool isRing = text.StartsWith(ring, StringComparison.Ordinal);
+        if (!isRing && !text.StartsWith(artifact, StringComparison.Ordinal)) return text;
+
+        bool cursed = text.EndsWith(end + curse, StringComparison.Ordinal);
+        if (!cursed && !text.EndsWith(end, StringComparison.Ordinal)) return text;
+        int start = isRing ? ring.Length : artifact.Length;
+        int stop = text.Length - end.Length - (cursed ? curse.Length : 0);
+        if (stop <= start) return text;
+        string name = text[start..stop];
+        if (name.Contains('_')) return text;
+        bool marked = cursed && name.StartsWith("诅咒", StringComparison.Ordinal);
+        string label = Item(marked ? name["诅咒".Length..] : name);
+        if (marked) label = Local("", "詛咒", "cursed ") + label;
+        string line = Local(text, $"你{(isRing ? "佩戴" : "裝備")}了 _{label}_。", $"You equip _{label}_.");
+        if (!cursed) return line;
+        return line + " " + T(isRing ? "items.rings.ring.equip_cursed" : "items.artifacts.artifact.equip_cursed");
     }
 
     private static AdventureLine Format(AdventureMessage message, string fallback)

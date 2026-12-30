@@ -13,6 +13,13 @@ const ACTIONS := {
 }
 
 
+# --equip-log <语言> 只验未诅咒的零级圣杯或骷髅钥匙，避免依赖后续神器技能。
+const EQUIP_LOG := {
+	"chalice_of_blood": {"zhs": "你装备了 蓄血圣杯。", "zht": "你裝備了 蓄血聖盃。", "eng": "You equip chalice of blood."},
+	"skeleton_key": {"zhs": "你装备了 骷髅钥匙。", "zht": "你裝備了 骷髏鑰匙。", "eng": "You equip skeleton key."},
+}
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty() or not FileAccess.file_exists(args[0]):
@@ -22,7 +29,12 @@ func _run() -> void:
 	var initial: Dictionary = JSON.parse_string(raw).dungeon.hero
 	var source: Dictionary = initial.backpack.back()
 	var id: String = source.definitionId
-	if id not in ACTIONS or initial.cell != 908 or initial.heroClassId != "warrior" or source.level != 0:
+	var equip_log := args.has("--equip-log")
+	if equip_log and (args.size() < 3 or args[1] != "--equip-log" or id not in EQUIP_LOG \
+			or args[2] not in EQUIP_LOG[id] or source.get("cursed", false)):
+		_fail("Expected a chalice or skeleton key and --equip-log zhs, zht or eng.")
+		return
+	if (not equip_log and id not in ACTIONS) or initial.cell != 908 or initial.heroClassId != "warrior" or source.level != 0:
 		_fail("Unexpected artifact fixture: " + id)
 		return
 	if id == "dried_rose":
@@ -39,11 +51,26 @@ func _run() -> void:
 	writer.store_string(raw)
 	writer.close()
 	OS.set_environment("SPD_SAVE_DIR", folder)
+	if equip_log:
+		var prefs := FileAccess.open(folder.path_join("desktop.json"), FileAccess.WRITE)
+		if not prefs:
+			_fail("Cannot prepare equipment language settings.")
+			return
+		prefs.store_string(JSON.stringify({"Language": args[2], "SystemFont": true, "Zoom": 2}))
+		prefs.close()
 	if change_scene_to_file(TITLE_SCENE_PATH) != OK:
 		_fail("Cannot open title page.")
 		return
 	var page := await _continue_seed_slot()
 	if not page or not await _press_all(page, ["Items3", "ActionEquip"]) or not await _settled(page, 1):
+		return
+	if equip_log:
+		var hud := page.find_child("GameLogLabel", true, false) as RichTextLabel
+		if not hud or not hud.is_visible_in_tree() or not hud.get_parsed_text().contains(EQUIP_LOG[id][args[2]]):
+			_fail("Expected localized equipment feedback for %s in %s." % [id, args[2]])
+			return
+		await _capture_save("equip-" + id + "-" + args[2])
+		await _close_dungeon_sample("EQUIPMENT LOG SMOKE PASS " + id + " " + args[2])
 		return
 	# 详情按原版省去“设快捷”。从空槽选装备，触屏可直接长按装备绑定。
 	if id == "chalice_of_blood":
