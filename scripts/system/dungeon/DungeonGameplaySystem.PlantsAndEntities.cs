@@ -70,7 +70,7 @@ public sealed partial class DungeonGameplaySystem
         if (plant.Kind == PlantKind.Rotberry)
             PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
                 ItemDefinitionId.SeedRotberry, 1, 0, true, false), cell);
-        else if (rng.NextFloat() < SeedPreservation(floor, cell) && plant.Kind is not (PlantKind.Dewcatcher or PlantKind.Seedpod or PlantKind.BlandfruitBush))
+        else if (rng.NextFloat() < floor.LotusPreservation(cell) && plant.Kind is not (PlantKind.Dewcatcher or PlantKind.Seedpod or PlantKind.BlandfruitBush))
             PlaceLooseItem(floor, ItemInstance.Create(dungeon.AllocateItemId(runId),
                 PlantCatalog.ToSeedDefinitionId(plant.Kind), 1, 0, true, false), cell);
         return plant;

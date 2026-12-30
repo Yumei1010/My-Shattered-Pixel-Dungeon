@@ -670,6 +670,77 @@ public sealed class WandLifecycleTests : EquipmentCommandFixture
     }
 
     [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    public async Task P304_LotusDetailsTrackRemainingUsesAndPosition(int level)
+    {
+        int center = Lane();
+        await Act(HeroIntent.Zap(Wand(WandRegrowth, level).ItemId, center));
+        var id = Give(BlindingDart, 4).ItemId;
+        void Check(int left, int max)
+        {
+            var info = Dungeon.BuildViewSnapshot().Hero.Backpack.Single(i => i.ItemId == id).EquipmentStats!;
+            Assert.Equal((left, max), (info.RemainingUses, info.MaxUses));
+        }
+        Check(3, 3);
+        foreach (int left in new[] { 2, 1, 3 })
+        {
+            await Act(HeroIntent.Throw(id, Target().Cell));
+            await Resume();
+            Check(left, 3);
+        }
+        var lotus = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Lotus);
+        lotus.Hp = 0;
+        Check(1, 1);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task P304_LotusDestinationProtectsFirstCheckOnly(int count, bool ringEquipped)
+    {
+        int center = Lane();
+        if (ringEquipped)
+        {
+            var ring = ItemInstance.Create(Dungeon.AllocateItemId(Run), RingSharpshooting, 1, 5, true, false);
+            Assert.True(Bag.TryCollect(ring));
+            await Act(HeroIntent.Equip(ring.ItemId));
+        }
+        await Act(HeroIntent.Zap(Wand(WandRegrowth, 5).ItemId, center));
+        var lotus = Assert.Single(Floor.Mobs.Values, m => m.Kind == MobKind.Lotus);
+        lotus.Cell = Hero.Cell + 6;
+        var id = Give(BlindingDart, count).ItemId;
+        if (count == 1)
+        {
+            var mob = Target();
+            await Act(HeroIntent.Throw(id, mob.Cell));
+            await Resume();
+            Assert.Equal(89.999f, Assert.Single(Floor.Mobs[mob.ActorId].StuckMissiles).Durability, 3);
+            return;
+        }
+
+        for (int hit = 1; hit <= 3; hit++)
+        {
+            var enemy = Target();
+            int prior = enemy.StuckMissiles.Count;
+            await Act(HeroIntent.Throw(id, enemy.Cell));
+            await Resume();
+            var remaining = Bag.FindInBackpack(id)!;
+            var stuck = Floor.Mobs[enemy.ActorId].StuckMissiles;
+            Assert.Equal(prior + 1, stuck.Count);
+            Assert.Equal(!ringEquipped && hit == 2 ? Dart : BlindingDart, stuck[^1].DefinitionId);
+            Assert.Equal(count - hit, remaining.Quantity);
+            if (ringEquipped)
+                Assert.Equal(100f - hit * 25.001f, remaining.Durability, 3);
+            else if (hit == 2)
+                Assert.Equal(100f, remaining.Durability);
+            else
+                Assert.InRange(remaining.Durability, float.Epsilon, .001f);
+        }
+    }
+
+    [Theory]
     [MemberData(nameof(LotusDartUses))]
     public async Task P304_LotusDartWearKeepsStackAndProjectileAcrossReload(int level, bool stored, string tip, int uses)
     {

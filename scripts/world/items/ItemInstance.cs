@@ -199,8 +199,15 @@ public sealed class ItemInstance
     internal void DamageFromExplosion(float wear) => Durability = Math.Max(1, Durability - 9 * wear);
 
     // 每堆只有一枚可以有损耗。拆分投出时消耗母堆的耐久，损坏时销毁飞出的那枚。
-    public bool ApplyMissileWear(ItemInstance? parent, float wear)
+    public bool ApplyMissileWear(ItemInstance? parent, float wear, float? stackWear = null)
     {
+        if (parent != null && stackWear is { } cost && parent.Durability > wear)
+        {
+            // 原版两次消耗不同时可能留下非正数。保留本次镖头和下次耗尽语义，存档要求严格正值。
+            parent.Durability -= cost;
+            if (parent.Durability <= 0) parent.Durability = .001f;
+            return true;
+        }
         if (wear <= 0) return true;
         var owner = parent ?? this;
         owner.Durability -= wear;

@@ -698,7 +698,10 @@ public sealed class DungeonModel
                 min = EquipmentRules.AugmentedDamage(min, item.Augment);
                 max = EquipmentRules.AugmentedDamage(max, item.Augment);
             }
-            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0, item.Augment, item.Modifier);
+            float preservation = DartRules.IsTipped(def.Id) && def.Id != ItemDefinitionId.RotDart
+                ? CurrentFloor.LotusPreservation(hero.Cell) : 0;
+            float wear = EquipmentRules.MissileWear(def, effectiveLevel, belongings, item.ContainerId != 0,
+                item.Augment, item.Modifier, preservation);
             lastThrow = item.Durability <= 50f && item.Durability <= wear && wear > 0;
             int Uses(float durability) => wear > 0 ? (int)MathF.Ceiling(durability / wear) : 0;
             stats = new(def.Tier, min, max,

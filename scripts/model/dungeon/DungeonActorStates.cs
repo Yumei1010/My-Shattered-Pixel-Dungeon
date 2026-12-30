@@ -935,6 +935,16 @@ public sealed record KeyWall(TerrainType Original, int Turns);
 
 public sealed partial class FloorRuntimeState
 {
+    internal float LotusPreservation(int cell)
+    {
+        float chance = 0;
+        foreach (var lotus in Mobs.Values)
+            if (lotus is { IsAlive: true, Kind: MobKind.Lotus, Summon: { Level: var level } }
+                && Size.EuclideanDistanceSquared(cell, lotus.Cell) <= (long)level * level)
+                chance = Math.Max(chance, .4f + .04f * level);
+        return Math.Min(1, chance);
+    }
+
     internal IEnumerable<(string Id, int InstanceId, ArtifactState State)> EnumerateArtifacts()
     {
         foreach (var item in Items.Concat(FallingItems))

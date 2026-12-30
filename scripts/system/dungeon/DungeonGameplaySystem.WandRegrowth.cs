@@ -18,16 +18,6 @@ namespace MyShatteredPixelDungeon.scripts.system.dungeon;
 
 public sealed partial class DungeonGameplaySystem
 {
-    private static float SeedPreservation(FloorRuntimeState floor, int cell)
-    {
-        float chance = 0;
-        foreach (var lotus in floor.Mobs.Values)
-            if (lotus is { IsAlive: true, Kind: MobKind.Lotus, Summon: { Level: var level } }
-                && SquaredDistance(floor.Size, cell, lotus.Cell) <= (long)level * level)
-                chance = Math.Max(chance, .4f + .04f * level);
-        return Math.Min(1, chance);
-    }
-
     private void PlantWithLotus(RunId runId, DungeonModel dungeon, FloorRuntimeState floor, HeroState hero,
         ActorModel actors, SimulationModel simulation, int cell, PlantKind kind, IRandomStream rng,
         List<DungeonFeedbackEvent> feedback)
@@ -35,7 +25,7 @@ public sealed partial class DungeonGameplaySystem
         floor.Plants.Add(cell, new() { Cell = cell, Kind = kind });
         if (floor.Visibility.IsVisible(cell))
             feedback.Add(new(DungeonFeedbackKind.PlantGrown, cell, cell));
-        if ((cell == hero.Cell || FindAliveMobAt(floor, cell) != null) && SeedPreservation(floor, cell) > 0)
+        if ((cell == hero.Cell || FindAliveMobAt(floor, cell) != null) && floor.LotusPreservation(cell) > 0)
             TryTriggerPlantAtCell(runId, dungeon, floor, hero, actors, simulation, cell, rng, feedback);
     }
 

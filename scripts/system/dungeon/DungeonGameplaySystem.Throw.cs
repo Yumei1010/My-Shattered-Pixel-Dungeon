@@ -123,10 +123,12 @@ public sealed partial class DungeonGameplaySystem
 
         var parentStack = isStackedThrow ? sourceStack : null;
         var def = thrown.Definition;
-        float preservation = DartRules.IsTipped(def.Id) && def.Id != ItemDefinitionId.RotDart
-            ? Math.Max(SeedPreservation(floor, hero.Cell), SeedPreservation(floor, hitCell)) : 0;
-        var wear = isMissile ? EquipmentRules.MissileWear(def, thrown.EquipmentLevel, hero.Belongings, holstered,
-            thrown.Augment, thrown.Modifier, preservation) : 0;
+        bool lotusApplies = DartRules.IsTipped(def.Id) && def.Id != ItemDefinitionId.RotDart;
+        float atSource = lotusApplies ? floor.LotusPreservation(hero.Cell) : 0;
+        float protection = lotusApplies ? Math.Max(atSource, floor.LotusPreservation(hitCell)) : 0;
+        float Wear(float preserved) => EquipmentRules.MissileWear(def, thrown.EquipmentLevel, hero.Belongings,
+            holstered, thrown.Augment, thrown.Modifier, preserved);
+        var wear = isMissile ? Wear(protection) : 0;
         var throwDelay = emptyThrowTime;
         if (def.Id == ItemDefinitionId.Shuriken && !BuffRules.HasBuff(hero.Buffs, BuffKind.ShurikenCooldown))
         {
@@ -345,7 +347,9 @@ public sealed partial class DungeonGameplaySystem
 
         void SettleHit(MobState? targetMob)
         {
-            var survived = thrown.ApplyMissileWear(parentStack, wear);
+            // TippedDart 首次判定耗尽时就清除了落点，母堆实际扣损只计起点。
+            float? stackWear = parentStack != null && protection > atSource ? Wear(atSource) : null;
+            var survived = thrown.ApplyMissileWear(parentStack, wear, stackWear);
             if (!survived && DartRules.IsTipped(def.Id))
             {
                 thrown.DefinitionId = ItemDefinitionId.Dart;
