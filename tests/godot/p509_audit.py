@@ -7,7 +7,7 @@ from pathlib import Path
 import struct
 import zlib
 
-from p509 import CASES, runs
+from p509 import CASES, check_output, runs
 
 
 def require(condition, message):
@@ -208,15 +208,14 @@ def check_case(folder, identifier):
         require(run == dict(script=script, args=args, status=0, expected=expected, matched=True, errors=[]),
                 f"{log}: unexpected exit or arguments")
         text = log.read_text(errors="replace")
-        markers = [line for line in text.splitlines() if line.startswith("P509 PASS ")]
-        require(markers == ["P509 PASS " + expected], f"{log}: missing, duplicate or wrong marker")
+        passed, errors = check_output(text, expected)
+        require(passed, f"{log}: missing, duplicate or wrong marker")
+        require(not errors, f"{log}: {errors[:2]}")
         if suite == "intro" and "--read" in args:
             steps = [line for line in text.splitlines() if line.startswith("P509 GUIDE ")]
             require(steps == ["P509 GUIDE 3 wheel steps = 30"], f"{log}: incorrect guide scroll distance")
         if "--pickup" in args or name in ("first", "double", "seeded", "repeat", "rat"):
             check_flight(log, text, "BackpackToolButton" if name == "rat" else "HudJournalButton", size)
-        for error in ("ERROR:", "FATAL:", "Unhandled exception", "Leaked unsafe", "ObjectDB instances leaked"):
-            require(error not in text, f"{log}: {error}")
     shots = list((folder / "saves").glob("*.png"))
     needed = checkpoints(suite, name)
     missing = needed.difference(path.stem for path in shots)

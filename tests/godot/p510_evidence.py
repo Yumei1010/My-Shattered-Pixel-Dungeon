@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 
 from p505_evidence import GODOT, LANGUAGES, SIZES, check_frames, require
+from p510_route import paired_intents
 
 SEED = 20260401
 LABELS = {"eng": "Throwing Stone", "zhs": "投石", "zht": "石子"}
@@ -19,6 +20,7 @@ REQUESTS = ["WalkToCell", "ThrowItem", "WalkToCell", "PickUp", "RestStep"]
 CAPTURES = """title about select warrior option input typed ok intro fold restore fold2 restore2 start stone
 rest foldbag openbag normal last lastcancel hover0 edge0 hover1 edge1 restore-edge examine no-examine move
 aim cancel reaim flight throw pickup pause returned list details continued wait pause2 end""".split()
+# Used by p510_rejections to select the captured tokens for mutation.
 INTENT = re.compile(r"Completed SubmitHeroIntent:(\w+)\. RunId=([a-f0-9]{32}); RequestId=([a-f0-9]{32}); "
                     r"Status=Accepted; ReasonCode=none; BeforeRevision=(\d+); AfterRevision=(\d+)\.")
 
@@ -158,13 +160,12 @@ def godot(folder, lang, zoom, turn, cell, revision):
 
 
 def requests(log, run):
-    require(not any(s in log for s in ("ERROR:", "FATAL:", "Unhandled exception", "Leaked unsafe")), "engine error")
-    commands = INTENT.findall(log)
-    require(log.count("Completed SubmitHeroIntent:") == len(REQUESTS)
-            and [c[0] for c in commands] == REQUESTS, "unexpected or rejected intent")
-    require({c[1] for c in commands} == {run.replace("-", "")} and len({c[2] for c in commands}) == 5,
-            "wrong run or duplicate request")
-    require([(int(c[3]), int(c[4])) for c in commands] == [(i, i + 1) for i in (2, 3, 4, 5, 7)], "wrong revisions")
+    results = paired_intents(log)
+    require([row[0] for row in results] == REQUESTS and all(row[3:5] == ("Accepted", "none") for row in results),
+            "unexpected or rejected intent")
+    require({row[1] for row in results} == {run.replace("-", "")}, "wrong run")
+    revisions = [(int(before), int(after)) for *_, before, after in results]
+    require(revisions == [(i, i + 1) for i in (2, 3, 4, 5, 7)], "wrong revisions")
 
 
 def scripted(base, name, size, lang, zoom):

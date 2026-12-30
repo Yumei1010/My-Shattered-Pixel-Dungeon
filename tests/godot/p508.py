@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from uuid import UUID
 
-from p507_evidence import audit_sequence
+from p507_evidence import audit_sequence, runtime_errors
 
 PROJECT = Path(__file__).resolve().parents[2]
 P5 = PROJECT / "artifacts/p5"
@@ -223,6 +223,9 @@ def audit(folder, case, expected, before):
     marks = [(i, line) for i, line in enumerate(raw.splitlines()) if line.startswith("P508 PASS ")]
     if len(marks) != 1 or marks[0][1] != marker:
         raise ValueError(f"{case} expected one matching success marker, got {marks}")
+    errors = runtime_errors(raw)
+    if errors:
+        raise ValueError(f"{marker}: {errors[0]}")
     audit_sequence(raw, marker, expected, marks[0][0], run_id=UUID(before["run"]["runId"]).hex)
     if case == "workbench":
         from p508_desktop import bubbles

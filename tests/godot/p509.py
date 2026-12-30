@@ -6,9 +6,12 @@ import gzip
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
+
+from p507_evidence import runtime_errors
 
 PROJECT = Path(__file__).resolve().parents[2]
 FIXTURES = PROJECT / "tests/fixtures/presentation/p509"
@@ -234,6 +237,14 @@ def runs(suite, name, lang, zoom):
     return [(suite, [name], name)]
 
 
+def check_output(text, marker):
+    markers = [line for line in text.splitlines() if line.startswith("P509 PASS ")]
+    # Only the numeric pickup offset is telemetry. Keep checking the rest of the flight line.
+    output = re.sub(r"^(P509 FLIGHT .*) error=[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$",
+                    r"\1", text, flags=re.MULTILINE)
+    return markers == ["P509 PASS " + marker], runtime_errors(output)
+
+
 def replay(identifier, engine, root, xvfb):
     suite, name, lang, size, zoom = CASES[identifier]
     output = root / identifier
@@ -258,11 +269,8 @@ def replay(identifier, engine, root, xvfb):
                                         timeout=160, env=env).returncode
             except subprocess.TimeoutExpired:
                 status = 124
-        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
-        errors = [line[:250] for line in lines
-                  if any(token in line for token in ("ERROR:", "FATAL:", "Unhandled exception",
-                                                     "Leaked unsafe", "ObjectDB instances leaked"))]
-        passed = lines.count("P509 PASS " + marker) == 1
+        passed, failures = check_output(log.read_text(encoding="utf-8", errors="replace"), marker)
+        errors = [line[:250] for line in failures]
         results.append(dict(script=script, args=args, status=status, expected=marker, matched=passed, errors=errors))
         write(output / "result.json", dict(case=identifier, size=size, lang=lang, zoom=zoom, runs=results))
         if status or errors or not passed:

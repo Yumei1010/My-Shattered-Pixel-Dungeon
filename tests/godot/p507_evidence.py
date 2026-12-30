@@ -27,6 +27,11 @@ EXPECTED = {
 }
 
 
+def runtime_errors(raw: str) -> list[str]:
+    """Keep the original failure lines, including colored diagnostics after a success marker."""
+    return [line for line in raw.splitlines() if FAILURE.search(re.sub(r"\x1b\[[0-9;]*m", "", line))]
+
+
 def audit_output(raw, marker, *, code=0):
     """Check the whole process log, including failures during shutdown after PASS."""
     lines = raw.splitlines()
