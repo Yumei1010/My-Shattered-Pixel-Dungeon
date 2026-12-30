@@ -2,6 +2,13 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。从 `14f04e10` 集成 [P3-01 四袋收纳](submissions/P6-01-bags.md)。`47bd5171` 已完成[独立复验](../acceptance/reports/P6-01-bags.md)。液金快捷绑定跨药剂带、重启和移回主包保持不变。
+
+- 接手先查北京时间、并发、工作区、远端及祖先。P2-03 复核为 Rework。resume_bomb 已复现屏障衰减、双盾及招架盾耗尽激怒、临时投掷的失明叠加与阵营判定、纹章冷却取整差异。以独立反例复验修订，补存读和受影响的战斗、投掷链。另已复现 P3-04 黄金莲与 P3-02 涂药镖的交互差异。+5 黄金莲下投致盲镖，首击后剩余耐久应约 66.666，实测 49.999。按原版核对取整位置、起终点与魔法筒袋。并行核对 P3 其他历史单人项，按新产品增量补测。
+- [退回清单](submissions/P6-01.md#p6-01-b-退回清单)的 Windows FAST-003 / P4-04、P3-10 同环境差分、P5-04 至 10 同版双端原始材料仍未齐。P6-02、03、04 和 P7 未开放。
+
+### 前次交接 · P1-02 R9 至 R15 和 P2-05
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接手 `87c8f08a`。产品变更 `ddbb62cb` 将液金成功修复对齐为零回合。到 `311a7c28` 的 [P1-02 R9 至 R15](submissions/P1-02-R9-R15.md) 经[独立复核](../acceptance/reports/P1-02-R9-R15.md)，334 条与 68 排除的参考资料通过。[P2-05](submissions/P6-01-lab.md) 的开发入口及正式隔离已[独立复验](../acceptance/reports/P6-01-lab.md)。本批仅推 refactor，未冻结。
 
 - 接手先查北京时间、并发、工作区、远端及祖先。P3-01-A 扩展物品收纳需返工。resume_consumables 在 `ddbb62cb` 复现四种袋子未接入黏咕球、金属碎片、液金、树脂、刻笔与炸弹。按四个 canHold 同步收纳、商店、界面与存读，验证满包、跨袋与落地。resume_bomb 另报 P2-03 液态意志、盾耗尽激怒叠加、临时投掷致盲及纹章冷却边界差异，待命令链及存读复核。候选变更需核受影响路径。
@@ -755,6 +762,7 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P3-01 物品与四袋收纳 | [交付](submissions/P6-01-bags.md) · [独立复核](../acceptance/reports/P6-01-bags.md) |
 | P6-01-B · P2-05 投放和正式隔离 | [交付](submissions/P6-01-lab.md) · [独立复核](../acceptance/reports/P6-01-lab.md) |
 | P6-01-B · P1-02 R9 至 R15 与液金 | [交付](submissions/P1-02-R9-R15.md) · [独立复核](../acceptance/reports/P1-02-R9-R15.md) |
 | P6-01-B · P1-02 R7、R8 五组资料 | [交付](submissions/P1-02-R7-R8.md) · [独立复核](../acceptance/reports/P1-02-R7-R8.md) |
