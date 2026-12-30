@@ -55,18 +55,7 @@ func _run() -> void:
 			if not page.get("IsAimingMode"):
 				_fail("Expected stone aiming.")
 				return
-			var canvas := page.find_child("DungeonCanvas", true, false) as Control
-			if cancel:
-				await _click_control(canvas)
-			else:
-				var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
-				for pressed in [true, false]:
-					var event := InputEventMouseButton.new()
-					event.button_index = MOUSE_BUTTON_LEFT
-					event.position = pos
-					event.global_position = pos
-					event.pressed = pressed
-					root.push_input(event, true)
+			_click_sample_cell(page, int(page.get("LiveHeroCell")) if cancel else 868)
 		else:
 			var prompt := page.find_child("SelectionPrompt", true, false) as Label
 			if not prompt or not prompt.is_visible_in_tree() or prompt.text.is_empty() or not _find_button(page, "Items0").disabled:

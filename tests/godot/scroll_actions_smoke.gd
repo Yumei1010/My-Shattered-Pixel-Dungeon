@@ -90,15 +90,7 @@ func _run() -> void:
 			_fail("Expected a direction picker.")
 			return
 		await _capture_save("scroll-song-aim")
-		var canvas := page.find_child("DungeonCanvas", true, false) as Control
-		var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
-		for pressed in [true, false]:
-			var event := InputEventMouseButton.new()
-			event.button_index = MOUSE_BUTTON_LEFT
-			event.position = pos
-			event.global_position = pos
-			event.pressed = pressed
-			root.push_input(event, true)
+		_click_sample_cell(page, 868)
 	if morph or enchant:
 		for i in 300:
 			await process_frame
@@ -135,7 +127,7 @@ func _run() -> void:
 		if not page.get("IsAimingMode"):
 			_fail("Known siren song skipped aiming.")
 			return
-		await _click_control(page.find_child("DungeonCanvas", true, false))
+		_click_sample_cell(page, int(page.get("LiveHeroCell")))
 	else:
 		modal = (page if picker.visible else null) if inventory else page.find_child("ScrollChoice", true, false)
 		if not modal or not modal.find_child(key, true, false):

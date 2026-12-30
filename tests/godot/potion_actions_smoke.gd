@@ -66,15 +66,7 @@ func _run() -> void:
 			_fail("Expected a direction picker.")
 			return
 		await _capture_save("potion-breath-aim")
-		var canvas := page.find_child("DungeonCanvas", true, false) as Control
-		var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
-		for pressed in [true, false]:
-			var event := InputEventMouseButton.new()
-			event.button_index = MOUSE_BUTTON_LEFT
-			event.position = pos
-			event.global_position = pos
-			event.pressed = pressed
-			root.push_input(event, true)
+		_click_sample_cell(page, 868)
 	if not await _settled(page, 1):
 		return
 	await _click_control(_find_button(page, "Items3"))
@@ -107,6 +99,12 @@ func _run() -> void:
 		return
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot))
 	hero = saved.dungeon.hero
+	if dragon:
+		# 301004 从 908 向左上方 868 喷射。只查耗量会漏掉点错方向。
+		var fire: Dictionary = saved.dungeon.floors[0].get("liquidFire", {})
+		if fire != {"830": 4.0, "790": 4.0, "751": 4.0, "829": 4.0}:
+			_fail("Dragon breath hit the wrong cells or duration: %s" % [fire])
+			return
 	if hero.has("pendingPotion") or hero.backpack[3].quantity != 2 or (mastery and not hero.equippedWeapon.bonuses.mastered) or (not mastery and not dragon and hero.warrior.inspiredTiers != 1):
 		_fail("Unexpected potion outcome after save.")
 		return

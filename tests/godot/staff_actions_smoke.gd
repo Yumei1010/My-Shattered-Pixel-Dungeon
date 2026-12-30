@@ -1,6 +1,10 @@
 extends "res://tests/godot/seed_actions_smoke.gd"
 
 # SewerLab 301004 / mage / wand +2 / identified / action none
+# 301004 初始法师没有战士的投石。主包依次为水袋、口粮和实验室加入的法杖。
+const SAMPLE_WAND_SLOT := "Items2"
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var folder := ProjectSettings.globalize_path("res://artifacts/smoke-staff-actions")
@@ -33,7 +37,7 @@ func _run() -> void:
 	var wand_name := {"wand_frost": "冰霜", "wand_fireblast": "焰浪",
 		"wand_of_regrowth": "再生", "wand_disintegration": "解离"}
 	if cost == 2 and not sources[0].identified:
-		if not await _press_staff_button(page, "Items3"):
+		if not await _press_staff_button(page, SAMPLE_WAND_SLOT):
 			return
 		var popup := page.find_child("ItemDetail", true, false)
 		var desc := (popup.get_node("Body/Description") as RichTextLabel).get_parsed_text()
@@ -54,7 +58,7 @@ func _run() -> void:
 			_close_top()
 			await _wait_frames(5)
 		else:
-			if not await _press_staff_button(page, "Items3"):
+			if not await _press_staff_button(page, SAMPLE_WAND_SLOT):
 				return
 			var confirm := page.find_child("StaffConfirm", true, false)
 			if not confirm:
@@ -105,8 +109,7 @@ func _run() -> void:
 		if page.get("IsAimingMode") != expected or page.get("LiveTurnCount") != 0:
 			_fail("Wrong aim or turn after using staff shortcut.")
 			return
-	var canvas := page.find_child("DungeonCanvas", true, false) as Control
-	var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
+	var pos := _sample_cell_position(page, 868)
 	var motion := InputEventMouseMotion.new()
 	motion.position = pos
 	motion.global_position = pos
@@ -117,13 +120,7 @@ func _run() -> void:
 		_fail("Aiming a staff should only show the compact target prompt.")
 		return
 	await _capture_save("staff-aim-" + spell)
-	for pressed in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = pos
-		event.global_position = pos
-		event.pressed = pressed
-		root.push_input(event, true)
+	_click_sample_cell(page, 868)
 	if not await _settled(page, 1) or not await _save_slot(page):
 		return
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slot)).dungeon.hero
@@ -156,7 +153,7 @@ func _check_warding(page: Node, source: Dictionary) -> void:
 		_fail("Expected a +2 warding wand fixture.")
 		return
 	var known := bool(source.get("identified", false))
-	var slot := _find_button(page, "Items3")
+	var slot := _find_button(page, SAMPLE_WAND_SLOT)
 	var expected_bg := "474a41" if known else "7c4a77"
 	if (slot.get_node("Background") as ColorRect).color.to_html(false) != expected_bg:
 		_fail("Incorrect inventory tint for warding wand.")
@@ -164,7 +161,7 @@ func _check_warding(page: Node, source: Dictionary) -> void:
 	if not known and (slot.get_node("Badge").text != "" or slot.get_node("UpgradeBadge").text != ""):
 		_fail("Unknown wand exposed its charge or level in the inventory.")
 		return
-	if not await _press_staff_button(page, "Items3"):
+	if not await _press_staff_button(page, SAMPLE_WAND_SLOT):
 		return
 	var detail := page.find_child("ItemDetail", true, false)
 	var title := detail.get_node("Body/Header/Title") as Label

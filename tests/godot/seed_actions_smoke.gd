@@ -35,7 +35,7 @@ func _run() -> void:
 		return
 	if not await _use_seed(page, "Throw", true):
 		return
-	await _click_control(page.find_child("DungeonCanvas", true, false))
+	_click_sample_cell(page, here)
 	await _wait_frames(3)
 	if page.get("IsAimingMode") or page.get("LiveTurnCount") != 2:
 		_fail("Throw cancellation consumed a turn or remained in aim mode.")
@@ -48,7 +48,7 @@ func _run() -> void:
 	if page == null:
 		return
 	await _capture_save("seed-planted")
-	await _click_control(page.find_child("DungeonCanvas", true, false))
+	_click_sample_cell(page, here)
 	if not await _settled(page, 3):
 		return
 	await _click_control(_find_button(page, "SeedPouch"))
@@ -56,8 +56,28 @@ func _run() -> void:
 	if not await _use_seed(page, "Throw", false):
 		return
 	# 固定样本中目标格 868 位于英雄 908 左上一格。
+	_click_sample_cell(page, 868)
+	if not await _settled(page, 4):
+		return
+	await _capture_save("seed-thrown")
+	if not await _save_slot(page) or not _check_save(slot, 868, 1, true):
+		return
+	await _close_saved_sample("SEED ACTIONS SMOKE PASS: plant, wait, cancel, save, resume, trample, throw and verify.")
+
+
+# 镜头跟随和 HUD 布局会让英雄偏离画布中心。按实际格心投递鼠标事件。
+func _sample_cell_position(page: Node, cell: int) -> Vector2:
 	var canvas := page.find_child("DungeonCanvas", true, false) as Control
-	var pos := canvas.get_global_rect().get_center() - Vector2.ONE * 16 * int(canvas.get("TileZoom"))
+	return canvas.get_global_transform_with_canvas() * canvas.call("CellCenter", cell)
+
+
+func _click_sample_cell(page: Node, cell: int) -> void:
+	var canvas := page.find_child("DungeonCanvas", true, false) as Control
+	var pos := _sample_cell_position(page, cell)
+	var local := canvas.get_global_transform_with_canvas().affine_inverse() * pos
+	if canvas.call("CellAtPoint", local) != cell:
+		_fail("Projected click missed the expected cell %d." % cell)
+		return
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
@@ -65,25 +85,13 @@ func _run() -> void:
 		event.global_position = pos
 		event.pressed = pressed
 		root.push_input(event, true)
-	if not await _settled(page, 4):
-		return
-	await _capture_save("seed-thrown")
-	if not await _save_slot(page) or not _check_save(slot, 868, 1, true):
-		return
-	print("SEED ACTIONS SMOKE PASS: plant, wait, cancel, save, resume, trample, throw and verify.")
-	quit(0)
 
 
 func _continue_seed_slot() -> Node:
 	var title := await _wait_for_scene_name("TitlePage", 300)
 	if not title:
 		return null
-	for i in 300:
-		await process_frame
-		if title.get("HasCachedSave"):
-			break
-	if not title.get("HasCachedSave"):
-		_fail("Seed fixture was not detected.")
+	if not await _wait_sample_save(title):
 		return null
 	_find_button(title, "PlayButton").emit_signal("pressed")
 	await _wait_frames(5)
@@ -145,3 +153,22 @@ func _check_save(slot: String, cell: int, count: int, blessed: bool) -> bool:
 		_fail("Wrong seed quantity, planted cell or blessing after save: %s / %s / %s" % [seeds, plants, hero.buffs])
 		return false
 	return true
+
+
+func _wait_sample_save(title: Node) -> bool:
+	# 槽位摘要涉及异步读盘。无头模式下 300 帧可能早于最后一个请求返回。
+	var deadline := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		if not is_instance_valid(title) or current_scene != title:
+			_fail("Title changed while reading the sample save.")
+			return false
+		if title.get("HasCachedSave"):
+			return true
+	_fail("Saved run missing after waiting for the title page slot summaries.")
+	return false
+
+
+func _close_saved_sample(marker: String) -> void:
+	if await _wait_sample_save(current_scene):
+		await _close_dungeon_sample(marker)
