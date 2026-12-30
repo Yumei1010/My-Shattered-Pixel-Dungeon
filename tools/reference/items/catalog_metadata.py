@@ -168,7 +168,7 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "environment_effects": ["Redirecting bee home target to dropped cell or hero when picked up."],
         "failure_or_cancel": "No direct use action. Updates an enemy Bee on pickup or movement and can brew ElixirOfHoneyedHealing.",
         "summary": "Broken Honeypot remnant that anchors its spawned Bee and brews Elixir of Honeyed Healing.",
-        "persistence_notes": "Stackable, bones=true; tracks bee home position across pickup, drop, and throw.",
+        "persistence_notes": "Stackable, bones=false. Pickup, drop and throw update the home of the associated enemy Bee.",
     },
     f"{PKG}items.LostBackpack": {
         "id": "lost_backpack",
@@ -237,7 +237,10 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["generator_or_room:Bomb_random"],
         "hero_classes": [],
-        "preconditions": "1/4 roll in Bomb.random() when spawning random dungeon bombs.",
+        "preconditions": (
+            "Bomb.random rolls 1/4. ShopRoom rolls 2/4 directly. SecretArtilleryRoom places a pair, "
+            "and RingOfWealth can upgrade a single bomb to a pair."
+        ),
         "availability": "dungeon_drop",
         "actions": ["PICKUP", "DROP", "THROW", "LIGHTTHROW"],
         "passive_effects": ["Converts immediately into 2x standard Bomb on hero pickup."],
@@ -1478,12 +1481,12 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
         "availability": "hero_starting",
         "actions": ["DROP", "THROW", "DRINK"],
         "summary": (
-            "Drink enough stored dew for missing health and eligible shielding, up to the available "
-            "volume. Full skins enable BLESS on an Ankh."
+            "Drinking consumes at least 1 drop, based on missing health and eligible shielding, "
+            "up to the available volume. A full skin enables BLESS on an Ankh."
         ),
         "turn_cost": "DRINK 1 turn on success. DROP or THROW 1 turn.",
         "failure_or_cancel": (
-            "DRINK is hidden when empty. If dew has no effect, drinking costs neither volume nor time."
+            "DRINK is hidden when empty. Even at full health with no shield benefit, drinking uses 1 drop and 1 turn."
         ),
     },
     f"{PKG}items.bags.VelvetPouch": {
@@ -2268,7 +2271,10 @@ def build_entry_acquisition(
                     "or a successful DoubleBomb pickup."
                 )
             else:
-                preconditions = "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient."
+                preconditions = (
+                    "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class "
+                    "and the matching recipe ingredient."
+                )
             availability = "universal"
         elif category == "wand":
             preconditions = (
@@ -2397,6 +2403,11 @@ _ARTIFACT_USE = {
 _EQUIPPED_MAGIC = "equipped, uncursed, no MagicImmune"
 _DUELIST = "equipped by a Duelist"
 _ACTION_RULES = {
+    # The probe sees Bomb's defaults, but DoubleBomb.doPickUp collects two ordinary bombs instead.
+    "items.bombs.Bomb$DoubleBomb": {
+        action: "Inherited from Bomb, unreachable in the backpack because pickup converts the pair."
+        for action in ("DROP", "THROW", "LIGHTTHROW")
+    },
     "plants.Plant$Seed": {"PLANT": "at the hero's cell, detach one seed and invoke onThrow, 1 turn"},
     "items.EquipableItem": {"EQUIP": "not equipped", "UNEQUIP": "equipped, cursed removal can fail"},
     "items.armor.Armor": {"DETACH": "Broken Seal attached"},
@@ -2635,7 +2646,10 @@ def build_entry_behavior(
             environment_effects = [
                 "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
             ]
-            failure_or_cancel = "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse."
+            failure_or_cancel = (
+                "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. "
+                "Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call."
+            )
             if class_name == f"{PKG}items.bombs.Noisemaker":
                 failure_or_cancel = (
                     "Cancel before throwing to spend nothing. Once armed, the bomb cannot be picked up "
@@ -2739,6 +2753,12 @@ def build_entry_lifecycle(
         pnotes = str(OUTSIDE_CATALOG_PLAYABLE_17[class_name]["persistence_notes"])
     elif class_name == f"{PKG}items.EnergyCrystal":
         pnotes = "Dungeon.energy persists in the run bundle after pickup."
+    elif class_name == f"{PKG}items.Waterskin":
+        pnotes = "The Waterskin stores volume, from 0 to 20, in the item bundle."
+    elif class_name.startswith(f"{PKG}items.bombs."):
+        pnotes = "Bomb saves its fuse and adds the reignited fuse actor on restore if present."
+        if class_name == f"{PKG}items.bombs.Noisemaker":
+            pnotes += " The alarm also saves left and triggered."
     elif class_name == f"{PKG}items.spells.BeaconOfReturning":
         pnotes = "BeaconTracker saves depth, branch and cell on the hero. Legacy saves can store them on the item."
     elif class_name == f"{PKG}items.spells.ReclaimTrap":

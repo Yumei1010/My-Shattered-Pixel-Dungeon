@@ -1391,6 +1391,40 @@ class BombAndSupplySourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         self.assertIn("non-pit", self.transforms["tx__honeypot_shatter"]["preconditions"])
         self.assertIn("cardinal", self.transforms["tx__honeypot_shatter"]["preconditions"])
 
+    def test_bomb_fuse_and_alarm_restore(self) -> None:
+        rule = self.entries["bomb"]["behavior"]["failure_or_cancel"]
+        self.assertIn("before collection", rule)
+        self.assertIn("prior freeze", rule)
+        saved = self.entries["noisemaker"]["lifecycle"]["persistence_notes"]
+        self.assertIn("fuse", saved)
+        self.assertIn("left and triggered", saved)
+        self.assertIn("volume", self.entries["waterskin"]["lifecycle"]["persistence_notes"])
+
+    def test_pickup_only_pair_keeps_inherited_declarations(self) -> None:
+        pair = self.entries["double_bomb"]
+        for source in ("1/4", "2/4", "ShopRoom", "RingOfWealth", "SecretArtilleryRoom"):
+            self.assertIn(source, pair["acquisition"]["preconditions"])
+        behavior = pair["behavior"]
+        self.assertIn("PICKUP", behavior["actions"])
+        self.assertEqual(behavior["default_action"], "LIGHTTHROW")
+        for action in ("DROP", "THROW", "LIGHTTHROW"):
+            self.assertIn("unreachable", behavior["action_conditions"][action])
+        for entry in self.entries.values():
+            if entry["category"] == "bomb" and entry["id"] not in ("bomb", "double_bomb"):
+                with self.subTest(item=entry["id"]):
+                    pre = entry["acquisition"]["preconditions"]
+                    self.assertIn("all inputs identified", pre)
+                    self.assertIn("exact Bomb class", pre)
+
+    def test_full_health_drink_and_broken_pot(self) -> None:
+        drink = self.entries["waterskin"]["behavior"]
+        self.assertIn("at least 1 drop", drink["summary"])
+        self.assertIn("full health", drink["failure_or_cancel"])
+        self.assertIn("1 turn", drink["turn_cost"])
+        pot = self.entries["shattered_pot"]["lifecycle"]
+        self.assertFalse(pot["bones"])
+        self.assertIn("bones=false", pot["persistence_notes"])
+
     def test_ankh_blessing_is_an_item_effect(self) -> None:
         normal, blessed = (self.entries[key] for key in ("ankh", "ankh__blessed"))
         self.assertIn("ShopRoom only", normal["acquisition"]["preconditions"])

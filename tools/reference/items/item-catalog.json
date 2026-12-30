@@ -4706,7 +4706,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -4726,7 +4726,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Non-destructive range 2 blast. Damage bypasses armor and uses the regular bomb roll.",
         "turn_cost": "1.0 turn",
@@ -4750,7 +4750,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -6711,7 +6711,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Destructive blast at range 1. Roll 4 + depth to 12 + 3 * depth using scaling depth, then subtract drRoll.",
         "turn_cost": "1.0 turn",
@@ -6735,7 +6735,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -8607,7 +8607,7 @@
         "availability": "dungeon_drop",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "1/4 roll in Bomb.random() when spawning random dungeon bombs.",
+        "preconditions": "Bomb.random rolls 1/4. ShopRoom rolls 2/4 directly. SecretArtilleryRoom places a pair, and RingOfWealth can upgrade a single bomb to a pair.",
         "recipes_producing": [],
         "sources": [
           "generator_or_room:Bomb_random"
@@ -8616,6 +8616,11 @@
       },
       "base_entry_id": "double_bomb",
       "behavior": {
+        "action_conditions": {
+          "DROP": "Inherited from Bomb, unreachable in the backpack because pickup converts the pair.",
+          "LIGHTTHROW": "Inherited from Bomb, unreachable in the backpack because pickup converts the pair.",
+          "THROW": "Inherited from Bomb, unreachable in the backpack because pickup converts the pair."
+        },
         "actions": [
           "PICKUP",
           "DROP",
@@ -9848,7 +9853,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -9868,7 +9873,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Destructive range 2 blast that also seeds Fire.",
         "turn_cost": "1.0 turn",
@@ -9892,7 +9897,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -10114,7 +10119,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -10134,7 +10139,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Destructive range 2 blast plus a quarter bomb roll as electricity and Paralysis on survivors.",
         "turn_cost": "1.0 turn",
@@ -10158,7 +10163,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -10242,7 +10247,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -10262,7 +10267,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Destructive range 2 blast with Freezing and 2 turns of Frost on affected characters.",
         "turn_cost": "1.0 turn",
@@ -10286,7 +10291,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -11313,7 +11318,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -11333,7 +11338,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Destructive range 2 blast plus 50% of a separate bomb roll against undead or demonic targets.",
         "turn_cost": "1.0 turn",
@@ -11357,7 +11362,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -13413,7 +13418,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -13457,7 +13462,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present. The alarm also saves left and triggered.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -17076,7 +17081,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -17096,7 +17101,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Non-destructive range 3 Regrowth. Cures and heals allied characters and attempts to plant special seeds.",
         "turn_cost": "1.0 turn",
@@ -17120,7 +17125,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -21356,7 +21361,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable, bones=true; tracks bee home position across pickup, drop, and throw.",
+        "persistence_notes": "Stackable, bones=false. Pickup, drop and throw update the home of the associated enemy Bee.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -21581,7 +21586,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -21601,7 +21606,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Non-destructive range 8 sight-based blast. Applies the regular damage roll minus drRoll.",
         "turn_cost": "1.0 turn",
@@ -21625,7 +21630,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -21917,7 +21922,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -21937,7 +21942,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Destructive range 2 blast that also seeds SmokeScreen.",
         "turn_cost": "1.0 turn",
@@ -21961,7 +21966,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -26203,9 +26208,9 @@
         ],
         "default_action": "DRINK",
         "environment_effects": [],
-        "failure_or_cancel": "DRINK is hidden when empty. If dew has no effect, drinking costs neither volume nor time.",
+        "failure_or_cancel": "DRINK is hidden when empty. Even at full health with no shield benefit, drinking uses 1 drop and 1 turn.",
         "passive_effects": [],
-        "summary": "Drink enough stored dew for missing health and eligible shielding, up to the available volume. Full skins enable BLESS on an Ankh.",
+        "summary": "Drinking consumes at least 1 drop, based on missing health and eligible shielding, up to the available volume. A full skin enables BLESS on an Ankh.",
         "turn_cost": "DRINK 1 turn on success. DROP or THROW 1 turn.",
         "uses_targeting": false
       },
@@ -26227,7 +26232,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "The Waterskin stores volume, from 0 to 20, in the item bundle.",
         "stackable": false,
         "tier": null,
         "unique": true,
@@ -26451,7 +26456,7 @@
         "availability": "universal",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "EnhanceBomb combines a standard bomb with the corresponding recipe ingredient.",
+        "preconditions": "EnhanceBomb requires all inputs identified, a bomb of the exact Bomb class and the matching recipe ingredient.",
         "recipes_producing": [
           "recipe__enhance_bomb"
         ],
@@ -26471,7 +26476,7 @@
         "environment_effects": [
           "THROW leaves the bomb unlit. LIGHTTHROW starts a fuse delayed by 2 turns unless it lands in a pit."
         ],
-        "failure_or_cancel": "Cancel before throwing to spend nothing. Pickup or freezing snuffs an active fuse.",
+        "failure_or_cancel": "Cancel before throwing to spend nothing. A pickup attempt snuffs the fuse before collection. Fuse.freeze also snuffs it, but a prior freeze in the same ordinary heap skips that call.",
         "passive_effects": [],
         "summary": "Destructive range 2 blast. Sheep up to range 4 initialize with 200, or 20 on boss floors.",
         "turn_cost": "1.0 turn",
@@ -26495,7 +26500,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable item persisted with quantity in bundle; eligible for bones if bones=true.",
+        "persistence_notes": "Bomb saves its fuse and adds the reignited fuse actor on restore if present.",
         "stackable": true,
         "tier": null,
         "unique": false,
