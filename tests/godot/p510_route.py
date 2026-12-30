@@ -1,18 +1,14 @@
 """Verify P5-10 desktop saves, live command traces and checkpoint provenance offline."""
 from argparse import ArgumentParser
-from collections import Counter, deque
+from collections import Counter
 import csv
 from dataclasses import dataclass
 import gzip
 import json
 from pathlib import Path
-import re
 
 from p505_evidence import require
-from p507_evidence import COMPLETE, DISPATCH, runtime_errors
-
-
-_RESULT = re.compile(COMPLETE.pattern + r" BeforeRevision=([0-9]+); AfterRevision=([0-9]+)\.")
+from p507_evidence import paired_intents
 
 
 def load(file):
@@ -62,50 +58,6 @@ def route(folder, seed, expected):
     require(len({s.run for s in stages.values()}) == 1, f"changed run {folder}")
     print(folder.parent.name, folder.name, seed, *stages)
     return stages
-
-
-def paired_intents(raw):
-    """Match each completion to an earlier dispatch in order, allowing overlapping publication."""
-    errors = runtime_errors(raw)
-    if errors:
-        raise ValueError(f"engine error: {errors[0]}")
-    pending, seen, results = deque(), set(), []
-    for i, line in enumerate(raw.splitlines(), 1):
-        if "SubmitHeroIntent" not in line:
-            continue
-        require("Faulted SubmitHeroIntent:" not in line
-                and "Notification subscriber failed after result dispatch began for SubmitHeroIntent:" not in line,
-                f"failed intent at line {i}")
-        sent = line.count("Dispatching SubmitHeroIntentCommand")
-        done = line.count("Completed SubmitHeroIntent:")
-        if not sent and not done:
-            continue
-        match = (DISPATCH if sent else _RESULT).search(line)
-        require(sent + done == 1 and match, f"malformed intent at line {i}")
-        if sent:
-            run, token, kind = match.groups()
-            require(all(re.fullmatch("[0-9a-f]{32}", key) and int(key, 16) for key in (run, token)),
-                    f"invalid identity at line {i}")
-            require(token not in seen, f"duplicate request at line {i}")
-            seen.add(token)
-            pending.append((run, token, kind))
-        else:
-            kind, run, token, status, reason, before, after = match.groups()
-            require(pending and pending[0] == (run, token, kind),
-                    f"unexpected or rejected intent at line {i}")
-            pending.popleft()
-            results.append(match.groups())
-
-        # Some loggers repeat structured fields after the formatted message.
-        fields = dict(RunId=run, RequestId=token, Kind=kind, Intent=kind, Operation=f"SubmitHeroIntent:{kind}")
-        if done:
-            fields.update(Status=status, ReasonCode=reason, BeforeRevision=before, AfterRevision=after)
-        for key, value in re.findall(r"\b(\w+)=([^,;\s\x1b]*)", line[match.end():]):
-            if key in fields and fields[key] != value:
-                error = "mutation: wrong revisions" if key.endswith("Revision") else "intent mutation"
-                raise ValueError(f"{error} at line {i}: conflicting {key}")
-    require(not pending, "missing intent completion")
-    return results
 
 
 def commands(folder, expected, rejected=0, reason_code="invalid_target"):

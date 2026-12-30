@@ -3,7 +3,8 @@ import argparse
 import gzip
 import json
 from pathlib import Path
-import re
+
+from p507_evidence import audit_output, paired_intents, summary_errors
 
 ROOT = Path(__file__).resolve().parents[2] / "artifacts/p5/P5-06"
 EXPECTED = {
@@ -33,19 +34,22 @@ EXPECTED = {
 
 
 def check_log(case, text):
-    if f"P506 PASS {case}" not in text or "ERROR:" in text:
-        raise ValueError(f"{case}: missing success or engine error")
-    commands = [line for line in text.splitlines() if "Completed SubmitHeroIntent:" in line]
-    actual = [line.split("Completed SubmitHeroIntent:")[1].split(".")[0] for line in commands]
-    requests = re.findall(r"RequestId=([^;]+); Status=", "\n".join(commands))
-    if actual != EXPECTED[case] or len(set(requests)) != len(commands):
-        raise ValueError(f"{case}: expected {EXPECTED[case]}, got {commands}")
-    for i, line in enumerate(commands):
+    marker = f"P506 PASS {case}"
+    lines, passed_at = audit_output(text, marker)
+    errors = summary_errors(text)
+    if errors:
+        raise ValueError(f"{case}: {errors[0]}")
+    if any("SubmitHeroIntent" in line for line in lines[passed_at + 1:]):
+        raise ValueError(f"{case}: intent after success")
+    commands = paired_intents(text)
+    actual = [kind for kind, *_ in commands]
+    if actual != EXPECTED[case] or len({row[1] for row in commands}) > 1:
+        raise ValueError(f"{case}: expected {EXPECTED[case]} in one run, got {commands}")
+    for i, (_, _, _, status, reason, before, after) in enumerate(commands):
         prompt = case == "jump" and i < 3
-        status = "Rejected; ReasonCode=jump_confirmation_required" if prompt else "Accepted; ReasonCode=none"
-        match = re.search(r"BeforeRevision=(\d+); AfterRevision=(\d+)", line)
-        if f"Status={status};" not in line or not match or int(match[2]) - int(match[1]) != int(not prompt):
-            raise ValueError(f"{case}: unexpected result {line}")
+        expected = ("Rejected", "jump_confirmation_required", 0) if prompt else ("Accepted", "none", 1)
+        if (status, reason, int(after) - int(before)) != expected or (i and before != commands[i - 1][-1]):
+            raise ValueError(f"{case}: unexpected result {commands[i]}")
     print(f"{case}: {len(commands)} verified", *actual)
 
 

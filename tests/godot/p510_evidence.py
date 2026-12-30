@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 from p505_evidence import GODOT, LANGUAGES, SIZES, check_frames, require
-from p510_route import paired_intents
+from p507_evidence import audit_output, paired_intents, summary_errors
 
 SEED = 20260401
 LABELS = {"eng": "Throwing Stone", "zhs": "投石", "zht": "石子"}
@@ -160,6 +160,9 @@ def godot(folder, lang, zoom, turn, cell, revision):
 
 
 def requests(log, run):
+    errors = summary_errors(log)
+    if errors:
+        raise ValueError(errors[0])
     results = paired_intents(log)
     require([row[0] for row in results] == REQUESTS and all(row[3:5] == ("Accepted", "none") for row in results),
             "unexpected or rejected intent")
@@ -173,7 +176,15 @@ def scripted(base, name, size, lang, zoom):
     check_frames(folder, GODOT + " 03-folded 03-restored 04-examine edge-0 edge-1 edge-last hover-0 hover-1 stone",
                  "png", size)
     log = (base / (name + ".log")).read_text(encoding="utf-8-sig")
-    require(f"P510 requested={zoom} sample={name}" in log and f"P5-10 DESKTOP PASS {name}" in log, "probe failed")
+    lines, passed_at = audit_output(log, f"P5-10 DESKTOP PASS {name}")
+    headers = [i for i, line in enumerate(lines) if "P510 requested=" in line]
+    require(len(headers) == 1 and lines[headers[0]] == f"P510 requested={zoom} sample={name}", "wrong probe header")
+    start, = headers
+    # Probe output must finish before PASS. Keep normal shutdown logs for full error checking.
+    for i, line in enumerate(lines):
+        if i != start and (line.startswith(("P505 ", "P510 ")) or "Dispatching SubmitHeroIntentCommand" in line
+                           or "Completed SubmitHeroIntent:" in line):
+            require(start < i < passed_at, f"probe outside sample at line {i + 1}")
     require(log.count("P505 HUD scale=(2.0, 2.0) tile zoom=2") == 2
             and f"scale=(2.0, 2.0) title={LABELS[lang]} x3" in log, "HUD, detail scale or title")
     require(f"P510 first=[P: ({size[0]-350}.0, {size[1]-212}.0)" in log, "first slot rect")

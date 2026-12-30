@@ -9,6 +9,19 @@ func _send(code: int, down: bool, echo := false) -> void:
 	root.push_input(k)
 
 
+func _wait_for_saved_title() -> bool:
+	var title := await _wait_for_scene_name("TitlePage", 400)
+	if not title: return false
+	# The title can enter the tree before the slot queries have returned.
+	var deadline := Time.get_ticks_msec() + 10000
+	while is_instance_valid(title) and current_scene == title:
+		if title.get("HasCachedSave"): return true
+		if Time.get_ticks_msec() >= deadline: break
+		await process_frame
+	_fail("Title did not finish loading the saved run")
+	return false
+
+
 func _run() -> void:
 	var variant := OS.get_cmdline_user_args()[0].trim_prefix("--")
 	var slot := "menu" if variant == "resume" else variant
@@ -42,7 +55,7 @@ func _run() -> void:
 			await _sewer_key(KEY_ESCAPE)
 			await _wait_frames(4)
 			await _click_control(_find_button(page, "SaveAndReturnButton"))
-			if not await _wait_for_scene_name("TitlePage", 400): return
+			if not await _wait_for_saved_title(): return
 			var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
 			if saved.run.simulationNow != 2 or saved.dungeon.turnCount != 1:
 				_fail("Single intentional search must cost two time units")
@@ -106,7 +119,7 @@ func _run() -> void:
 				return
 			await _sewer_key(KEY_ESCAPE)
 			await _click_control(_find_button(page, "SaveAndReturnButton"))
-			if not await _wait_for_scene_name("TitlePage", 400): return
+			if not await _wait_for_saved_title(): return
 			var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
 			var buffs := []
 			for buff in saved.dungeon.hero.buffs: buffs.append(buff.kindId)
@@ -120,7 +133,7 @@ func _run() -> void:
 			if not await _check_state(page, 3, 1038): return
 			await _sewer_key(KEY_ESCAPE)
 			await _click_control(_find_button(page, "SaveAndReturnButton"))
-			if not await _wait_for_scene_name("TitlePage", 400): return
+			if not await _wait_for_saved_title(): return
 			var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
 			if saved.run.simulationNow != 3 or saved.dungeon.hero.gold != 28 or saved.dungeon.hero.hungerLevel != 3:
 				_fail("Walking, picking up the coins and waiting should each cost one turn")
@@ -149,7 +162,7 @@ func _run() -> void:
 			if not await _check_state(page, 5, 1036): return
 			await _sewer_key(KEY_ESCAPE)
 			await _click_control(_find_button(page, "SaveAndReturnButton"))
-			if not await _wait_for_scene_name("TitlePage", 400): return
+			if not await _wait_for_saved_title(): return
 			var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
 			if saved.run.simulationNow != 5 or saved.dungeon.hero.hp != (19 if full else 20):
 				_fail("Rest or the next direction settled the wrong amount of damage, healing or time")
@@ -253,7 +266,7 @@ func _run() -> void:
 			await _sewer_key(KEY_ESCAPE)
 			await _wait_frames(4)
 			await _click_control(_find_button(page, "SaveAndReturnButton"))
-			if not await _wait_for_scene_name("TitlePage", 400): return
+			if not await _wait_for_saved_title(): return
 			var result = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("slot_1.json")))
 			if result.run.simulationNow != 3 or result.dungeon.turnCount != 3 or str(result.dungeon.logs).contains("点击脚下"):
 				_fail("Replay time or stairs log differs")
@@ -281,8 +294,23 @@ func _run() -> void:
 				_fail("Explicit click did not ascend")
 				return
 		"cancel":
-			await _tap(canvas.CellCenter(1039))
-			await _sewer_key(KEY_ESCAPE)
+			# Cancel as soon as the stair target exists. The tap and key helpers
+			# together wait eight frames, which can allow a second step at low FPS.
+			var point: Vector2 = canvas.CellCenter(1039)
+			_move(point)
+			_button(point, true)
+			_button(point, false)
+			for frame in 120:
+				if page.get("HasAutoWalkTarget"): break
+				await process_frame
+			if not page.get("HasAutoWalkTarget"):
+				_fail("Missing stair target before cancellation")
+				return
+			_send(KEY_ESCAPE, true)
+			_send(KEY_ESCAPE, false)
+			if page.get("HasAutoWalkTarget"):
+				_fail("Escape did not cancel the stair target")
+				return
 			if not await _check_state(page, 1, 1038): return
 			await _sewer_key(KEY_E)
 			if not page.get("IsExamining") or page.get("LiveDepth") != 1 or page.get("LiveHeroCell") != 1038:
@@ -331,7 +359,7 @@ func _run() -> void:
 				_fail("Expected only settings and main menu")
 				return
 			await _click_control(_find_button(menu, "SaveAndReturnButton"))
-			if not await _wait_for_scene_name("TitlePage", 400): return
+			if not await _wait_for_saved_title(): return
 			if not FileAccess.file_exists(folder.path_join("slot_1.json")):
 				_fail("Main menu lost the save")
 				return

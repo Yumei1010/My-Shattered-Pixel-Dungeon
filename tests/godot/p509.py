@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import tempfile
 
-from p507_evidence import runtime_errors
+from p507_evidence import runtime_errors, summary_errors
 
 PROJECT = Path(__file__).resolve().parents[2]
 FIXTURES = PROJECT / "tests/fixtures/presentation/p509"
@@ -242,7 +242,7 @@ def check_output(text, marker):
     # Only the numeric pickup offset is telemetry. Keep checking the rest of the flight line.
     output = re.sub(r"^(P509 FLIGHT .*) error=[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$",
                     r"\1", text, flags=re.MULTILINE)
-    return markers == ["P509 PASS " + marker], runtime_errors(output)
+    return markers == ["P509 PASS " + marker], runtime_errors(output) + summary_errors(text)
 
 
 def replay(identifier, engine, root, xvfb):
