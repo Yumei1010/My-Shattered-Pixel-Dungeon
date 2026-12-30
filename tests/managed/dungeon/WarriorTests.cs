@@ -296,6 +296,249 @@ public sealed class WarriorTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(1, 50, 7, 2, 0f)]
+    [InlineData(1, 50, 36, 1, .95000017f)]
+    [InlineData(2, 55, 4, 5, 0f)]
+    [InlineData(2, 55, 12, 4, .8f)]
+    public void P203_BarrierDiscardsOvershoot(int rank, int hp, int turns, int barrier, float decay)
+    {
+        Hero.MaxHp = hp;
+        Hero.Warrior = Hero.Warrior with { Ranks = Hero.Warrior.Ranks.Add(LiquidWillpower, rank).Add(ProvokedAnger, 1) };
+        WarriorRules.Potion(Hero);
+        for (int i = 0; i < turns; i++) WarriorRules.Tick(Hero, false, true);
+        Assert.Equal((barrier, decay, 0), (Hero.Warrior.Barrier, Hero.Warrior.Decay, Hero.Warrior.Anger));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task P203_DrinkThenWaitThroughBarrierDecay(bool reload)
+    {
+        await Grow(8);
+        await Send(HeroIntent.Train(LiquidWillpower, 0));
+        await Send(HeroIntent.Train(LiquidWillpower, 1));
+        await Send(HeroIntent.UseItem(Add(ItemDefinitionId.PotionHealing).ItemId));
+        Assert.Equal(6, Hero.Warrior.Barrier);
+        for (int i = 0; i < 11; i++)
+        {
+            if (reload && i == 5)
+            {
+                await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "warrior"));
+                await _arch.DestroyAsync();
+                await Open(false);
+            }
+            await Send(HeroIntent.Wait());
+        }
+        Assert.Equal((4, .8f), (Hero.Warrior.Barrier, Hero.Warrior.Decay));
+    }
+
+    [Theory]
+    [InlineData(1, 1, 0, 1, 0, 4)]
+    [InlineData(1, 2, 0, 0, 5, 7)]
+    [InlineData(2, 3, 1, 0, 5, 9)]
+    [InlineData(0, 3, 1, 0, 0, 4)]
+    public void P203_BlockingTriggersOnlyOnBreak(int rank, int damage, int leftover, int shield, int anger, int hit)
+    {
+        if (rank > 0) Hero.Warrior = Hero.Warrior with { Ranks = Hero.Warrior.Ranks.Add(ProvokedAnger, rank) };
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Blocking, 5, 2);
+        Assert.Equal(leftover, WarriorRules.Absorb(Hero, damage, out int absorbed));
+        Assert.Equal(damage - leftover, absorbed);
+        Assert.Equal(shield, BuffRules.GetBuff(Hero.Buffs, BuffKind.Blocking)?.FlatPerTick ?? 0);
+        Assert.Equal(anger, Hero.Warrior.Anger);
+        Assert.Equal(hit, WarriorRules.Attack(Hero, 4));
+        Assert.Equal(4, WarriorRules.Attack(Hero, 4));
+    }
+
+    [Theory]
+    [InlineData(1, 0, 1, 5)]
+    [InlineData(2, 0, 0, 10)]
+    public async Task P203_PerShieldAngerPersistsAndIsConsumedOnce(int damage, int seal, int barrier, int anger)
+    {
+        await Grow(2);
+        await Send(HeroIntent.Train(ProvokedAnger, 0));
+        Hero.Warrior = Hero.Warrior with { Shield = 1, InitialShield = 5, Cooldown = 100 };
+        WarriorRules.GiveBarrier(Hero, 1);
+        Assert.Equal(0, WarriorRules.Absorb(Hero, damage, out int absorbed));
+        Assert.Equal(damage, absorbed);
+        Assert.Equal((seal, barrier, anger), (Hero.Warrior.Shield, Hero.Warrior.Barrier, Hero.Warrior.Anger));
+        await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "warrior"));
+        await _arch.DestroyAsync();
+        await Open(false);
+        Assert.Equal(anger, Hero.Warrior.Anger);
+        for (int i = 0; i < 5; i++) WarriorRules.Tick(Hero, false, true);
+        Assert.Equal(anger - 5, Hero.Warrior.Anger);
+        Assert.Equal(anger > 5 ? 7 : 4, WarriorRules.Attack(Hero, 4));
+        Assert.Equal(4, WarriorRules.Attack(Hero, 4));
+    }
+
+    [Fact]
+    public void P203_AllThreeShieldsAndRepeatedBreaksExtendExistingAnger()
+    {
+        Hero.Warrior = Hero.Warrior with
+        {
+            Ranks = Hero.Warrior.Ranks.Add(ProvokedAnger, 2), Shield = 1, InitialShield = 5, Cooldown = 90
+        };
+        WarriorRules.GiveBarrier(Hero, 1);
+        BuffRules.ApplyDurationBuff(Hero.Buffs, BuffKind.Blocking, 5, 2);
+        Assert.Equal(1, WarriorRules.Absorb(Hero, 5, out int absorbed));
+        Assert.Equal(4, absorbed);
+        Assert.Equal((0, 0, false, 15), (Hero.Warrior.Shield, Hero.Warrior.Barrier, Hero.Warrior.ExternalBarrier, Hero.Warrior.Anger));
+        WarriorRules.Tick(Hero, false, true);
+        WarriorRules.GiveBarrier(Hero, 2);
+        Assert.Equal(0, WarriorRules.Absorb(Hero, 1));
+        Assert.Equal(14, Hero.Warrior.Anger);
+        Assert.Equal(0, WarriorRules.Absorb(Hero, 1));
+        Assert.Equal(19, Hero.Warrior.Anger);
+    }
+
+    [Fact]
+    public async Task P203_AngerClockSaturatesAndRejectsInvalidSaves()
+    {
+        await Grow(2);
+        Assert.False((Hero.Warrior with { Anger = 1 }).Valid(Hero.Level));
+        await Send(HeroIntent.Train(ProvokedAnger, 0));
+        Hero.Warrior = Hero.Warrior with { Anger = 999_999 };
+        WarriorRules.GiveBarrier(Hero, 1);
+        WarriorRules.Absorb(Hero, 1);
+        Assert.Equal(1_000_000, Hero.Warrior.Anger);
+        await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "warrior"));
+        string json = await File.ReadAllTextAsync(Path.Combine(_path, "warrior.json"));
+        var node = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+        var warrior = node["dungeon"]!["hero"]!["warrior"]!;
+        Assert.Equal(1_000_000, warrior["anger"]!.GetValue<int>());
+        Assert.True(RunSaveCodec.DeserializeAndValidate(json).Success);
+        foreach (int invalid in new[] { -1, 1_000_001, int.MaxValue })
+        {
+            warrior["anger"] = invalid;
+            Assert.Equal(SaveErrorCode.ValidationFailed, RunSaveCodec.DeserializeAndValidate(node.ToJsonString()).ErrorCode);
+        }
+        warrior["anger"] = 5;
+        warrior["ranks"]!.AsObject().Remove("ProvokedAnger");
+        Assert.False(RunSaveCodec.DeserializeAndValidate(node.ToJsonString()).Success);
+    }
+
+    [Theory]
+    [InlineData(1, 12)]
+    [InlineData(2, 13)]
+    public async Task P203_ImprovisedBlindnessAddsOnceAndSurvivesReload(int rank, int expected)
+    {
+        await Grow(8);
+        for (int i = 0; i < rank; i++) await Send(HeroIntent.Train(ImprovisedProjectiles, i));
+        var mob = Model.CurrentFloor.Mobs.Values.First(m => !m.IsPassiveNpc && !m.IsHeroAlly && m.IsAlive);
+        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Blindness, 10);
+        WarriorRules.Throw(Hero, mob);
+        WarriorRules.Throw(Hero, mob);
+        Assert.Equal(expected, Assert.Single(mob.Buffs, b => b.Kind == BuffKind.Blindness).Remaining);
+        await _arch.Context.SendCommandAsync(new SaveActiveRunCommand(Request(), "warrior"));
+        await _arch.DestroyAsync();
+        await Open(false);
+        Assert.Equal(50, Hero.Warrior.ProjectileCooldown);
+        var saved = Model.CurrentFloor.Mobs[mob.ActorId];
+        Assert.Equal(expected, Assert.Single(saved.Buffs, b => b.Kind == BuffKind.Blindness).Remaining);
+    }
+
+    [Theory]
+    [InlineData(MobKind.Rat, true, 49)]
+    [InlineData(MobKind.Goo, true, 49)]
+    [InlineData(MobKind.Mimic, true, 49)]
+    [InlineData(MobKind.Statue, true, 49)]
+    [InlineData(MobKind.RatKing, false, 49)]
+    [InlineData(MobKind.SadGhost, false, 49)]
+    [InlineData(MobKind.Sheep, false, 49)]
+    [InlineData(MobKind.Lotus, false, 49)]
+    [InlineData(MobKind.Sentry, false, 49)]
+    [InlineData(MobKind.Rat, false, 0, BuffKind.Corruption)]
+    [InlineData(MobKind.Rat, false, 0, BuffKind.Enthralled)]
+    [InlineData(MobKind.MirrorImage, false, 0)]
+    public async Task P203_ImprovisedThrowChecksAlignmentBeforeImmunity(MobKind kind, bool blinded, int cooldown, BuffKind? ally = null)
+    {
+        var floor = Model.CurrentFloor;
+        var mob = MobState.Create(floor.Mobs.Keys.First(), kind, Hero.Cell + 1);
+        floor.Mobs[mob.ActorId] = mob;
+        floor.SetTerrain(mob.Cell, TerrainType.Empty);
+        if (ally.HasValue) BuffRules.ApplyDurationBuff(mob.Buffs, ally.Value, 1);
+        Hero.Level = 7;
+        await Send(HeroIntent.Train(ImprovisedProjectiles, 0));
+        await Send(HeroIntent.Throw(Add(ItemDefinitionId.Dagger).ItemId, mob.Cell));
+        Assert.Equal(cooldown, Hero.Warrior.ProjectileCooldown);
+        Assert.Equal(blinded, BuffRules.HasBuff(mob.Buffs, BuffKind.Blindness));
+        if (kind == MobKind.Mimic) Assert.False(mob.IsHiddenMimic);
+        if (kind == MobKind.Statue) Assert.Equal((false, MobAiState.Hunting), (mob.IsPassiveNpc, mob.AiState));
+    }
+
+    [Theory]
+    [InlineData(MobKind.Ward)]
+    [InlineData(MobKind.EarthGuardian)]
+    public void P203_ImprovisedThrowSkipsAlliedSummons(MobKind kind)
+    {
+        var ally = MobState.Create(Model.CurrentFloor.Mobs.Keys.First(), kind, Hero.Cell + 1);
+        Hero.Warrior = Hero.Warrior with { Ranks = Hero.Warrior.Ranks.Add(ImprovisedProjectiles, 1) };
+        WarriorRules.Throw(Hero, ally);
+        Assert.False(BuffRules.HasBuff(ally.Buffs, BuffKind.Blindness));
+        Assert.Equal(0, Hero.Warrior.ProjectileCooldown);
+    }
+
+    [Fact]
+    public void P203_CleansedStatueRejectsBlindnessButStillCostsCooldown()
+    {
+        var statue = MobState.Create(Model.CurrentFloor.Mobs.Keys.First(), MobKind.Statue, Hero.Cell + 1);
+        BuffRules.Cleanse(statue.Buffs);
+        Hero.Warrior = Hero.Warrior with { Ranks = Hero.Warrior.Ranks.Add(ImprovisedProjectiles, 1) };
+        WarriorRules.Throw(Hero, statue);
+        Assert.True(statue.IsPassiveNpc);
+        Assert.False(BuffRules.HasBuff(statue.Buffs, BuffKind.Blindness));
+        Assert.Equal(50, Hero.Warrior.ProjectileCooldown);
+    }
+
+    [Fact]
+    public void P203_BarrierExpiryDoesNotProvokeAnger()
+    {
+        Hero.Warrior = Hero.Warrior with { Ranks = Hero.Warrior.Ranks.Add(ProvokedAnger, 1) };
+        WarriorRules.GiveBarrier(Hero, 1);
+        Hero.Warrior = Hero.Warrior with { Decay = .99f };
+        WarriorRules.Tick(Hero, false, true);
+        Assert.Equal((0, false, 0f, 0), (Hero.Warrior.Barrier, Hero.Warrior.ExternalBarrier, Hero.Warrior.Decay, Hero.Warrior.Anger));
+    }
+
+    [Fact]
+    public async Task P203_OriginalTargetStillCostsCooldownWhenImpactKillsIt()
+    {
+        var floor = Model.CurrentFloor;
+        var rat = MobState.Create(floor.Mobs.Keys.First(), MobKind.Rat, Hero.Cell + 1);
+        floor.Mobs[rat.ActorId] = rat;
+        floor.SetTerrain(rat.Cell, TerrainType.Empty);
+        rat.Hp = 1;
+        rat.DrMax = 0;
+        Hero.Level = 7;
+        await Send(HeroIntent.Train(ImprovisedProjectiles, 0));
+        await Send(HeroIntent.Throw(Add(ItemDefinitionId.StoneOfBlast).ItemId, rat.Cell));
+        Assert.False(rat.IsAlive);
+        Assert.Equal(49, Hero.Warrior.ProjectileCooldown);
+    }
+
+    [Fact]
+    public async Task P203_EmptyThrowDoesNotTargetSheepCreatedOnLanding()
+    {
+        int cell = Hero.Cell + 1;
+        Model.CurrentFloor.SetTerrain(cell, TerrainType.Empty);
+        Hero.Level = 7;
+        await Send(HeroIntent.Train(ImprovisedProjectiles, 0));
+        await Send(HeroIntent.Throw(Add(ItemDefinitionId.StoneOfFlock).ItemId, cell));
+        Assert.Contains(Model.CurrentFloor.Mobs.Values, m => m.Kind == MobKind.Sheep && m.Cell == cell);
+        Assert.Equal(0, Hero.Warrior.ProjectileCooldown);
+    }
+
+    [Theory]
+    [InlineData(105, 63)]
+    [InlineData(146, 105)]
+    public void P203_RefundDividesBeforeScaling(int before, int after)
+    {
+        Hero.Warrior = Hero.Warrior with { Shield = 8, InitialShield = 15, Cooldown = before, Peace = 4 };
+        WarriorRules.Tick(Hero, false, true);
+        Assert.Equal((0, 0, 0f, after), (Hero.Warrior.Shield, Hero.Warrior.InitialShield, Hero.Warrior.Peace, Hero.Warrior.Cooldown));
+    }
+
+    [Theory]
     [InlineData(1, 15, .5f)]
     [InlineData(2, 15, .25f)]
     [InlineData(3, 16, 0f)]

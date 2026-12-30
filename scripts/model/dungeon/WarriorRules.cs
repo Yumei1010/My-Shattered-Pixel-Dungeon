@@ -126,13 +126,24 @@ public static class WarriorRules
         if (amount >= w.Barrier) hero.Warrior = w with { Barrier = amount, ExternalBarrier = false, Decay = 0 };
     }
 
-    public static void Throw(HeroState hero, MobState? mob)
+    // 返回是否成功附加致盲，供投掷结算处理拟态怪显形。
+    public static bool Throw(HeroState hero, MobState? mob)
     {
         var w = hero.Warrior;
         int rank = w.Rank(ImprovisedProjectiles);
-        if (rank == 0 || w.ProjectileCooldown > 0 || mob is not { IsAlive: true } || mob.IsPassiveNpc || mob.Kind == MobKind.RatKing) return;
-        BuffRules.ApplyDurationBuff(mob.Buffs, BuffKind.Blindness, 1 + rank);
+        if (rank == 0 || w.ProjectileCooldown > 0 || mob == null || mob.IsHeroAlly) return false;
+
+        // Item.cast 对阵营不同的原目标消耗冷却，即使落地已击杀目标或目标拒绝负面效果。
         hero.Warrior = w with { ProjectileCooldown = 50 };
+        if (!mob.IsAlive || mob.Kind is MobKind.RatKing or MobKind.SadGhost or MobKind.Sheep or MobKind.Sentry or MobKind.Lotus
+            || BuffRules.AffectDuration(mob.Buffs, BuffKind.Blindness, 1 + rank) == null) return false;
+        if (mob.Kind == MobKind.Statue && mob.IsPassiveNpc)
+        {
+            mob.IsPassiveNpc = false;
+            mob.AiState = MobAiState.Hunting;
+            mob.TargetCell = hero.Cell;
+        }
+        return true;
     }
 
     public static bool Momentum(HeroState hero, IRandomStream rng) =>
@@ -181,20 +192,25 @@ public static class WarriorRules
             w = w with { Shield = w.Shield + limit, InitialShield = limit, Peace = 0, Cooldown = 150 };
             hero.Warrior = w;
         }
+        int broken = 0;
         if (block != null)
         {
             int taken = Math.Min(damage, block.FlatPerTick);
             absorbed += taken;
             block.FlatPerTick -= taken;
-            if (block.FlatPerTick == 0) hero.Buffs.Remove(block);
+            if (block.FlatPerTick == 0)
+            {
+                hero.Buffs.Remove(block);
+                if (taken > 0) broken++;
+            }
             damage -= taken;
-            if (damage == 0) return 0;
         }
         int seal = Math.Min(w.Shield, damage);
         int barrier = Math.Min(w.Barrier, damage - seal);
         absorbed += seal + barrier;
-        bool broken = (seal > 0 && seal == w.Shield) || (barrier > 0 && barrier == w.Barrier);
-        if (seal + barrier > 0)
+        if (seal > 0 && seal == w.Shield) broken++;
+        if (barrier > 0 && barrier == w.Barrier) broken++;
+        if (seal + barrier > 0 || broken > 0)
             hero.Warrior = w with
             {
                 Shield = w.Shield - seal,
@@ -203,7 +219,9 @@ public static class WarriorRules
                 Decay = barrier == w.Barrier ? 0 : w.Decay,
                 InitialShield = seal == w.Shield ? 0 : w.InitialShield,
                 Peace = seal == w.Shield ? 0 : w.Peace,
-                Anger = broken && w.Rank(ProvokedAnger) > 0 ? 5 : w.Anger
+                // ShieldBuff.processDamage 按破盾次数逐次追加 5 回合。
+                Anger = broken > 0 && w.Rank(ProvokedAnger) > 0
+                    ? (int)Math.Min(WarriorState.MaxAngerTurns, (long)w.Anger + 5 * broken) : w.Anger
             };
         return damage - seal - barrier;
     }
@@ -233,9 +251,11 @@ public static class WarriorRules
         int cooldown = Math.Max(0, w.Cooldown - (regen && !sealActivated ? 1 : 0));
         float peace = sealActivated || enemies || w.Shield == 0 ? 0 : w.Peace + factor;
         float decay = w.Decay + Math.Min(1, w.Barrier / 20f) * factor;
+        int barrier = w.Barrier - (decay >= 1f ? 1 : 0);
         if (peace >= 5)
         {
-            cooldown = Math.Max(0, (int)(cooldown - 75f * w.Shield / w.InitialShield));
+            float percentLeft = w.Shield / (float)w.InitialShield;
+            cooldown = Math.Max(0, (int)(cooldown - 150 * (percentLeft / 2f)));
             w = w with { Shield = 0, InitialShield = 0 };
             peace = 0;
         }
@@ -243,9 +263,9 @@ public static class WarriorRules
         {
             Peace = peace,
             Cooldown = cooldown,
-            Barrier = w.Barrier - (int)decay,
-            ExternalBarrier = w.ExternalBarrier && w.Barrier > (int)decay,
-            Decay = w.Barrier == (int)decay ? 0 : decay - (int)decay,
+            Barrier = barrier,
+            ExternalBarrier = w.ExternalBarrier && barrier > 0,
+            Decay = barrier == 0 || decay >= 1f ? 0 : decay,
             Protection = 0,
             Anger = Math.Max(0, w.Anger - 1),
             ProjectileCooldown = Math.Max(0, w.ProjectileCooldown - 1)

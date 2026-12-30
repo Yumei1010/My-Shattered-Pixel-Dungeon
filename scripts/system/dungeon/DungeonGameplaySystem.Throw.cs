@@ -144,6 +144,14 @@ public sealed partial class DungeonGameplaySystem
             var delay = EquipmentRules.ComputeMissileDelayFactor(def, thrown.EquipmentLevel, hero.EffectiveStrength, thrown.Augment);
             throwDelay = HeroAttackTime(hero, delay);
         }
+        // Item.cast 在物品落地前记住目标。击杀、移位、召唤或井水弹开都不能换人。
+        var targetMob = FindAliveMobAt(floor, hitCell);
+        void ApplyImprovisedProjectile()
+        {
+            if (!isMissile && WarriorRules.Throw(hero, targetMob) && targetMob is { IsHiddenMimic: true })
+                RevealHiddenMimic(runId, dungeon, floor, hero, targetMob, feedback);
+        }
+
         int projectileIndex = feedback.Count;
         Launch(def.Id);
         if (def.Id == ItemDefinitionId.BeaconOfReturning && hero.Belongings.CountByDefinition(def.Id) == 0)
@@ -164,7 +172,7 @@ public sealed partial class DungeonGameplaySystem
         if (RunestoneRules.Thrown(def) && !hero.MagicImmune)
         {
             ActivateStone(runId, dungeon, floor, hero, actors, simulation, def.Id, hitCell, rng, feedback);
-            WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
+            ApplyImprovisedProjectile();
             return (true, throwDelay, false, null, null);
         }
 
@@ -186,7 +194,7 @@ public sealed partial class DungeonGameplaySystem
                 ShatterPotionAtCell(runId, dungeon, floor, hero, def.Id, hitCell, rng, feedback);
                 if (PotionRules.CanThrow(def)) ApplyPotionTalent(hero, def.Id, rng);
             }
-            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
+            ApplyImprovisedProjectile();
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
         }
@@ -199,7 +207,7 @@ public sealed partial class DungeonGameplaySystem
             var chunks = ItemInstance.Create(dungeon.AllocateItemId(runId), ItemDefinitionId.BlandfruitChunks, 1, 0, true, false);
             PlaceLooseItem(floor, chunks, hitCell);
             PressThrownCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
+            ApplyImprovisedProjectile();
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
         }
@@ -208,7 +216,7 @@ public sealed partial class DungeonGameplaySystem
         if (def.Category == ItemCategory.Seed && PlantCatalog.TryFromSeedDefinitionId(def.Id, out var thrownPlantKind))
         {
             LandSeed(runId, dungeon, floor, hero, actors, simulation, thrown, thrownPlantKind, hitCell, rng, feedback);
-            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
+            ApplyImprovisedProjectile();
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
         }
@@ -236,7 +244,6 @@ public sealed partial class DungeonGameplaySystem
             return (true, throwDelay, false, null, null);
         }
 
-        var targetMob = FindAliveMobAt(floor, hitCell);
         if (def.Id == ItemDefinitionId.IncendiaryDart && targetMob == null &&
             (TerrainRules.GetBaseFlags(floor.Terrain[hitCell]) & TerrainFlags.Flammable) != 0)
         {
@@ -282,7 +289,7 @@ public sealed partial class DungeonGameplaySystem
             else AddToGroundHeap(floor, thrown, hitCell);
             if (def.Id == ItemDefinitionId.CeremonialCandle) CheckCandles(runId, dungeon, floor, hero, actors, simulation, rng);
             PressThrownCell(runId, dungeon, floor, hero, actors, simulation, hitCell, rng, feedback);
-            if (!isMissile) WarriorRules.Throw(hero, FindAliveMobAt(floor, hitCell));
+            ApplyImprovisedProjectile();
             dungeon.TouchMutation(runId);
             return (true, throwDelay, false, null, null);
         }

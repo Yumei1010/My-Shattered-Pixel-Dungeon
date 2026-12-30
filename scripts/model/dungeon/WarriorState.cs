@@ -55,6 +55,8 @@ public sealed record WarriorState
     [JsonPropertyName("barrierFromGlyph")]
     public bool ExternalBarrier { get; init; }
     public float Decay { get; init; }
+    // 对齐圣典等可累加计时的存档上界，防止叠加溢出。
+    internal const int MaxAngerTurns = 1_000_000;
     public int Anger { get; init; }
     public int Protection { get; init; }
     public int ProjectileCooldown { get; init; }
@@ -103,6 +105,6 @@ public sealed record WarriorState
         && (Protection == 0 || Rank(WarriorTalent.IronStomach) > 0)
         && (ProjectileCooldown == 0 || Rank(WarriorTalent.ImprovisedProjectiles) > 0)
         && Barrier >= 0 && (ExternalBarrier ? Barrier > 0 : Barrier == 0 || Rank(WarriorTalent.LiquidWillpower) > 0)
-        && Decay is >= 0 and < 1 && Anger is >= 0 and <= 5
+        && Decay is >= 0 and < 1 && Anger is >= 0 and <= MaxAngerTurns
         && Protection is 0 or 1 && ProjectileCooldown is >= 0 and <= 50 && RestCell == -1;
 }
