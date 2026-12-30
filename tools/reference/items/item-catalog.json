@@ -3609,7 +3609,7 @@
         "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart"
       ],
       "p3_owner": "P3-02",
-      "preconditions": "TippedDart durability reaches <= 0 on rangedHit() or AC_CLEAN is executed.",
+      "preconditions": "Confirm AC_CLEAN, exhaust the tip on rangedHit() or an IncendiaryDart throw at a flammable empty/self cell, or recover darts lost in a stack merge via Heap.drop.",
       "source_category": "source-derived",
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/TippedDart.java",
       "source_git_blob": "158f57ffe72fca2af0fc2a38f64ad62469487895"
@@ -3760,7 +3760,7 @@
       "source_git_blob": "b0a33944a05f126fa4dad72cc0c99a82b55b4876"
     },
     {
-      "effect_summary": "Transforms thrown weapon into a different positive-weight MissileWeapon of the same tier via Generator.randomUsingDefaults(misTiers[tier-1]) (excludes prob-0 Dart), preserving quantity and level.",
+      "effect_summary": "Rolls a different allowed positive-weight missile of the same tier via Generator.randomUsingDefaults(misTiers[tier-1]) (excludes Dart). Restores the level and keeps the original quantity unless positive trueLevel triggers an upgrade, resetting the set to its default quantity of 3.",
       "id": "tx__transmute_missile_weapon",
       "input_class_refs": [
         "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Bolas",
@@ -4220,10 +4220,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Swiftthistle$Seed): deals 0 damage and prolongs Adrenaline (skipping on-hit enchants) on allies (skips self during Crossbow ChargedShot); prolongs Cripple (Cripple.DURATION/2) on enemies.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -5284,11 +5284,11 @@
         ],
         "default_action": "OPEN",
         "environment_effects": [],
-        "failure_or_cancel": "Cannot be dropped, thrown, or sold; items spill if capacity exceeded.",
+        "failure_or_cancel": "Not a tradable inventory item. When full, accepts a bag or a similar stack but rejects an unmatched new stack.",
         "passive_effects": [
-          "Primary inventory container holding general items (capacity 20 + 1 slot reserved for Waterskin/extra)."
+          "Each direct sub-bag offsets its own slot. An equipped secondary weapon still occupies one slot."
         ],
-        "summary": "Hero's starting main inventory backpack bag holding up to 20 item stacks.",
+        "summary": "Main backpack capacity is 20 + direct bags - 1 if a secondary weapon is equipped (otherwise no subtraction).",
         "turn_cost": "0 turns (UI open)",
         "uses_targeting": false
       },
@@ -6491,10 +6491,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Blindweed$Seed): inflicts Blindness (Blindness.DURATION; enemies only during Crossbow ChargedShot).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -6618,10 +6618,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
         "summary": "Tier-3 thrown weapon (stack 3) inflicting Cripple on hit.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -6848,7 +6848,7 @@
         "hero_classes": [
           "WARRIOR"
         ],
-        "preconditions": "Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror.",
+        "preconditions": "The Warrior starts with a seal without a glyph on starting armor if present. VaultMirror gives a +1 seal with a random glyph. Inscribing armor updates an attached seal.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:WARRIOR",
@@ -6866,10 +6866,10 @@
         ],
         "default_action": "INFO_WINDOW",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Cancel the armor or glyph choice without changing the seal. AFFIX rejects armor with cursedKnown false and rejects cursed armor unless the seal carries a curse glyph.",
         "passive_effects": [],
-        "summary": "Warrior seal granting up to 5-15 regenerating shielding when affixed to armor (max +1 upgrade transferable).",
-        "turn_cost": "1.0 turn",
+        "summary": "On equipped Warrior armor, a ready seal grants 3 + 2 * tier + IRON_WILL points of shielding on positive non-hunger damage if HP is at or below half or the hit would bring HP there after shielding. Transfers up to one upgrade.",
+        "turn_cost": "AFFIX 0 turns. INFO_WINDOW is the quickslot default (0 turns), not a menu action.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_EQUIPMENT",
@@ -6913,7 +6913,7 @@
         "hero_classes": [
           "WARRIOR"
         ],
-        "preconditions": "Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror.",
+        "preconditions": "The Warrior starts with a seal without a glyph on starting armor if present. VaultMirror gives a +1 seal with a random glyph. Inscribing armor updates an attached seal.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:WARRIOR",
@@ -6931,10 +6931,10 @@
         ],
         "default_action": "INFO_WINDOW",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "Cancel the armor or glyph choice without changing the seal. AFFIX rejects armor with cursedKnown false and rejects cursed armor unless the seal carries a curse glyph.",
         "passive_effects": [],
         "summary": "Transfers its stored Armor.Glyph onto newly affixed armor (with conflict prompt if target armor already has a different glyph).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "AFFIX 0 turns. INFO_WINDOW is the quickslot default (0 turns), not a menu action.",
         "uses_targeting": false
       },
       "catalog_group": "MISC_EQUIPMENT",
@@ -6968,7 +6968,7 @@
       ],
       "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.java",
       "source_git_blob": "545139c4535cd8cdad7d7b73fb28cef483f9f784",
-      "variant_condition": "Carries a stored Armor.Glyph (from Runic Transference talent or VaultMirror reward).",
+      "variant_condition": "Glyph from VaultMirror or armor inscribed while the seal is attached. On detachment RUNIC_TRANSFERENCE retains common/uncommon glyphs at rank 1 and all glyphs at rank 2.",
       "variant_key": "glyph"
     },
     {
@@ -7386,10 +7386,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Icecap$Seed): prolongs Chill (Chill.DURATION=10t on water tiles, 6t on dry tiles; enemies only during Crossbow ChargedShot).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -7455,10 +7455,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Mageroyal$Seed): deals 0 damage and cleanses allies (2x Cleanse.DURATION, skipping enchants; skips self during Crossbow ChargedShot); strips positive buffs (except ChampionEnemy/ChargedShot) from enemies and resets hunting/fleeing mobs to wandering.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -8244,7 +8244,7 @@
           "MIS_T1"
         ],
         "hero_classes": [],
-        "preconditions": "Prob 0 in MIS_T1; obtained primarily when TippedDarts are cleaned (AC_CLEAN) or lose tip durability, burned on ground heaps, or spawned in VaultLevel.",
+        "preconditions": "Zero weight in MIS_T1. Found in VaultLevel or obtained from CLEAN, tip exhaustion or a tipped dart stack merge (Heap.drop restores lost darts).",
         "recipes_producing": [],
         "sources": [
           "level_spawn:VaultLevel",
@@ -8266,7 +8266,7 @@
         "failure_or_cancel": "Infinite durability (never breaks on throw; recoverable from targets/floor); cancelled seed selection for AC_TIP consumes neither dart nor turn.",
         "passive_effects": [],
         "summary": "Tier-1 infinite-durability dart (stack 2) that can be tipped with Seeds (Dart.AC_TIP -> TippedDart.getTipped) or empowered by Crossbow.",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "TIP 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -8531,10 +8531,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
-        "summary": "Tipped dart (Fadeleaf$Seed): teleports non-IMMOVABLE targets 8-10 tiles away from attacker (closest visible tile first, else non-visible with MindVision; enemies only during Crossbow ChargedShot).",
-        "turn_cost": "1.0 turn",
+        "summary": "Tipped dart (Fadeleaf$Seed). Skips IMMOVABLE targets and same-alignment ChargedShot targets. Seeks a legal cell at path distance 8-10 from attacker, nearest to the defender among visible cells first, then unseen. For a non-hero moved out of sight, grants attacker TalismanOfForesight.CharAwareness for 5 turns.",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -9964,10 +9964,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
-        "summary": "Tier-2 thrown spear (stack 3) dealing bonus damage to Piranha aquatic mobs.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "summary": "Tier-2 thrown spear (stack 3). Against Piranha, raises damage to at least current HP / 2 (integer division) before the parent proc.",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -10165,10 +10165,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "An empty pit bypasses the blast. Otherwise rangedHit checks durability once per blast, even on empty ground or if every attack misses.",
         "passive_effects": [],
-        "summary": "Tier-5 explosive kinetic cube (stack 2) dealing 3x3 AoE physical damage around impact.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "summary": "Tier-5 kinetic cube (stack 3). Attacks the 3x3 impact area with half damage to self and allies. Does not stick.",
+        "turn_cost": "THROW normally takes 1 turn on self or an empty pit and uses delayFactor otherwise.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -11169,10 +11169,10 @@
           "Ally hit (same alignment): deals 0 damage (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (floor(0.5*HT+30), healing 25% of the remaining pool per tick rounded to nearest, minimum 1) (HealingDart.java:41,57-63).",
           "Enemy hit: normal shot also cures and applies Healing; Crossbow processingChargedShot skips both self (defender == attacker) and enemies (HealingDart.java:52-54)."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Sungrass$Seed): deals 0 damage to allies (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (floor(0.5*HT+30), healing 25% of the remaining pool per tick rounded to nearest, minimum 1) to hit targets (both allies and enemies on normal shots; Crossbow ChargedShot skips self and enemies).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": false
       },
       "catalog_group": "TIPPED_DARTS",
@@ -11234,10 +11234,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability. A return hit can spend durability again.",
         "passive_effects": [],
-        "summary": "Tier-4 returning thrown weapon (stack 2) that circles back to the thrower after 3 turns.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "summary": "Tier-4 returning weapon (stack 3). After a surviving hit or a miss, CircleBack counts 5 ticks on the same depth and branch, then returns to the original throwing cell. Catching it costs no pickup time.",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -11368,10 +11368,10 @@
           "UNDEAD/DEMONIC enemy hit: deals bonus NormalIntRange(10+scalingDepth/3, 20+scalingDepth/3) damage with ShadowParticle and burning SFX (HolyDart.java:64-67).",
           "Non-undead/non-demonic enemy hit: applies Bless (30 turns) on normal shots; suppressed when processingChargedShot is true, which also skips self-proc when defender == attacker (HolyDart.java:55-57,69-71)."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Starflower$Seed): deals 0 damage and applies Bless (30t, skipping on-hit enchants) to allies; deals bonus NormalIntRange(10+scalingDepth/3, 20+scalingDepth/3) damage to UNDEAD/DEMONIC enemies; applies Bless (30t) to other non-undead/non-demonic enemies on normal shots (suppressed under Crossbow ChargedShot, which also skips self-proc when defender == attacker).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -11623,7 +11623,7 @@
         "availability": "shop_artifact_coupled",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Stocked by ShopRoom (1 per shop) while hero owns an unmaxed TimekeepersHourglass.",
+        "preconditions": "ShopRoom requires an identified uncursed hourglass. Stock is ceil((5 - sandBags) times the depth factor), 20% at 6, 25% at 11, 50% at 16 and 80% in the 20/21 branch. Stocking increments sandBags.",
         "recipes_producing": [],
         "sources": [
           "shop:TimekeepersHourglass_owned"
@@ -11633,18 +11633,16 @@
       "base_entry_id": "hourglass_sand_bag",
       "behavior": {
         "actions": [
-          "PICKUP",
-          "DROP",
-          "THROW"
+          "PICKUP"
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "Requires gold to buy in ShopRoom; ignored if Hourglass is already +10.",
+        "failure_or_cancel": "Missing or cursed hourglass rejects pickup. Trade deducts gold first and drops a rejected bag. The pickup handler has no level cap check.",
         "passive_effects": [
-          "Auto-consumed on pickup/store to upgrade TimekeepersHourglass and increase max charges."
+          "Consumed directly on successful pickup."
         ],
-        "summary": "Shop-sold bag of sand that upgrades Timekeeper's Hourglass by +2 levels per bag.",
-        "turn_cost": "1.0 turn (purchase/pickup)",
+        "summary": "Hourglass upgrade of +1 internal level (+2 displayed when known) and +1 charge capacity.",
+        "turn_cost": "1 turn on successful pickup",
         "uses_targeting": false
       },
       "catalog_group": null,
@@ -11665,7 +11663,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Non-stackable, unique=false, bones=false; spawned dynamically by ShopRoom.",
+        "persistence_notes": "Non-stackable shop item. TimekeepersHourglass persists sandBags.",
         "stackable": false,
         "tier": null,
         "unique": false,
@@ -11844,10 +11842,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life. A flammable empty/self throw also consumes tip durability.",
         "passive_effects": [],
         "summary": "Tipped dart (Firebloom$Seed): ignites flammable cells on empty/self throw (Fire blob 4) and applies/reignites Burning on hit (enemies only during Crossbow ChargedShot).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -12028,10 +12026,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
         "summary": "Tier-4 heavy thrown spear (stack 3) with high ranged damage.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -12223,10 +12221,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
         "summary": "Tier-3 assassin thrown blade (stack 3) dealing high surprise-attack damage.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -12782,7 +12780,7 @@
         "availability": "shop_progression",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Sold in shops once hero holds >= 2 wands/missiles/bombs.",
+        "preconditions": "ShopRoom considers bags not yet marked in LimitedDrops. The highest count of matching main backpack entries wins (VelvetPouch gets one extra point, first encountered wins a tie). Shops at depths 6, 11, 16 and the Imp shop at 20 if earned.",
         "recipes_producing": [],
         "sources": [
           "shop:depths_6_11_16_20"
@@ -12792,14 +12790,16 @@
       "base_entry_id": "magical_holster",
       "behavior": {
         "actions": [
+          "DROP",
+          "THROW",
           "OPEN"
         ],
         "default_action": "OPEN",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "An empty bag opens no quick window. Cancelling a throw costs no turn. Items of the wrong type are rejected. A full bag accepts only a matching stack.",
         "passive_effects": [],
-        "summary": "Container holding wands, missile weapons, bombs, and ArcaneResin while boosting wand recharge by 20%.",
-        "turn_cost": "1.0 turn",
+        "summary": "19 slots for Wand, MissileWeapon and Bomb. Wand recharge uses a scale factor of 0.85 instead of 0.875. Missile durability multiplier is 1.2.",
+        "turn_cost": "Default OPEN 0 turns, DROP or THROW 1 turn",
         "uses_targeting": false
       },
       "catalog_group": "MISC_EQUIPMENT",
@@ -12820,7 +12820,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "Contents persist in the bag bundle. A bag cannot be selected for retention on unblessed Ankh revival. LostInventory restricts access until recovery.",
         "stackable": false,
         "tier": null,
         "unique": true,
@@ -13460,10 +13460,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Earthroot$Seed): prolongs Paralysis (5t; enemies only during Crossbow ChargedShot).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -14473,10 +14473,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Sorrowmoss$Seed): inflicts Poison (4 + scalingDepth/2; enemies only during Crossbow ChargedShot).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -14518,7 +14518,7 @@
         "availability": "shop_progression",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Sold in shops once hero holds >= 2 potions/brews/elixirs (earliest depth 6).",
+        "preconditions": "ShopRoom considers bags not yet marked in LimitedDrops. The highest count of matching main backpack entries wins (VelvetPouch gets one extra point, first encountered wins a tie). Shops at depths 6, 11, 16 and the Imp shop at 20 if earned.",
         "recipes_producing": [],
         "sources": [
           "shop:depths_6_11_16_20"
@@ -14528,14 +14528,16 @@
       "base_entry_id": "potion_bandolier",
       "behavior": {
         "actions": [
+          "DROP",
+          "THROW",
           "OPEN"
         ],
         "default_action": "OPEN",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "An empty bag opens no quick window. Cancelling a throw costs no turn. Items of the wrong type are rejected. A full bag accepts only a matching stack.",
         "passive_effects": [],
-        "summary": "Container holding potions, brews, elixirs, and LiquidMetal while insulating glass vials from frost.",
-        "turn_cost": "1.0 turn",
+        "summary": "19 slots for Potion, LiquidMetal and Waterskin. Frost does not reach stored potions.",
+        "turn_cost": "Default OPEN 0 turns, DROP or THROW 1 turn",
         "uses_targeting": false
       },
       "catalog_group": "MISC_EQUIPMENT",
@@ -14556,7 +14558,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "Contents persist in the bag bundle. A bag cannot be selected for retention on unblessed Ankh revival. LostInventory restricts access until recovery.",
         "stackable": false,
         "tier": null,
         "unique": true,
@@ -18017,7 +18019,7 @@
         "availability": "artifact_coupled",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Spawns as floor loot only while hero possesses DriedRose (max 10 petals).",
+        "preconditions": "RegularLevel requires an identified uncursed rose and a completed Ghost quest. Spawn up to ceil((floor(depth / 2) - droppedPetals) / 3) petals when positive, stopping at 11 droppedPetals.",
         "recipes_producing": [],
         "sources": [
           "dungeon_drop:DriedRose_owned"
@@ -18027,18 +18029,16 @@
       "base_entry_id": "rose_petal",
       "behavior": {
         "actions": [
-          "PICKUP",
-          "DROP",
-          "THROW"
+          "PICKUP"
         ],
         "default_action": null,
         "environment_effects": [],
-        "failure_or_cancel": "If DriedRose is absent, remains an inert stackable item in inventory.",
+        "failure_or_cancel": "If the rose is absent, pickup fails. Even at cap the petal is consumed and costs a turn.",
         "passive_effects": [
-          "Auto-absorbed into DriedRose on pickup to upgrade the artifact (+1 level per petal)."
+          "Upgrades the rose by one level below its cap of 10."
         ],
-        "summary": "Rose petal floor pickup that upgrades Dried Rose by +1 level on collection.",
-        "turn_cost": "1.0 turn (pickup)",
+        "summary": "A petal is absorbed on pickup and never enters the backpack.",
+        "turn_cost": "1 turn on successful pickup",
         "uses_targeting": false
       },
       "catalog_group": null,
@@ -18059,7 +18059,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Stackable, bones=false; tracked via RegularLevel petal spawn quota.",
+        "persistence_notes": "Petal is stackable and ineligible for bones. DriedRose persists droppedPetals.",
         "stackable": true,
         "tier": null,
         "unique": false,
@@ -18099,10 +18099,10 @@
         "environment_effects": [
           "Fixed 5 uses (durabilityPerUse = MAX_DURABILITY/5f); inflicts Corrosion (5t at scalingDepth/3 vs BOSS/MINIBOSS, 10t at scalingDepth vs normal targets; skips allies under Crossbow ChargedShot) (RotDart.java:41-55)."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. Fixed 5 uses.",
         "passive_effects": [],
         "summary": "Tipped dart (Rotberry$Seed, fixed 5 uses via MAX_DURABILITY/5f): inflicts Corrosion (5t at scalingDepth/3 vs BOSS/MINIBOSS; 10t at scalingDepth vs normal targets; skips allies during Crossbow ChargedShot).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -18582,7 +18582,7 @@
         "availability": "shop_progression",
         "generator_categories": [],
         "hero_classes": [],
-        "preconditions": "Sold in shops once hero holds >= 2 scrolls/spells/styluses (earliest depth 6).",
+        "preconditions": "ShopRoom considers bags not yet marked in LimitedDrops. The highest count of matching main backpack entries wins (VelvetPouch gets one extra point, first encountered wins a tie). Shops at depths 6, 11, 16 and the Imp shop at 20 if earned.",
         "recipes_producing": [],
         "sources": [
           "shop:depths_6_11_16_20"
@@ -18592,14 +18592,16 @@
       "base_entry_id": "scroll_holder",
       "behavior": {
         "actions": [
+          "DROP",
+          "THROW",
           "OPEN"
         ],
         "default_action": "OPEN",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "An empty bag opens no quick window. Cancelling a throw costs no turn. Items of the wrong type are rejected. A full bag accepts only a matching stack.",
         "passive_effects": [],
-        "summary": "Container holding scrolls, spells, and styluses while protecting scrolls from fire.",
-        "turn_cost": "1.0 turn",
+        "summary": "19 slots for Scroll, Spell, ArcaneResin and Stylus. Burning does not reach stored scrolls.",
+        "turn_cost": "Default OPEN 0 turns, DROP or THROW 1 turn",
         "uses_targeting": false
       },
       "catalog_group": "MISC_EQUIPMENT",
@@ -18620,7 +18622,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "Contents persist in the bag bundle. A bag cannot be selected for retention on unblessed Ankh revival. LostInventory restricts access until recovery.",
         "stackable": false,
         "tier": null,
         "unique": true,
@@ -21395,10 +21397,10 @@
         "environment_effects": [
           "Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."
         ],
-        "failure_or_cancel": "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN.",
+        "failure_or_cancel": "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life.",
         "passive_effects": [],
         "summary": "Tipped dart (Stormvine$Seed): deals bonus NormalIntRange(5+scalingDepth/4, 10+scalingDepth/4) Electricity damage with lightning arc (enemies only during Crossbow ChargedShot).",
-        "turn_cost": "1.0 turn",
+        "turn_cost": "CLEAN 1 turn on success. THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "TIPPED_DARTS",
@@ -21598,10 +21600,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
-        "summary": "Tier-2 instant-throw star (stack 3) costing 0 turns if hero moved immediately prior.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "summary": "Tier-2 throwing star (stack 3). An untracked throw applies ShurikenInstantTracker for DURATION - 1 (20 - 1) ticks.",
+        "turn_cost": "Without ShurikenInstantTracker, THROW is instant. While tracked, THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -23769,10 +23771,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
-        "summary": "Tier-2 durable thrown club (stack 3) with +50% base durability.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "summary": "Tier-2 thrown club (stack 3, baseUses 12, instant pickup). Does not stick except to VaultBossElemental.",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -23832,10 +23834,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
-        "summary": "Tier-5 heavy thrown hammer (stack 2) with high durability and blunt impact.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "summary": "Tier-5 thrown hammer (stack 3, baseUses 12, instant pickup). Does not stick except to VaultBossElemental.",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -23879,7 +23881,7 @@
         "hero_classes": [
           "ROGUE"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "Starting weapon or same-tier transmutation via MIS_T1, not rolled by ordinary floors or shops.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:ROGUE",
@@ -23898,10 +23900,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
         "summary": "Tier-1 stealth thrown knife (stack 3, Rogue start) dealing bonus surprise-attack damage.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -23961,10 +23963,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
         "summary": "Tier-3 standard heavy thrown spear (stack 3) with solid damage scaling.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -24008,7 +24010,7 @@
         "hero_classes": [
           "DUELIST"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "Starting weapon or same-tier transmutation via MIS_T1, not rolled by ordinary floors or shops.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:DUELIST",
@@ -24027,10 +24029,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
         "summary": "Tier-1 Duelist-starting thrown spike (stack 3; Duelist starts with 2) with balanced accuracy.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -24074,7 +24076,7 @@
         "hero_classes": [
           "WARRIOR"
         ],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "Starting weapon or same-tier transmutation via MIS_T1, not rolled by ordinary floors or shops.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:WARRIOR",
@@ -24093,10 +24095,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
-        "summary": "Tier-1 blunt thrown stone (stack 3, Warrior start) with high durability.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "summary": "Tier-1 thrown stone (stack 3, Warrior start, baseUses 5). Does not stick except to VaultBossElemental.",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -24229,10 +24231,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
         "summary": "Tier-4 heavy thrown axe (stack 3) inflicting Bleeding over time.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -24485,10 +24487,10 @@
         ],
         "default_action": "THROW",
         "environment_effects": [],
-        "failure_or_cancel": "Consumes durability per throw until breaking; recoverable from targets/floor.",
+        "failure_or_cancel": "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability.",
         "passive_effects": [],
-        "summary": "Tier-5 heavy thrown trident (stack 2) dealing massive ranged damage.",
-        "turn_cost": "1.0 turn (0 turns for Shuriken after movement)",
+        "summary": "Tier-5 heavy thrown trident (stack 3) dealing high ranged damage.",
+        "turn_cost": "THROW normally uses delayFactor against another character and 1 turn on empty/self cells.",
         "uses_targeting": true
       },
       "catalog_group": "THROWN_WEAPONS",
@@ -24854,7 +24856,7 @@
           "DUELIST",
           "CLERIC"
         ],
-        "preconditions": "Given at run start to every hero in v4.0.3.",
+        "preconditions": "Every hero starts with it and sets the VELVET_POUCH flag. Shop backup requires the flag to be unset, not merely losing the pouch. ShopRoom considers bags not yet marked in LimitedDrops. The highest count of matching main backpack entries wins (VelvetPouch gets one extra point, first encountered wins a tie). Shops at depths 6, 11, 16 and the Imp shop at 20 if earned.",
         "recipes_producing": [],
         "sources": [
           "starting_inventory:all_heroes",
@@ -24865,14 +24867,16 @@
       "base_entry_id": "velvet_pouch",
       "behavior": {
         "actions": [
+          "DROP",
+          "THROW",
           "OPEN"
         ],
         "default_action": "OPEN",
         "environment_effects": [],
-        "failure_or_cancel": "Cancelled target/item selection consumes neither the item nor a turn.",
+        "failure_or_cancel": "An empty bag opens no quick window. Cancelling a throw costs no turn. Items of the wrong type are rejected. A full bag accepts only a matching stack.",
         "passive_effects": [],
-        "summary": "Container holding seeds, runestones, and small alchemy ingredients (20 slots).",
-        "turn_cost": "1.0 turn",
+        "summary": "19 slots for Plant.Seed, Runestone, GooBlob and MetalShard.",
+        "turn_cost": "Default OPEN 0 turns, DROP or THROW 1 turn",
         "uses_targeting": false
       },
       "catalog_group": "MISC_EQUIPMENT",
@@ -24893,7 +24897,7 @@
         "energy_val": 0,
         "food_energy": null,
         "identified_by_default": true,
-        "persistence_notes": "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept.",
+        "persistence_notes": "Contents persist in the bag bundle. A bag cannot be selected for retention on unblessed Ankh revival. LostInventory restricts access until recovery.",
         "stackable": false,
         "tier": null,
         "unique": true,
@@ -24985,7 +24989,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -24997,6 +25001,9 @@
       },
       "base_entry_id": "wand_blast_wave",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25004,11 +25011,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Creates an explosive kinetic pulse knocking back characters and disarming/pushing traps.",
+        "summary": "Presses a 3x3 area except TenguDartTrap cells, then knocks characters back.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -25051,7 +25058,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25063,6 +25070,9 @@
       },
       "base_entry_id": "wand_disintegration",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25070,7 +25080,7 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
@@ -25117,7 +25127,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25129,6 +25139,9 @@
       },
       "base_entry_id": "wand_fireblast",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25136,11 +25149,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Expends 1-3 charges for a scaling cone of fire and burning/cripple/paralysis.",
+        "summary": "Burns in a cone with possible crippling or paralysis. Normal cost is 30% of current charges rounded up, limited to 1-3.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -25183,7 +25196,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25195,6 +25208,9 @@
       },
       "base_entry_id": "wand_frost",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25202,11 +25218,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Fires an ice ray dealing cold damage (bonus vs chilled/wet) and applying Chill.",
+        "summary": "Does not damage a target with Frost. Existing Chill reduces damage. Standing in water extends Chill.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -25249,7 +25265,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25261,6 +25277,9 @@
       },
       "base_entry_id": "wand_lightning",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25268,7 +25287,7 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
@@ -25315,7 +25334,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded. The Mage starts with one imbued in the staff.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25327,6 +25346,9 @@
       },
       "base_entry_id": "wand_magic_missile",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25334,11 +25356,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Zaps reliable magic bolts and grants Magic Charge buff empowering subsequent other wand zaps.",
+        "summary": "On hitting a character, grants MagicCharge if carrying a lower-level wand or refreshes an existing buff.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -25381,7 +25403,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25393,6 +25415,9 @@
       },
       "base_entry_id": "wand_of_corrosion",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25400,7 +25425,7 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
@@ -25447,7 +25472,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25459,6 +25484,9 @@
       },
       "base_entry_id": "wand_of_corruption",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25466,11 +25494,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Inflicts escalating debuffs and corrupts weakened enemies into permanent allies.",
+        "summary": "Weakens enemies with debuffs before corruption. Corruption immunity can lead to Doom instead.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -25513,7 +25541,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25525,6 +25553,9 @@
       },
       "base_entry_id": "wand_of_living_earth",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25532,7 +25563,7 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
@@ -25579,7 +25610,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25591,6 +25622,9 @@
       },
       "base_entry_id": "wand_of_regrowth",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25598,11 +25632,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Sprouts furrowed/high grass, roots enemies, and blooms Lotus/Dewcatcher/Seedpod plants.",
+        "summary": "Grows vegetation and roots characters in affected cells. Normal cost is 30% of current charges rounded up, limited to 1-3. At 3 charges spent, attempts to place a Lotus.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -25645,7 +25679,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25657,6 +25691,9 @@
       },
       "base_entry_id": "wand_of_transfusion",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25664,11 +25701,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Transfers hero HP/shield to charm enemies, shield allies, or damage undead.",
+        "summary": "Heals allied or charmed mobs, converting excess to shielding. Costs 5% of caster max HP (rounded) unless freeCharge applies. Against other foes shields the caster and charms or damages undead instead.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },
@@ -25711,7 +25748,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25723,6 +25760,9 @@
       },
       "base_entry_id": "wand_of_warding",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25730,11 +25770,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Places magic wards that upgrade into stationary shooting Sentries on repeated zaps.",
+        "summary": "Creates and upgrades wards. At full ward energy an uncursed cast cannot create or upgrade tiers 1-3 but can heal a tier 4 or higher sentry.",
         "turn_cost": "1.0 turn",
         "uses_targeting": false
       },
@@ -25777,7 +25817,7 @@
           "WAND"
         ],
         "hero_classes": [],
-        "preconditions": "Spawns via Generator pools, dungeon rooms, chests, mob drops, or shops.",
+        "preconditions": "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded.",
         "recipes_producing": [],
         "sources": [
           "generator:WAND",
@@ -25789,6 +25829,9 @@
       },
       "base_entry_id": "wand_prismatic_light",
       "behavior": {
+        "action_conditions": {
+          "ZAP": "positive charge or charge unknown"
+        },
         "actions": [
           "DROP",
           "THROW",
@@ -25796,11 +25839,11 @@
         ],
         "default_action": "ZAP",
         "environment_effects": [],
-        "failure_or_cancel": "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects.",
+        "failure_or_cancel": "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no MagicImmune, consuming all charges for a shield in one turn.",
         "passive_effects": [
           "Recharges passively over turns while carried in inventory."
         ],
-        "summary": "Fires a light beam revealing hidden traps/doors, illuminating hero, and blinding enemies.",
+        "summary": "Reveals secrets and has a chance to blind. Grants light at level view distance below 6. Bonus damage against demons and undead.",
         "turn_cost": "1.0 turn",
         "uses_targeting": true
       },

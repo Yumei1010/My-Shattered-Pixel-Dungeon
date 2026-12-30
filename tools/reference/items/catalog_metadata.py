@@ -118,11 +118,11 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "preconditions": "Always owned from run start in Belongings.backpack.",
         "availability": "hero_starting",
         "actions": ["OPEN"],
-        "passive_effects": ["Primary inventory container holding general items (capacity 20 + 1 slot reserved for Waterskin/extra)."],
+        "passive_effects": ["Each direct sub-bag offsets its own slot. An equipped secondary weapon still occupies one slot."],
         "turn_cost": "0 turns (UI open)",
         "environment_effects": [],
-        "failure_or_cancel": "Cannot be dropped, thrown, or sold; items spill if capacity exceeded.",
-        "summary": "Hero's starting main inventory backpack bag holding up to 20 item stacks.",
+        "failure_or_cancel": "Not a tradable inventory item. When full, accepts a bag or a similar stack but rejects an unmatched new stack.",
+        "summary": "Main backpack capacity is 20 + direct bags - 1 if a secondary weapon is equipped (otherwise no subtraction).",
         "persistence_notes": "Persisted in Belongings bundle; preserved across floors and LostBackpack revival.",
     },
     f"{PKG}actors.mobs.npcs.VaultMirror$MirrorSword": {
@@ -183,15 +183,18 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["dungeon_drop:DriedRose_owned"],
         "hero_classes": [],
-        "preconditions": "Spawns as floor loot only while hero possesses DriedRose (max 10 petals).",
+        "preconditions": (
+            "RegularLevel requires an identified uncursed rose and a completed Ghost quest. Spawn up to "
+            "ceil((floor(depth / 2) - droppedPetals) / 3) petals when positive, stopping at 11 droppedPetals."
+        ),
         "availability": "artifact_coupled",
-        "actions": ["PICKUP", "DROP", "THROW"],
-        "passive_effects": ["Auto-absorbed into DriedRose on pickup to upgrade the artifact (+1 level per petal)."],
-        "turn_cost": "1.0 turn (pickup)",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Upgrades the rose by one level below its cap of 10."],
+        "turn_cost": "1 turn on successful pickup",
         "environment_effects": [],
-        "failure_or_cancel": "If DriedRose is absent, remains an inert stackable item in inventory.",
-        "summary": "Rose petal floor pickup that upgrades Dried Rose by +1 level on collection.",
-        "persistence_notes": "Stackable, bones=false; tracked via RegularLevel petal spawn quota.",
+        "failure_or_cancel": "If the rose is absent, pickup fails. Even at cap the petal is consumed and costs a turn.",
+        "summary": "A petal is absorbed on pickup and never enters the backpack.",
+        "persistence_notes": "Petal is stackable and ineligible for bones. DriedRose persists droppedPetals.",
     },
     f"{PKG}items.artifacts.TimekeepersHourglass$sandBag": {
         "id": "hourglass_sand_bag",
@@ -200,15 +203,21 @@ OUTSIDE_CATALOG_PLAYABLE_17: dict[str, dict[str, object]] = {
         "secondary_p3_owners": [],
         "sources": ["shop:TimekeepersHourglass_owned"],
         "hero_classes": [],
-        "preconditions": "Stocked by ShopRoom (1 per shop) while hero owns an unmaxed TimekeepersHourglass.",
+        "preconditions": (
+            "ShopRoom requires an identified uncursed hourglass. Stock is ceil((5 - sandBags) times the depth "
+            "factor), 20% at 6, 25% at 11, 50% at 16 and 80% in the 20/21 branch. Stocking increments sandBags."
+        ),
         "availability": "shop_artifact_coupled",
-        "actions": ["PICKUP", "DROP", "THROW"],
-        "passive_effects": ["Auto-consumed on pickup/store to upgrade TimekeepersHourglass and increase max charges."],
-        "turn_cost": "1.0 turn (purchase/pickup)",
+        "actions": ["PICKUP"],
+        "passive_effects": ["Consumed directly on successful pickup."],
+        "turn_cost": "1 turn on successful pickup",
         "environment_effects": [],
-        "failure_or_cancel": "Requires gold to buy in ShopRoom; ignored if Hourglass is already +10.",
-        "summary": "Shop-sold bag of sand that upgrades Timekeeper's Hourglass by +2 levels per bag.",
-        "persistence_notes": "Non-stackable, unique=false, bones=false; spawned dynamically by ShopRoom.",
+        "failure_or_cancel": (
+            "Missing or cursed hourglass rejects pickup. Trade deducts gold first and drops a rejected bag. "
+            "The pickup handler has no level cap check."
+        ),
+        "summary": "Hourglass upgrade of +1 internal level (+2 displayed when known) and +1 charge capacity.",
+        "persistence_notes": "Non-stackable shop item. TimekeepersHourglass persists sandBags.",
     },
     f"{PKG}items.bombs.Bomb$DoubleBomb": {
         "id": "double_bomb",
@@ -709,12 +718,12 @@ BEHAVIOR_VARIANTS_8: dict[str, list[dict[str, object]]] = {
             "variant_key": "no_glyph",
             "is_variant": False,
             "variant_condition": "Detached or affixed without an inscribed armor Glyph (glyph == null).",
-            "summary": "Warrior seal granting up to 5-15 regenerating shielding when affixed to armor (max +1 upgrade transferable).",
+            "summary": "On equipped Warrior armor, a ready seal grants 3 + 2 * tier + IRON_WILL points of shielding on positive non-hunger damage if HP is at or below half or the hit would bring HP there after shielding. Transfers up to one upgrade.",
         },
         {
             "variant_key": "glyph",
             "is_variant": True,
-            "variant_condition": "Carries a stored Armor.Glyph (from Runic Transference talent or VaultMirror reward).",
+            "variant_condition": "Glyph from VaultMirror or armor inscribed while the seal is attached. On detachment RUNIC_TRANSFERENCE retains common/uncommon glyphs at rank 1 and all glyphs at rank 2.",
             "summary": "Transfers its stored Armor.Glyph onto newly affixed armor (with conflict prompt if target armor already has a different glyph).",
         },
     ],
@@ -967,7 +976,7 @@ NON_ALCHEMY_TRANSFORMATIONS_23: tuple[dict[str, object], ...] = (
         "input_expand": "all_non_dart_missiles",
         "output_expand": "positive_default_missiles",
         "preconditions": "MissileWeapon other than untipped Dart or TippedDart.",
-        "effect_summary": "Transforms thrown weapon into a different positive-weight MissileWeapon of the same tier via Generator.randomUsingDefaults(misTiers[tier-1]) (excludes prob-0 Dart), preserving quantity and level.",
+        "effect_summary": "Rolls a different allowed positive-weight missile of the same tier via Generator.randomUsingDefaults(misTiers[tier-1]) (excludes Dart). Restores the level and keeps the original quantity unless positive trueLevel triggers an upgrade, resetting the set to its default quantity of 3.",
         "p3_owner": "P3-03",
     },
     {
@@ -1131,7 +1140,7 @@ NON_ALCHEMY_TRANSFORMATIONS_23: tuple[dict[str, object], ...] = (
         "source_file": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/TippedDart.java",
         "input_expand": "all_tipped_darts",
         "output_expand": [f"{PKG}items.weapon.missiles.darts.Dart"],
-        "preconditions": "TippedDart durability reaches <= 0 on rangedHit() or AC_CLEAN is executed.",
+        "preconditions": "Confirm AC_CLEAN, exhaust the tip on rangedHit() or an IncendiaryDart throw at a flammable empty/self cell, or recover darts lost in a stack merge via Heap.drop.",
         "effect_summary": "Reverts exhausted or cleaned TippedDart back into standard untipped Dart.",
         "p3_owner": "P3-02",
     },
@@ -1399,6 +1408,13 @@ STARTING_HERO_CLASSES: dict[str, list[str]] = {
     f"{PKG}items.remains.TornPage": ["CLERIC"],
 }
 
+# ShopRoom.ChooseBag uses direct backpack entries, not quantities within stacks.
+_BAG_STOCK = (
+    "ShopRoom considers bags not yet marked in LimitedDrops. The highest count of matching main backpack "
+    "entries wins (VelvetPouch gets one extra point, first encountered wins a tie). "
+    "Shops at depths 6, 11, 16 and the Imp shop at 20 if earned."
+)
+
 SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.quest.Pickaxe": {
         "sources": ["quest_giver:Troll_Blacksmith"],
@@ -1413,13 +1429,52 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     f"{PKG}items.armor.HuntressArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Huntress uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Huntress heroic armor enabling Spectral Blades, Nature's Power, or Spirit Hawk armor abilities."},
     f"{PKG}items.armor.DuelistArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Duelist uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Duelist heroic armor enabling Challenge, Elemental Strike, or Feint armor abilities."},
     f"{PKG}items.armor.ClericArmor": {"sources": ["class_upgrade:KingsCrown"], "preconditions": "Cleric uses Dwarf King's Crown on equipped armor.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "ABILITY", "TRANSFER"], "summary": "Cleric heroic armor enabling Ascended Form, Trinity, or Power of Many armor abilities."},
-    f"{PKG}items.BrokenSeal": {"sources": ["starting_inventory:WARRIOR", "quest_reward:VaultMirror:WARRIOR"], "preconditions": "Starts affixed to Warrior's ClothArmor; can also be rewarded +1 with random glyph by VaultMirror.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "AFFIX", "INFO_WINDOW"], "summary": "Warrior-exclusive seal affixable to armor for regenerating shielding and +1 transferable upgrade."},
+    f"{PKG}items.BrokenSeal": {
+        "sources": ["starting_inventory:WARRIOR", "quest_reward:VaultMirror:WARRIOR"],
+        "preconditions": (
+            "The Warrior starts with a seal without a glyph on starting armor if present. "
+            "VaultMirror gives a +1 seal with a random glyph. Inscribing armor updates an attached seal."
+        ),
+        "availability": "hero_exclusive",
+        "actions": ["DROP", "THROW", "AFFIX", "INFO_WINDOW"],
+        "failure_or_cancel": (
+            "Cancel the armor or glyph choice without changing the seal. AFFIX rejects armor with cursedKnown "
+            "false and rejects cursed armor unless the seal carries a curse glyph."
+        ),
+        "summary": "Warrior seal for shielding on equipped armor and up to one transferable upgrade.",
+    },
     f"{PKG}items.weapon.SpiritBow": {"sources": ["starting_inventory:HUNTRESS", "quest_reward:VaultMirror:HUNTRESS"], "preconditions": "Starts in Huntress inventory. Base level L = floor(hero level / 5). Curse Infusion adds 1 + floor(L / 6) to the level. The base minimum damage is 1 + L before bonuses.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "SHOOT"], "summary": "Huntress-exclusive infinite-ammo magical bow firing SpiritArrows with unlimited range."},
     f"{PKG}items.Waterskin": {"sources": ["starting_inventory:all_heroes"], "preconditions": "Owned by every hero from run start (0/20 capacity); filled by Dewdrops or Wells of Health.", "availability": "hero_starting", "actions": ["DROP", "THROW", "DRINK"], "summary": "Reusable dew container (max 20 drops) that heals hero on drink or blesses an Ankh when full."},
-    f"{PKG}items.bags.VelvetPouch": {"sources": ["starting_inventory:all_heroes", "shop:backup_if_missing"], "preconditions": "Given at run start to every hero in v4.0.3.", "availability": "hero_starting", "actions": ["OPEN"], "summary": "Container holding seeds, runestones, and small alchemy ingredients (20 slots)."},
-    f"{PKG}items.bags.PotionBandolier": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 potions/brews/elixirs (earliest depth 6).", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding potions, brews, elixirs, and LiquidMetal while insulating glass vials from frost."},
-    f"{PKG}items.bags.ScrollHolder": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 scrolls/spells/styluses (earliest depth 6).", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding scrolls, spells, and styluses while protecting scrolls from fire."},
-    f"{PKG}items.bags.MagicalHolster": {"sources": ["shop:depths_6_11_16_20"], "preconditions": "Sold in shops once hero holds >= 2 wands/missiles/bombs.", "availability": "shop_progression", "actions": ["OPEN"], "summary": "Container holding wands, missile weapons, bombs, and ArcaneResin while boosting wand recharge by 20%."},
+    f"{PKG}items.bags.VelvetPouch": {
+        "sources": ["starting_inventory:all_heroes", "shop:backup_if_missing"],
+        "preconditions": (
+            "Every hero starts with it and sets the VELVET_POUCH flag. Shop backup requires the flag to be unset, "
+            "not merely losing the pouch. " + _BAG_STOCK
+        ),
+        "availability": "hero_starting",
+        "summary": "19 slots for Plant.Seed, Runestone, GooBlob and MetalShard.",
+    },
+    f"{PKG}items.bags.PotionBandolier": {
+        "sources": ["shop:depths_6_11_16_20"],
+        "preconditions": _BAG_STOCK,
+        "availability": "shop_progression",
+        "summary": "19 slots for Potion, LiquidMetal and Waterskin. Frost does not reach stored potions.",
+    },
+    f"{PKG}items.bags.ScrollHolder": {
+        "sources": ["shop:depths_6_11_16_20"],
+        "preconditions": _BAG_STOCK,
+        "availability": "shop_progression",
+        "summary": "19 slots for Scroll, Spell, ArcaneResin and Stylus. Burning does not reach stored scrolls.",
+    },
+    f"{PKG}items.bags.MagicalHolster": {
+        "sources": ["shop:depths_6_11_16_20"],
+        "preconditions": _BAG_STOCK,
+        "availability": "shop_progression",
+        "summary": (
+            "19 slots for Wand, MissileWeapon and Bomb. Wand recharge uses a scale factor of 0.85 "
+            "instead of 0.875. Missile durability multiplier is 1.2."
+        ),
+    },
     f"{PKG}items.Amulet": {"sources": ["level_spawn:LastLevel_depth26"], "preconditions": "Placed at a fixed position on depth 26 after defeating Yog-Dzewa on depth 25.", "availability": "endgame_objective", "actions": ["DROP", "THROW", "END"], "summary": "Amulet of Yendor allowing immediate victory or Ascension challenge return to depth 1."},
     f"{PKG}items.artifacts.CloakOfShadows": {"sources": ["starting_inventory:ROGUE", "quest_reward:VaultMirror:ROGUE"], "preconditions": "Rogue starting artifact and Rogue VaultMirror reward. Listed in Generator.Category.ARTIFACT with default weight 0.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "STEALTH"], "summary": "Grants Invisibility while active and uses charge over time."},
     f"{PKG}items.artifacts.HolyTome": {"sources": ["starting_inventory:CLERIC", "quest_reward:VaultMirror:CLERIC"], "preconditions": "Cleric starting artifact and Cleric VaultMirror reward. Listed in Generator.Category.ARTIFACT with default weight 0.", "availability": "hero_exclusive", "actions": ["DROP", "THROW", "EQUIP", "CAST"], "summary": "Casts Cleric spells from tiers 1-4 according to unlocked abilities."},
@@ -1430,7 +1485,7 @@ SPECIFIC_ITEM_NOTES: dict[str, dict[str, object]] = {
     },
     f"{PKG}items.weapon.missiles.darts.Dart": {
         "sources": ["level_spawn:VaultLevel", "item_transformation"],
-        "preconditions": "Prob 0 in MIS_T1; obtained primarily when TippedDarts are cleaned (AC_CLEAN) or lose tip durability, burned on ground heaps, or spawned in VaultLevel.",
+        "preconditions": "Zero weight in MIS_T1. Found in VaultLevel or obtained from CLEAN, tip exhaustion or a tipped dart stack merge (Heap.drop restores lost darts).",
         "availability": "universal",
         "actions": ["DROP", "THROW", "TIP"],
         "failure_or_cancel": "Infinite durability (never breaks on throw; recoverable from targets/floor); cancelled seed selection for AC_TIP consumes neither dart nor turn.",
@@ -1548,26 +1603,26 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.armor.ScaleArmor": "Tier-4 heavy armor (STR 16) providing 0..8 base DR (+1..4 per upgrade, unaugmented without NO_ARMOR).",
     f"{PKG}items.armor.PlateArmor": "Tier-5 heaviest armor (STR 18) providing 0..10 base DR (+1..5 per upgrade, unaugmented without NO_ARMOR).",
     # Thrown weapons
-    f"{PKG}items.weapon.missiles.ThrowingStone": "Tier-1 blunt thrown stone (stack 3, Warrior start) with high durability.",
+    f"{PKG}items.weapon.missiles.ThrowingStone": "Tier-1 thrown stone (stack 3, Warrior start, baseUses 5). Does not stick except to VaultBossElemental.",
     f"{PKG}items.weapon.missiles.ThrowingKnife": "Tier-1 stealth thrown knife (stack 3, Rogue start) dealing bonus surprise-attack damage.",
     f"{PKG}items.weapon.missiles.ThrowingSpike": "Tier-1 Duelist-starting thrown spike (stack 3; Duelist starts with 2) with balanced accuracy.",
     f"{PKG}items.weapon.missiles.darts.Dart": "Tier-1 infinite-durability dart (stack 2) that can be tipped with Seeds or empowered by Crossbow.",
-    f"{PKG}items.weapon.missiles.FishingSpear": "Tier-2 thrown spear (stack 3) dealing bonus damage to Piranha aquatic mobs.",
-    f"{PKG}items.weapon.missiles.ThrowingClub": "Tier-2 durable thrown club (stack 3) with +50% base durability.",
-    f"{PKG}items.weapon.missiles.Shuriken": "Tier-2 instant-throw star (stack 3) costing 0 turns if hero moved immediately prior.",
+    f"{PKG}items.weapon.missiles.FishingSpear": "Tier-2 thrown spear (stack 3). Against Piranha, raises damage to at least current HP / 2 (integer division) before the parent proc.",
+    f"{PKG}items.weapon.missiles.ThrowingClub": "Tier-2 thrown club (stack 3, baseUses 12, instant pickup). Does not stick except to VaultBossElemental.",
+    f"{PKG}items.weapon.missiles.Shuriken": "Tier-2 throwing star (stack 3). An untracked throw applies ShurikenInstantTracker for DURATION - 1 (20 - 1) ticks.",
     f"{PKG}items.weapon.missiles.ThrowingSpear": "Tier-3 standard heavy thrown spear (stack 3) with solid damage scaling.",
     f"{PKG}items.weapon.missiles.Kunai": "Tier-3 assassin thrown blade (stack 3) dealing high surprise-attack damage.",
     f"{PKG}items.weapon.missiles.Bolas": "Tier-3 thrown weapon (stack 3) inflicting Cripple on hit.",
     f"{PKG}items.weapon.missiles.Javelin": "Tier-4 heavy thrown spear (stack 3) with high ranged damage.",
     f"{PKG}items.weapon.missiles.Tomahawk": "Tier-4 heavy thrown axe (stack 3) inflicting Bleeding over time.",
-    f"{PKG}items.weapon.missiles.HeavyBoomerang": "Tier-4 returning thrown weapon (stack 2) that circles back to the thrower after 3 turns.",
-    f"{PKG}items.weapon.missiles.Trident": "Tier-5 heavy thrown trident (stack 2) dealing massive ranged damage.",
-    f"{PKG}items.weapon.missiles.ThrowingHammer": "Tier-5 heavy thrown hammer (stack 2) with high durability and blunt impact.",
-    f"{PKG}items.weapon.missiles.ForceCube": "Tier-5 explosive kinetic cube (stack 2) dealing 3x3 AoE physical damage around impact.",
+    f"{PKG}items.weapon.missiles.HeavyBoomerang": "Tier-4 returning weapon (stack 3). After a surviving hit or a miss, CircleBack counts 5 ticks on the same depth and branch, then returns to the original throwing cell. Catching it costs no pickup time.",
+    f"{PKG}items.weapon.missiles.Trident": "Tier-5 heavy thrown trident (stack 3) dealing high ranged damage.",
+    f"{PKG}items.weapon.missiles.ThrowingHammer": "Tier-5 thrown hammer (stack 3, baseUses 12, instant pickup). Does not stick except to VaultBossElemental.",
+    f"{PKG}items.weapon.missiles.ForceCube": "Tier-5 kinetic cube (stack 3). Attacks the 3x3 impact area with half damage to self and allies. Does not stick.",
     # Tipped darts (verified branch-by-branch against items/weapon/missiles/darts/*Dart.java)
     f"{PKG}items.weapon.missiles.darts.RotDart": "Tipped dart (Rotberry$Seed, fixed 5 uses via MAX_DURABILITY/5f): inflicts Corrosion (5t at scalingDepth/3 vs BOSS/MINIBOSS; 10t at scalingDepth vs normal targets; skips allies during Crossbow ChargedShot).",
     f"{PKG}items.weapon.missiles.darts.HealingDart": "Tipped dart (Sungrass$Seed): deals 0 damage to allies (skipping on-hit enchants), cures debuffs via PotionOfHealing.cure(), and applies Healing (floor(0.5*HT+30), healing 25% of the remaining pool per tick rounded to nearest, minimum 1) to hit targets (both allies and enemies on normal shots; Crossbow ChargedShot skips self and enemies).",
-    f"{PKG}items.weapon.missiles.darts.DisplacingDart": "Tipped dart (Fadeleaf$Seed): teleports non-IMMOVABLE targets 8-10 tiles away from attacker (closest visible tile first, else non-visible with MindVision; enemies only during Crossbow ChargedShot).",
+    f"{PKG}items.weapon.missiles.darts.DisplacingDart": "Tipped dart (Fadeleaf$Seed). Skips IMMOVABLE targets and same-alignment ChargedShot targets. Seeks a legal cell at path distance 8-10 from attacker, nearest to the defender among visible cells first, then unseen. For a non-hero moved out of sight, grants attacker TalismanOfForesight.CharAwareness for 5 turns.",
     f"{PKG}items.weapon.missiles.darts.ChillingDart": "Tipped dart (Icecap$Seed): prolongs Chill (Chill.DURATION=10t on water tiles, 6t on dry tiles; enemies only during Crossbow ChargedShot).",
     f"{PKG}items.weapon.missiles.darts.IncendiaryDart": "Tipped dart (Firebloom$Seed): ignites flammable cells on empty/self throw (Fire blob 4) and applies/reignites Burning on hit (enemies only during Crossbow ChargedShot).",
     f"{PKG}items.weapon.missiles.darts.PoisonDart": "Tipped dart (Sorrowmoss$Seed): inflicts Poison (4 + scalingDepth/2; enemies only during Crossbow ChargedShot).",
@@ -1578,19 +1633,19 @@ CATALOG_ITEM_SUMMARIES: dict[str, str] = {
     f"{PKG}items.weapon.missiles.darts.CleansingDart": "Tipped dart (Mageroyal$Seed): deals 0 damage and cleanses allies (2x Cleanse.DURATION, skipping enchants; skips self during Crossbow ChargedShot); strips positive buffs (except ChampionEnemy/ChargedShot) from enemies and resets hunting/fleeing mobs to wandering.",
     f"{PKG}items.weapon.missiles.darts.HolyDart": "Tipped dart (Starflower$Seed): deals 0 damage and applies Bless (30t, skipping on-hit enchants) to allies; deals bonus NormalIntRange(10+scalingDepth/3, 20+scalingDepth/3) damage to UNDEAD/DEMONIC enemies; applies Bless (30t) to other non-undead/non-demonic enemies on normal shots (suppressed under Crossbow ChargedShot, which also skips self-proc when defender == attacker).",
     # Wands
-    f"{PKG}items.wands.WandOfMagicMissile": "Zaps reliable magic bolts and grants Magic Charge buff empowering subsequent other wand zaps.",
+    f"{PKG}items.wands.WandOfMagicMissile": "On hitting a character, grants MagicCharge if carrying a lower-level wand or refreshes an existing buff.",
     f"{PKG}items.wands.WandOfLightning": "Fires chain-lightning arcing across adjacent targets and water tiles.",
     f"{PKG}items.wands.WandOfDisintegration": "Fires a piercing beam through walls and multiple targets, scaling with obstacles pierced.",
-    f"{PKG}items.wands.WandOfFireblast": "Expends 1-3 charges for a scaling cone of fire and burning/cripple/paralysis.",
+    f"{PKG}items.wands.WandOfFireblast": "Burns in a cone with possible crippling or paralysis. Normal cost is 30% of current charges rounded up, limited to 1-3.",
     f"{PKG}items.wands.WandOfCorrosion": "Launches a bolt releasing a spreading cloud of corrosive gas at impact.",
-    f"{PKG}items.wands.WandOfBlastWave": "Creates an explosive kinetic pulse knocking back characters and disarming/pushing traps.",
+    f"{PKG}items.wands.WandOfBlastWave": "Presses a 3x3 area except TenguDartTrap cells, then knocks characters back.",
     f"{PKG}items.wands.WandOfLivingEarth": "Deals earth damage while building Rock Armor and summoning an allied Earthen Guardian.",
-    f"{PKG}items.wands.WandOfFrost": "Fires an ice ray dealing cold damage (bonus vs chilled/wet) and applying Chill.",
-    f"{PKG}items.wands.WandOfPrismaticLight": "Fires a light beam revealing hidden traps/doors, illuminating hero, and blinding enemies.",
-    f"{PKG}items.wands.WandOfWarding": "Places magic wards that upgrade into stationary shooting Sentries on repeated zaps.",
-    f"{PKG}items.wands.WandOfTransfusion": "Transfers hero HP/shield to charm enemies, shield allies, or damage undead.",
-    f"{PKG}items.wands.WandOfCorruption": "Inflicts escalating debuffs and corrupts weakened enemies into permanent allies.",
-    f"{PKG}items.wands.WandOfRegrowth": "Sprouts furrowed/high grass, roots enemies, and blooms Lotus/Dewcatcher/Seedpod plants.",
+    f"{PKG}items.wands.WandOfFrost": "Does not damage a target with Frost. Existing Chill reduces damage. Standing in water extends Chill.",
+    f"{PKG}items.wands.WandOfPrismaticLight": "Reveals secrets and has a chance to blind. Grants light at level view distance below 6. Bonus damage against demons and undead.",
+    f"{PKG}items.wands.WandOfWarding": "Creates and upgrades wards. At full ward energy an uncursed cast cannot create or upgrade tiers 1-3 but can heal a tier 4 or higher sentry.",
+    f"{PKG}items.wands.WandOfTransfusion": "Heals allied or charmed mobs, converting excess to shielding. Costs 5% of caster max HP (rounded) unless freeCharge applies. Against other foes shields the caster and charms or damages undead instead.",
+    f"{PKG}items.wands.WandOfCorruption": "Weakens enemies with debuffs before corruption. Corruption immunity can lead to Doom instead.",
+    f"{PKG}items.wands.WandOfRegrowth": "Grows vegetation and roots characters in affected cells. Normal cost is 30% of current charges rounded up, limited to 1-3. At 3 charges spent, attempts to place a Lotus.",
     # Rings
     f"{PKG}items.rings.RingOfAccuracy": "Passively increases physical attack hit accuracy multiplicatively per upgrade.",
     f"{PKG}items.rings.RingOfArcana": "Passively amplifies weapon enchantment and armor glyph proc chance and power.",
@@ -1844,6 +1899,11 @@ def build_entry_acquisition(
                 "zero weight on ordinary floors. Shops stock higher tiers."
             )
             availability = "universal"
+        elif category == "thrown_weapon" and "MIS_T1" in positive_gen_cats:
+            preconditions = (
+                "Starting weapon or same-tier transmutation via MIS_T1, not rolled by ordinary floors or shops."
+            )
+            availability = "universal"
         elif category == "melee_weapon" and "WEP_T1" in positive_gen_cats:
             preconditions = (
                 "Starting weapon or same-tier transmutation via WEP_T1, not rolled by ordinary floors or shops."
@@ -1860,6 +1920,13 @@ def build_entry_acquisition(
                 sources = ["tip_dart:Dart+Rotberry$Seed", *sources]
                 preconditions = "Crafted only by tipping untipped Dart with Rotberry$Seed (Dart.AC_TIP -> TippedDart.getTipped); Rotberry$Seed has default_probs=0 in Generator.Category.SEED so RotDart never appears in ShopRoom, Recycle, or ScrollOfTransmutation."
                 availability = "quest_gated"
+        elif category == "wand":
+            preconditions = (
+                "WAND pool and rare shop slot. Wandmaker offers two distinct wand types, each uncursed and upgraded."
+            )
+            if class_name == f"{PKG}items.wands.WandOfMagicMissile":
+                preconditions += " The Mage starts with one imbued in the staff."
+            availability = "universal"
         elif category in ("brew_elixir", "spell"):
             preconditions = "Brewed in an alchemy pot (or Alchemize sold in shops); not dropped naturally."
             availability = "alchemy_only" if class_name != f"{PKG}items.spells.Alchemize" else "alchemy_or_shop"
@@ -1969,6 +2036,7 @@ _ACTION_RULES = {
     "items.armor.Armor": {"DETACH": "Broken Seal attached"},
     "items.armor.ClassArmor": {"ABILITY": "equipped", "TRANSFER": "always offered"},
     "items.weapon.melee.MeleeWeapon": {"ABILITY": _DUELIST},
+    "items.wands.Wand": {"ZAP": "positive charge or charge unknown"},
     "items.weapon.melee.MagesStaff": {"IMBUE": "always offered", "ZAP": "imbued wand with charges"},
     "items.quest.Pickaxe": {"DROP": "outside MiningLevel", "THROW": "outside MiningLevel"},
     "items.rings.RingOfForce": {"ABILITY": _DUELIST},
@@ -2026,6 +2094,11 @@ _CURSED_UNEQUIP = (
 )
 
 
+# MissileWeapon.castDelay sets the base throw delay, before effects such as Lethal Momentum.
+_MISSILE_DELAY = "THROW normally uses delayFactor against another character and 1 turn on empty/self cells."
+_MISSILE_WEAR = "A hit spends durability unless unlimited. A miss or an empty/self throw costs no durability."
+
+
 def build_entry_behavior(
     classes: dict[str, dict[str, object]],
     class_name: str,
@@ -2068,8 +2141,18 @@ def build_entry_behavior(
             )
         elif category == "thrown_weapon":
             actions = ["DROP", "THROW"]
-            turn_cost = "1.0 turn (0 turns for Shuriken after movement)"
-            failure_or_cancel = "Consumes durability per throw until breaking; recoverable from targets/floor."
+            turn_cost = _MISSILE_DELAY
+            failure_or_cancel = _MISSILE_WEAR
+            if class_name == f"{PKG}items.weapon.missiles.Shuriken":
+                turn_cost = "Without ShurikenInstantTracker, THROW is instant. While tracked, " + _MISSILE_DELAY
+            elif class_name == f"{PKG}items.weapon.missiles.HeavyBoomerang":
+                failure_or_cancel += " A return hit can spend durability again."
+            elif class_name == f"{PKG}items.weapon.missiles.ForceCube":
+                turn_cost = "THROW normally takes 1 turn on self or an empty pit and uses delayFactor otherwise."
+                failure_or_cancel = (
+                    "An empty pit bypasses the blast. Otherwise rangedHit checks durability once per blast, "
+                    "even on empty ground or if every attack misses."
+                )
         elif category == "tipped_dart":
             actions = ["DROP", "THROW", "CLEAN"]
             if class_name == f"{PKG}items.weapon.missiles.darts.HolyDart":
@@ -2089,11 +2172,22 @@ def build_entry_behavior(
                 ]
             else:
                 environment_effects = ["Applies seed-specific status or elemental effect on hit (respecting Crossbow ChargedShot alignment guards) before reverting to Dart."]
-            failure_or_cancel = "Reverts to untipped Dart after baseUses durability expires or on AC_CLEAN."
+            turn_cost = "CLEAN 1 turn on success. " + _MISSILE_DELAY
+            failure_or_cancel = "CLEAN or tip exhaustion restores a Dart. Hits can wear the tip, misses do not. "
+            if class_name == f"{PKG}items.weapon.missiles.darts.RotDart":
+                failure_or_cancel += "Fixed 5 uses."
+            else:
+                failure_or_cancel += "DURABLE_TIPS, Lotus and Crossbow ChargedShot can extend tip life."
+            if class_name == f"{PKG}items.weapon.missiles.darts.IncendiaryDart":
+                failure_or_cancel += " A flammable empty/self throw also consumes tip durability."
         elif category == "wand":
             actions = ["DROP", "THROW", "ZAP"]
             passive_effects = ["Recharges passively over turns while carried in inventory."]
-            failure_or_cancel = "No charges or MagicImmune prevents zapping; cursed wands trigger CursedWand effects."
+            failure_or_cancel = (
+                "Wand.tryToZap rejects MagicImmune or charge below chargesPerCast unless WildMagicTracker is active. "
+                "Cursed casts use CursedWand. Self-targeting with SHIELD_BATTERY requires positive charge and no "
+                "MagicImmune, consuming all charges for a shield in one turn."
+            )
         elif category == "ring":
             actions = ["DROP", "THROW", "EQUIP"]
             passive_effects = [summary]
@@ -2148,9 +2242,12 @@ def build_entry_behavior(
             actions = ["DROP", "THROW", "CAST"]
             failure_or_cancel = "Blocked by MagicImmune; cancelled target/item selection does not consume spell."
         elif category == "bag":
-            actions = ["OPEN"]
-            turn_cost = "0 turns (UI open)"
-            failure_or_cancel = "Unique container; automatically collects matching item categories on pickup."
+            actions = ["DROP", "THROW", "OPEN"]
+            turn_cost = "Default OPEN 0 turns, DROP or THROW 1 turn"
+            failure_or_cancel = (
+                "An empty bag opens no quick window. Cancelling a throw costs no turn. "
+                "Items of the wrong type are rejected. A full bag accepts only a matching stack."
+            )
         elif category == "remains":
             actions = ["DROP", "THROW", "USE"]
             failure_or_cancel = "Consumed immediately on USE."
@@ -2159,7 +2256,11 @@ def build_entry_behavior(
             if default_action and default_action not in actions:
                 actions.append(str(default_action))
 
-    if category == "artifact":
+    if class_name == f"{PKG}items.weapon.missiles.darts.Dart":
+        turn_cost = "TIP 1 turn on success. " + _MISSILE_DELAY
+    elif class_name == f"{PKG}items.BrokenSeal":
+        turn_cost = "AFFIX 0 turns. INFO_WINDOW is the quickslot default (0 turns), not a menu action."
+    elif category == "artifact":
         turn_cost, failure_or_cancel = _ARTIFACT_USE[class_name.removeprefix(f"{PKG}items.artifacts.")]
 
     if variant_spec is not None:
@@ -2200,6 +2301,11 @@ def build_entry_lifecycle(
         pnotes = str(OUTSIDE_CATALOG_PLAYABLE_17[class_name]["persistence_notes"])
     elif variant_spec is not None:
         pnotes = f"State variant ({variant_spec['variant_key']}) persisted in Item/Hero buff bundle."
+    elif class_name.startswith(f"{PKG}items.bags."):
+        pnotes = (
+            "Contents persist in the bag bundle. A bag cannot be selected for retention on unblessed "
+            "Ankh revival. LostInventory restricts access until recovery."
+        )
     elif snap_item.get("unique"):
         pnotes = "Unique item persisted in hero Belongings bundle; survives unblessed Ankh loss if marked kept."
     elif snap_item.get("stackable"):

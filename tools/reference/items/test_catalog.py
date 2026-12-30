@@ -1131,6 +1131,90 @@ class ReportPathProtectionTests(_BaselineIntegrityMixin, unittest.TestCase):
             self.assertEqual(custom_cat.read_bytes(), original_cat_bytes)
 
 
+class BagSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_backpack_capacity_and_overflow(self) -> None:
+        catalog, *_ = _load_committed()
+        bag = next(e for e in catalog["playable_entries"] if e["id"] == "backpack")["behavior"]
+        self.assertEqual(bag["actions"], ["OPEN"])
+        self.assertIn("20 + direct bags - 1", bag["summary"])
+        self.assertNotIn("reserved", str(bag))
+        self.assertIn("similar stack", bag["failure_or_cancel"])
+        self.assertNotIn("spill", bag["failure_or_cancel"])
+
+    def test_specialized_bags_use_shop_flags_and_quick_open(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key, names in {
+            "velvet_pouch": ("Plant.Seed", "Runestone", "GooBlob", "MetalShard"),
+            "potion_bandolier": ("Potion", "LiquidMetal", "Waterskin"),
+            "scroll_holder": ("Scroll", "Spell", "ArcaneResin", "Stylus"),
+            "magical_holster": ("Wand", "MissileWeapon", "Bomb", "0.85", "1.2"),
+        }.items():
+            with self.subTest(bag=key):
+                e = entries[key]
+                behavior = e["behavior"]
+                self.assertEqual(behavior["default_action"], "OPEN")
+                self.assertCountEqual(behavior["actions"], ["OPEN", "DROP", "THROW"])
+                self.assertIn("OPEN 0", behavior["turn_cost"])
+                self.assertIn("empty", behavior["failure_or_cancel"])
+                for name in ("19 slots", *names):
+                    self.assertIn(name, behavior["summary"])
+                stock = e["acquisition"]["preconditions"]
+                for word in ("LimitedDrops", "highest", "VelvetPouch", "tie"):
+                    self.assertIn(word, stock)
+                self.assertNotIn(">= 2", stock)
+                self.assertIn("cannot be selected", e["lifecycle"]["persistence_notes"])
+        self.assertNotIn("ArcaneResin", entries["magical_holster"]["behavior"]["summary"])
+
+
+class WandSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_menu_charge_and_cast_rejection_are_distinct(self) -> None:
+        catalog, *_ = _load_committed()
+        wands = [e for e in catalog["playable_entries"] if e["category"] == "wand"]
+        self.assertEqual(len(wands), 13)
+        for e in wands:
+            with self.subTest(wand=e["id"]):
+                b = e["behavior"]
+                self.assertEqual("positive charge or charge unknown", b.get("action_conditions", {}).get("ZAP"))
+                for token in ("MagicImmune", "chargesPerCast", "WildMagicTracker", "SHIELD_BATTERY"):
+                    self.assertIn(token, b["failure_or_cancel"])
+                self.assertIn("Wandmaker", e["acquisition"]["preconditions"])
+
+    def test_specific_zap_branches(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key, fragments in {
+            "wand_frost": ("Frost", "reduces damage", "water"),
+            "wand_blast_wave": ("3x3", "TenguDartTrap"),
+            "wand_magic_missile": ("lower-level", "MagicCharge"),
+            "wand_of_transfusion": ("5%", "freeCharge", "undead"),
+            "wand_prismatic_light": ("below 6", "chance"),
+            "wand_of_corruption": ("Doom",),
+            "wand_of_warding": ("energy", "tier 4"),
+            "wand_fireblast": ("30%", "1-3"),
+            "wand_of_regrowth": ("30%", "Lotus"),
+        }.items():
+            with self.subTest(wand=key):
+                for fragment in fragments:
+                    self.assertIn(fragment, entries[key]["behavior"]["summary"])
+
+    def test_artifact_material_spawns_and_pickup(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key, quota, failure in [
+            ("rose_petal", ("Ghost quest", "11", "droppedPetals"), ("absent", "at cap")),
+            ("hourglass_sand_bag", ("20%", "25%", "50%", "80%"), ("cursed", "no level cap check")),
+        ]:
+            with self.subTest(material=key):
+                e = entries[key]
+                self.assertEqual(e["behavior"]["actions"], ["PICKUP"])
+                for token in ("identified", "uncursed", *quota):
+                    self.assertIn(token, e["acquisition"]["preconditions"])
+                for token in failure:
+                    self.assertIn(token, e["behavior"]["failure_or_cancel"])
+        self.assertIn("+1 internal", entries["hourglass_sand_bag"]["behavior"]["summary"])
+
+
 class EquipmentSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
     def test_ring_and_ordinary_armor_removal_exceptions(self) -> None:
         catalog, *_ = _load_committed()
@@ -1170,6 +1254,93 @@ class EquipmentSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
         self.assertIn("Curse Infusion adds 1 + floor(L / 6)", rule)
         self.assertIn("base minimum damage is 1 + L", rule)
         self.assertNotIn("1 + lvl/5", rule)
+
+
+class MissileSourceTests(_BaselineIntegrityMixin, unittest.TestCase):
+    def test_non_dart_hits_delays_and_special_landings(self) -> None:
+        catalog, *_ = _load_committed()
+        thrown = {e["id"]: e["behavior"] for e in catalog["playable_entries"]
+                  if e["category"] == "thrown_weapon" and e["id"] != "dart"}
+        self.assertEqual(len(thrown), 15)
+        for key, behavior in thrown.items():
+            with self.subTest(item=key):
+                self.assertIn("delayFactor", behavior["turn_cost"])
+                self.assertNotIn("movement", behavior["turn_cost"])
+                self.assertIn("stack 3", behavior["summary"])
+                wear = behavior["failure_or_cancel"]
+                if key == "force_cube":
+                    self.assertIn("empty pit", wear)
+                    self.assertIn("once", wear)
+                    self.assertIn("half damage", behavior["summary"])
+                else:
+                    self.assertIn("hit", wear)
+                    self.assertIn("miss", wear)
+                    self.assertNotIn("per throw", wear)
+        self.assertIn("ShurikenInstantTracker", thrown["shuriken"]["turn_cost"])
+        self.assertIn("DURATION - 1", thrown["shuriken"]["summary"])
+        self.assertIn("5 ticks", thrown["heavy_boomerang"]["summary"])
+        self.assertIn("branch", thrown["heavy_boomerang"]["summary"])
+        self.assertIn("return hit", thrown["heavy_boomerang"]["failure_or_cancel"])
+        self.assertIn("HP / 2", thrown["fishing_spear"]["summary"])
+        self.assertIn("baseUses 5", thrown["throwing_stone"]["summary"])
+        for key in ("throwing_hammer", "throwing_club"):
+            self.assertIn("baseUses 12", thrown[key]["summary"])
+            self.assertIn("instant pickup", thrown[key]["summary"])
+
+    def test_tier_one_and_transmutation_quantities(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key in ("throwing_stone", "throwing_knife", "throwing_spike"):
+            acq = entries[key]["acquisition"]
+            self.assertIn("generator:MIS_T1", acq["sources"])
+            self.assertIn("not rolled by ordinary floors or shops", acq["preconditions"])
+        tx = {t["id"]: t for t in catalog["non_alchemy_transformations"]}
+        summary = tx["tx__transmute_missile_weapon"]["effect_summary"]
+        self.assertIn("positive trueLevel", summary)
+        self.assertIn("default quantity of 3", summary)
+        conversion = tx["tx__tipped_dart_to_dart"]["preconditions"]
+        for token in ("IncendiaryDart", "merge", "CLEAN"):
+            self.assertIn(token, conversion)
+
+    def test_dart_actions_and_tip_loss(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        dart = entries["dart"]
+        self.assertNotIn("burned", dart["acquisition"]["preconditions"])
+        self.assertIn("merge", dart["acquisition"]["preconditions"])
+        self.assertIn("TIP 1 turn", dart["behavior"]["turn_cost"])
+        self.assertIn("delayFactor", dart["behavior"]["turn_cost"])
+        tipped = [e for e in entries.values() if e["category"] == "tipped_dart"]
+        self.assertEqual(len(tipped), 12)
+        for entry in tipped:
+            with self.subTest(item=entry["id"]):
+                behavior = entry["behavior"]
+                self.assertIn("CLEAN 1 turn", behavior["turn_cost"])
+                self.assertIn("delayFactor", behavior["turn_cost"])
+                rule = behavior["failure_or_cancel"]
+                self.assertIn("5 uses" if entry["id"] == "rot_dart" else "DURABLE_TIPS", rule)
+                if entry["id"] == "incendiary_dart":
+                    self.assertIn("flammable", rule)
+        shift = entries["displacing_dart"]["behavior"]["summary"]
+        self.assertIn("CharAwareness", shift)
+        self.assertIn("path distance 8-10", shift)
+        self.assertNotIn("MindVision", shift)
+
+    def test_seal_affix_and_glyph_origin(self) -> None:
+        catalog, *_ = _load_committed()
+        entries = {e["id"]: e for e in catalog["playable_entries"]}
+        for key in ("broken_seal", "broken_seal__glyph"):
+            with self.subTest(item=key):
+                seal = entries[key]
+                self.assertIn("without a glyph", seal["acquisition"]["preconditions"])
+                self.assertIn("AFFIX 0 turns", seal["behavior"]["turn_cost"])
+                self.assertIn("INFO_WINDOW", seal["behavior"]["turn_cost"])
+                for token in ("cursedKnown", "curse glyph", "Cancel"):
+                    self.assertIn(token, seal["behavior"]["failure_or_cancel"])
+        self.assertIn("IRON_WILL", entries["broken_seal"]["behavior"]["summary"])
+        glyph = entries["broken_seal__glyph"]["variant_condition"]
+        for token in ("inscribed", "RUNIC_TRANSFERENCE", "VaultMirror"):
+            self.assertIn(token, glyph)
 
 
 class RandomPoolAndDartBehaviorRegressionTests(_BaselineIntegrityMixin, unittest.TestCase):
