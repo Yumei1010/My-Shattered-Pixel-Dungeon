@@ -1,5 +1,7 @@
 # 实现与验收台账
 
+2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。[液金修复及清单](submissions/P1-02-R9-R15.md) 在 `ddbb62cb` 修正产品耗时，`311a7c28` 的 P1-02-A/B 资料[复验通过](../acceptance/reports/P1-02-R9-R15.md)。[P2-05](../acceptance/reports/P6-01-lab.md) 托管及命令行通过。继续 P3-01 收纳返工、P2-03 等历史包及平台核查。
+
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。[P1-02 R7、R8](submissions/P1-02-R7-R8.md) 在 `195d7202`、`44ba3640` 完成 66 条余项、治疗飞镖共用字段及下游的[分项复验](../acceptance/reports/P1-02-R7-R8.md)。另 177 条待补。产品 `5008d7dd` 液金成功耗时退回核查。
 
 2026-12-30 · refactor · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。[P1-02 R6](submissions/P1-02-R6.md) 修订 `944a26e7` 的 31 条非近战说明和 30 行 P3-09 引用[分项复验通过](../acceptance/reports/P1-02-R6.md)。产品保持 `5008d7dd`。P1-02-A 另有 243 条需要对照，沿用 R4 已核准的五项修订。

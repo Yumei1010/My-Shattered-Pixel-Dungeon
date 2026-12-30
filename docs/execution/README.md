@@ -2,6 +2,13 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接手 `87c8f08a`。产品变更 `ddbb62cb` 将液金成功修复对齐为零回合。到 `311a7c28` 的 [P1-02 R9 至 R15](submissions/P1-02-R9-R15.md) 经[独立复核](../acceptance/reports/P1-02-R9-R15.md)，334 条与 68 排除的参考资料通过。[P2-05](submissions/P6-01-lab.md) 的开发入口及正式隔离已[独立复验](../acceptance/reports/P6-01-lab.md)。本批仅推 refactor，未冻结。
+
+- 接手先查北京时间、并发、工作区、远端及祖先。P3-01-A 扩展物品收纳需返工。resume_consumables 在 `ddbb62cb` 复现四种袋子未接入黏咕球、金属碎片、液金、树脂、刻笔与炸弹。按四个 canHold 同步收纳、商店、界面与存读，验证满包、跨袋与落地。resume_bomb 另报 P2-03 液态意志、盾耗尽激怒叠加、临时投掷致盲及纹章冷却边界差异，待命令链及存读复核。候选变更需核受影响路径。
+- [退回清单](submissions/P6-01.md#p6-01-b-退回清单)中其余历史包、Windows FAST-003 / P4-04 正式包、P3-10 同环境差分及 P5-04 至 10 同版双端原始材料仍待复核。P6-02、03、04 和 P7 未开放。
+
+### 前次交接 · P1-02 R7、R8
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接手 `09028f91`。本批 [P1-02 R7、R8](submissions/P1-02-R7-R8.md) 在 `195d7202`、`44ba3640` 完成 66 个余项与治疗飞镖关联字段的[独立复核](../acceptance/reports/P1-02-R7-R8.md)。本批产品保持 `5008d7dd`。
 
 - 接手先核北京时间、并发、实际工作区、远端与祖先关系。P1-02-A 余 177 条，按 P3-07 炼金 29、P3-08 杂项 33、P3-03 消耗品 115 继续。前两组已查到返工项。液金修复成功在移植版多耗一回合，原版 LiquidMetal.onSelect 只播操作动画。须验证 P3-07 结算、P5-08 的取消与存读。清单和产品分开验。
@@ -748,6 +755,8 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P2-05 投放和正式隔离 | [交付](submissions/P6-01-lab.md) · [独立复核](../acceptance/reports/P6-01-lab.md) |
+| P6-01-B · P1-02 R9 至 R15 与液金 | [交付](submissions/P1-02-R9-R15.md) · [独立复核](../acceptance/reports/P1-02-R9-R15.md) |
 | P6-01-B · P1-02 R7、R8 五组资料 | [交付](submissions/P1-02-R7-R8.md) · [独立复核](../acceptance/reports/P1-02-R7-R8.md) |
 | P6-01-B · P1-02 R6 非近战资料 | [交付](submissions/P1-02-R6.md) · [独立复核](../acceptance/reports/P1-02-R6.md) |
 | P6-01-B · P1-02 R5 近战资料 | [交付](submissions/P1-02-R5.md) · [独立复核](../acceptance/reports/P1-02-R5.md) |
