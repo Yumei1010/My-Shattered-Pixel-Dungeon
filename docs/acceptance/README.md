@@ -54,6 +54,12 @@ Steam 无对应入口的项目专属分支按项目契约核验，注明原因�
 
 | 范围 | 报告 |
 | --- | --- |
+| P6-01-B · P4-01 遭遇与返层 | [P4-01 遭遇与返层](reports/P6-01-encounter.md) |
+| P6-01-B · P4-02 交互与特殊房 | [P4-02 交互与特殊房](reports/P6-01-interaction.md) |
+| P6-01-B · P4-03 Goo | [P4-03 Goo](reports/P6-01-goo.md) |
+| P6-01-B · P4-04 存读与返层 | [P4-04 存读与返层](reports/P6-01-restore.md) |
+| P6-01-B · P5-01 导航与退出 | [P5-01 导航与退出](reports/P6-01-navigation.md) |
+| P6-01-B · P5-02 HUD 与拾取 | [P5-02 HUD 与拾取](reports/P6-01-hud.md) |
 | P6-01-B · P3-02 涂药镖合堆 | [P3-02 涂药镖合堆](reports/P6-01-dart.md) |
 | P6-01-B · P3-05 穿戴提示 | [P3-05 穿戴提示](reports/P6-01-wear.md) |
 | P6-01-B · P3-07 炼金历史 | [P3-07 炼金历史](reports/P6-01-alchemy.md) |

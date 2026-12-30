@@ -2,6 +2,14 @@
 
 ## 当前交接
 
+2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。接 `f78288ed`，产品仍为 `46569b32`。本批只补历史独立复验。先检查时间、工作树、远端与祖先关系，若本地领先，先核对待推历史，避免覆盖已验证的本地交接。
+
+- P4 历史分项已补 [遭遇和返层](../acceptance/reports/P6-01-encounter.md)、[特殊房和任务](../acceptance/reports/P6-01-interaction.md)、[Goo](../acceptance/reports/P6-01-goo.md)、[存读与复活](../acceptance/reports/P6-01-restore.md)。旧引擎会话报错与 Windows 正式驱动仍单列。
+- P5 历史补 [导航与退出](../acceptance/reports/P6-01-navigation.md)、[HUD 与拾取](../acceptance/reports/P6-01-hud.md)。保留多槽退出 139、幽灵重入句柄异常和缺少的实机对照。现版三次幽灵对照未见同错。
+- 接续核现版 FAST-003、P5-03、P5-06 及其余平台材料。Windows 正式驱动与原环境 P3-10 仍缺。按[退回清单](submissions/P6-01.md#p6-01-b-退回清单)分项判定，P6-02 至 04 和 P7 未开放。
+
+### 前次交接 · P3-02 涂药镖合堆
+
 2026-12-30 · `refactor` · [P6-01-B](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。基于 `d62d4c3d`，`98cef674` 修订[三语穿戴日志](../acceptance/reports/P6-01-wear.md)，`46569b32` 修复[涂药镖合堆和回收](../acceptance/reports/P6-01-dart.md)，`e586d542` 修复测试拒绝输入时的提前退出。`b667c483` 的[触控测试](../acceptance/reports/P6-01-touch.md)按实际时间等待回合和表现。旧档未存的二次命中负耐久无法精确恢复。
 
 - 先核北京时间、并发、工作区、远端与祖先。已补 P1-02 至 07、FAST-002、P2-01 至 05、P3-01 至 09 的分项复核，范围按各报告。新补 [P3-07 炼金](../acceptance/reports/P6-01-alchemy.md)和 [P3-09 审计](../acceptance/reports/P6-01-nine.md)。P3-10 的[逐抽诊断](../acceptance/reports/P6-01-draws.md)仅解释 Linux 七处分歧。
@@ -802,6 +810,12 @@ P3 已通过 P3-01 和 P3-02。下一步可按依赖表核对 P3-03 消耗品与
 
 | 主题 | 交付材料 |
 | --- | --- |
+| P6-01-B · P4-01 遭遇与返层 | [交付](submissions/P6-01-encounter.md) · [独立复核](../acceptance/reports/P6-01-encounter.md) |
+| P6-01-B · P4-02 交互与特殊房 | [交付](submissions/P6-01-interaction.md) · [独立复核](../acceptance/reports/P6-01-interaction.md) |
+| P6-01-B · P4-03 Goo | [交付](submissions/P6-01-goo.md) · [独立复核](../acceptance/reports/P6-01-goo.md) |
+| P6-01-B · P4-04 存读与返层 | [交付](submissions/P6-01-restore.md) · [独立复核](../acceptance/reports/P6-01-restore.md) |
+| P6-01-B · P5-01 导航与退出 | [交付](submissions/P6-01-navigation.md) · [独立复核](../acceptance/reports/P6-01-navigation.md) |
+| P6-01-B · P5-02 HUD 与拾取 | [交付](submissions/P6-01-hud.md) · [独立复核](../acceptance/reports/P6-01-hud.md) |
 | P6-01-B · P3-02 涂药镖合堆 | [交付](submissions/P6-01-dart.md) · [独立复核](../acceptance/reports/P6-01-dart.md) |
 | P6-01-B · P3-05 穿戴提示 | [交付](submissions/P6-01-wear.md) · [独立复核](../acceptance/reports/P6-01-wear.md) |
 | P6-01-B · P3-07 炼金历史 | [交付](submissions/P6-01-alchemy.md) · [独立复核](../acceptance/reports/P6-01-alchemy.md) |
