@@ -20,6 +20,11 @@ func _run() -> void:
 		if DirAccess.copy_absolute(ProjectSettings.globalize_path(FOLDER + "/" + variant + ".json"), slot_dir.path_join("slot_1.json")) != OK:
 			_fail("Could not prepare the test slot")
 			return
+		# 点击坐标按样本的二倍缩放记录，变体也必须使用同一份显示设置。
+		var prefs := ProjectSettings.globalize_path(FOLDER + "/desktop.json")
+		if DirAccess.copy_absolute(prefs, slot_dir.path_join("desktop.json")) != OK:
+			_fail("Could not prepare the test zoom")
+			return
 	var page := await _open_test_slot(slot_dir)
 	if not page: return
 	var search := _find_button(page, "SearchToolButton")
