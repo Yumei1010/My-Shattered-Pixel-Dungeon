@@ -4,6 +4,7 @@ using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
+using static MyShatteredPixelDungeon.scripts.ui.spd.InventoryLayout;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -15,10 +16,7 @@ public partial class DungeonPage
         Func<ItemSnapshot, int>? Available = null, string? ItemPrefix = null, bool Preview = false);
 
     private InventoryPicker? _picker;
-    private Label _bagPrompt = null!;
     private int _windowBag;
-    private Label _energyCount = null!;
-    private TextureRect _energyIcon = null!;
 
     private void PickQuickSlotItem(int index)
     {
@@ -56,33 +54,7 @@ public partial class DungeonPage
 
     private void SwitchBag(Key key)
     {
-        if (_latestSnapshot is not { } snap) return;
-        int index = (int)key - (int)Key.F1;
-        var pages = BagPages(snap.Hero);
-        if (index < pages.Length) SelectBag(pages[index]?.ItemId ?? 0);
-    }
-
-    // 原版 Generator.Category.order 对容器按图集编号排序，不能取获得顺序。
-    private static IEnumerable<ItemSnapshot> OrderedBags(HeroSnapshot hero) =>
-        hero.Backpack.Where(i => i.Category == ItemCategory.Bag).OrderBy(i => i.SpriteRect.Y).ThenBy(i => i.SpriteRect.X);
-
-    private static string BagTabIcon(ItemSnapshot? bag) => bag?.DefinitionId switch
-    {
-        ItemDefinitionId.VelvetPouch => "seed_pouch",
-        ItemDefinitionId.ScrollHolder => "scroll_holder",
-        ItemDefinitionId.PotionBandolier => "potion_bandolier",
-        ItemDefinitionId.MagicalHolster => "wand_holster",
-        _ => "backpack"
-    };
-
-    private static ItemSnapshot?[] BagPages(HeroSnapshot hero) => [null, .. OrderedBags(hero)];
-
-    // 水袋由露珠计数表示，没有可存放 ContainerId 的物品实例。
-    private static int WaterskinPage(HeroSnapshot hero)
-    {
-        if (hero.WaterskinLost) return -1;
-        var belt = hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.PotionBandolier);
-        return belt != null && hero.Backpack.Count(i => i.ContainerId == belt.ItemId) < belt.Capacity ? belt.ItemId : 0;
+        if (_latestSnapshot != null) _inventory.RequestPage((int)key - (int)Key.F1);
     }
 
     private bool HandleInventorySelection(InputEvent input)
@@ -126,22 +98,6 @@ public partial class DungeonPage
         }
     }
 
-    private void UpdatePickerHeader()
-    {
-        bool inline = _picker is { Window: null };
-        _bagPrompt.Visible = inline;
-        _bagPrompt.Text = inline ? _picker!.Prompt : "";
-        _bagPrompt.TooltipText = _bagPrompt.Text;
-        _goldLabel.Visible = !inline;
-        var coin = _inventory.GetNode<Control>("Coin");
-        coin.Visible = !inline;
-        int energy = _latestSnapshot?.Hero.AlchemyEnergy ?? 0;
-        _energyCount.Visible = _energyIcon.Visible = !inline && energy > 0;
-        _energyCount.Text = energy.ToString();
-        _energyCount.Position = new(coin.Position.X + 9, 4);
-        _energyIcon.Position = new(_energyCount.Position.X + SpdTypography.BitmapWidth(_energyCount) + 1, 5);
-    }
-
     private void ChooseItem(DungeonViewSnapshot snap, ItemSnapshot? item)
     {
         if (_picker is not { } state || !ReferenceEquals(state.Snapshot, snap) ||
@@ -168,91 +124,41 @@ public partial class DungeonPage
     private void ShowBagWindow(InventoryPicker state, MenuLayer layer)
     {
         var snap = state.Snapshot;
-        var hero = snap.Hero;
-        var pages = BagPages(hero);
-        var panel = layer.PanelView("dungeon/inventory_window");
+        var panel = UiScenes.Create<InventoryWindowView>("panel/dungeon/inventory_window");
         layer.Mount(panel);
         void Place() => panel.Position = ((layer.Surface.Size - panel.Size - new Vector2(0, 14)) / 2).Round();
         layer.Resized += Place;
         Place();
-        float Currency(string name, int value, Color color, int right, int top)
+        bool Current() => ReferenceEquals(state, _picker) && ReferenceEquals(snap, _latestSnapshot) && HasActiveViewSession;
+        panel.BagChanged += id =>
         {
-            var label = ItemDigits(panel, value.ToString(), 0, top, name, color);
-            label.Position = new(right - label.Size.X, top);
-            return label.Position.X;
-        }
-        float left;
-        if (hero.AlchemyEnergy == 0)
-        {
-            left = Currency("BagGold", hero.Gold, SpdUiAtlas.TitleGold, 134, 8);
-            Art(panel, "items/gold", 135, 4, 16);
-        }
-        else
-        {
-            float gold = Currency("BagGold", hero.Gold, SpdUiAtlas.TitleGold, 141, 5);
-            float energy = Currency("BagEnergy", hero.AlchemyEnergy, EnergyBlue, 141, 12);
-            left = Math.Min(gold, energy);
-            Art(panel, "coin_sml", 143, 5, 7);
-            Art(panel, "energy_sml", 142, 12, 8);
-        }
-        Caption(panel, "Prompt", state.Prompt, dialog: true).Size = new(left - 8, 14);
-        var grid = panel.GetNode<Control>("Grid");
-        var tabs = new List<Button>();
-        void Select(int index)
-        {
-            if (index < 0 || index >= pages.Length || !ReferenceEquals(state, _picker)) return;
-            _windowBag = pages[index]?.ItemId ?? 0;
+            if (!Current()) return;
             CancelPress();
-            foreach (var child in grid.GetChildren()) { grid.RemoveChild(child); child.QueueFree(); }
-            for (int i = 0; i < tabs.Count; i++) Skin(tabs[i], i == index ? "tab_selected" : "tab_unselected");
-            var items = hero.Backpack.Where(i => i.ContainerId == _windowBag && i.Category != ItemCategory.Bag &&
-                    (state.Available == null || state.Available(i) > 0))
-                .OrderBy(i => DisplayOrder(i.Category)).ToList();
-            var equipment = EquipmentSlots(hero);
-            int waterIndex = _windowBag == WaterskinPage(hero) && items.Count < 20
-                ? (index == 0 ? 0 : 1) + items.TakeWhile(i => DisplayOrder(i.Category) < DisplayOrder(ItemCategory.Potion)).Count()
-                : -1;
-            if (index != 0) items.Insert(0, pages[index]!);
-            for (int i = 0; i < 25; i++)
-            {
-                bool skin = waterIndex >= 0 && i == 5 + waterIndex;
-                var item = i < 5 ? equipment[i] : skin ? null :
-                    items.ElementAtOrDefault(i - (waterIndex >= 0 && i > 5 + waterIndex ? 6 : 5));
-                var display = item != null && i >= 5 && state.Available != null ? item with { Quantity = state.Available(item) } : item;
-                string name = item != null && state.ItemPrefix != null && i >= 5 ? state.ItemPrefix + item.ItemId : "BagSlot" + i;
-                string? holder = i < 5 && item == null ? EquipmentPlaceholders[i] : null;
-                var slot = WindowSlot(grid, name, display, skin, new(i % 5 * 29, i / 5 * 29),
-                    new(28, 28), equipped: i < 5, placeholder: holder);
-                if (slot.Disabled || !state.Allow(item))
-                {
-                    slot.Disabled = true;
-                    slot.Modulate = new Color(1, 1, 1, .35f);
-                    continue;
-                }
-                BindInventoryGesture(slot, _ => ChooseItem(snap, item), _ => ShowItemActions(snap, display, infoOnly: true), layer);
-            }
-        }
-        int width = 150 / pages.Length;
-        foreach (var (index, bag) in pages.Index())
+            _windowBag = id;
+        };
+        BindInventoryView(panel, (slot, id) =>
         {
-            var tab = Btn(panel, "BagTab" + index, "", 3 + index * width, 166, width, 17,
-                () => Select(index), "tab_unselected");
-            tabs.Add(tab);
-            Art(tab, BagTabIcon(bag), width / 2 - 5, 3, 10);
-        }
+            if (!Current()) return;
+            var item = OwnedItem(snap.Hero, id);
+            if (item != null || id == HeroIntent.WaterskinQuickSlotItemId) ChooseItem(snap, item);
+        }, (slot, id) =>
+        {
+            if (Current()) ShowItemActions(snap, slot.DisplayItem, infoOnly: true);
+        }, layer);
         layer.HandleKey = key =>
         {
-            if (key is >= Key.F1 and <= Key.F5) Select((int)key - (int)Key.F1);
+            if (!Current()) return false;
+            if (key is >= Key.F1 and <= Key.F5) panel.SelectPage((int)key - (int)Key.F1);
             else if (key is Key.I or Key.F) layer.Close();
             else return false;
             return true;
         };
-        layer.Dismissed = () => FinishPicker(true);
-        Select(Math.Max(0, Array.FindIndex(pages, i => i?.ItemId == _windowBag)));
+        layer.Dismissed = () => { if (ReferenceEquals(_picker, state)) FinishPicker(true); };
+        panel.Bind(snap.Hero, _windowBag, state.Prompt, state.Allow, state.Available, state.ItemPrefix);
     }
 
     private ItemSlotView WindowSlot(Control host, string name, ItemSnapshot? item, bool water, Vector2 at, Vector2 size,
-        bool equipped = false, string? placeholder = null)
+        bool equipped = false)
     {
         var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<ItemSlotView>();
         slot.Name = name;
@@ -261,7 +167,7 @@ public partial class DungeonPage
         slot.Size = size;
         slot.Position = at;
         host.AddChild(slot);
-        SetSlot(slot, item, placeholder, water: water, inPane: false, equipped: equipped);
+        SetSlot(slot, item, water, equipped);
         return slot;
     }
 
@@ -314,7 +220,7 @@ public partial class DungeonPage
         {
             var slot = WindowSlot(panel, "QuickBagSlot" + index, item, item == null,
                 new(6 + index % cols * 17, 16 + index / cols * (slotHeight + 1)), new(16, slotHeight), equipped: index < equipment.Length);
-            BindInventoryGesture(slot, _ =>
+            BindQuickBagGesture(slot, _ =>
             {
                 if (!ReferenceEquals(_latestSnapshot, snap)) return;
                 layer.Close();

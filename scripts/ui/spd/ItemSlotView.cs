@@ -15,6 +15,7 @@ public sealed partial class ItemSlotView : Button
     [Signal] public delegate void GestureEndedEventHandler();
 
     public int? ItemId { get; private set; }
+    internal ItemSnapshot? DisplayItem { get; private set; }
     private TextureRect _glyph = null!, _typeIcon = null!, _aim = null!;
     private ColorRect _background = null!;
     private Label _badge = null!, _strength = null!, _upgrade = null!;
@@ -49,7 +50,7 @@ public sealed partial class ItemSlotView : Button
         if (!IsVisibleInTree()) CancelGesture();
     }
 
-    private bool CanInteract => !_nativeButton && ItemId.HasValue && !Disabled && IsVisibleInTree() && !IsQueuedForDeletion();
+    internal bool CanInteract => !_nativeButton && ItemId.HasValue && !Disabled && IsVisibleInTree() && !IsQueuedForDeletion();
 
     private void BeginGesture()
     {
@@ -128,6 +129,7 @@ public sealed partial class ItemSlotView : Button
     {
         // 同一格子会换页复用。按下期间重绑后，旧松手不能作用到新物品。
         CancelGesture();
+        DisplayItem = item;
         ItemId = water ? HeroIntent.WaterskinQuickSlotItemId : item?.ItemId;
         string? fallback = water ? "waterskin" : placeholder;
         _canHold = canHold;

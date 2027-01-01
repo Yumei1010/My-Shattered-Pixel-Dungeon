@@ -7,7 +7,8 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public partial class DungeonPage
 {
     private Vector2I _previousSize;
-    private Control _hud = null!, _entry = null!, _inventory = null!;
+    private Control _hud = null!, _entry = null!;
+    private InventoryPaneView _inventory = null!;
     private Control? _entryStory, _itemHint;
     private Label _entryLoading = null!;
     private Tween? _entryFadeTween;
@@ -16,8 +17,7 @@ public partial class DungeonPage
     private int _bagId;
     private long? _seed;
     private int _deepest;
-    private readonly List<ItemSlotView> _gear = [], _items = [];
-    private readonly List<CanvasItem> _slotForeground = [], _toolIcons = [];
+    private readonly List<CanvasItem> _toolIcons = [];
     private bool _dockDimmed;
     private TextureRect _busyIndicator = null!;
     private Polygon2D _turnCounter = null!;
@@ -146,7 +146,7 @@ public partial class DungeonPage
         _gameLogLabel.AddThemeFontOverride("normal_font", SpdTypography.Text);
         SpdTypography.StyleLabel(_throwPrompt.GetNode<Label>("Prompt"));
         SpdTypography.StyleLabel(_examinePrompt.GetNode<Label>("Prompt"));
-        SpdTypography.StyleLabel(_bagPrompt);
+        _inventory.RefreshTypography();
         RefreshEntryText();
         RefreshAimPrompt();
         _examinePrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("ui.toolbar.examine_prompt");
@@ -236,8 +236,8 @@ public partial class DungeonPage
         _dockHud = _hud.GetNode<Control>("Dock");
         _gameLogLabel = _hud.GetNode<RichTextLabel>("GameLogPanel/GameLogLabel");
         _depthLabel = _hud.GetNode<Label>("MenuPane/DepthLabel");
-        _inventory = _hud.GetNode<Control>("Dock/InventoryPane");
-        _goldLabel = _inventory.GetNode<Label>("GoldLabel");
+        _inventory = _hud.GetNode<InventoryPaneView>("Dock/InventoryPane");
+        BindInventoryPane();
         BindContextActions();
         BindThrowPrompt();
         _examinePrompt = _hud.GetNode<Control>("ExaminePrompt");
@@ -248,19 +248,9 @@ public partial class DungeonPage
         var toolbar = _hud.GetNode<Control>("Dock/DesktopToolbar");
         _backpackButton = toolbar.GetNode<Button>("BackpackToolButton");
         BindHold(_backpackButton, ToggleInventory, OpenQuickBag);
-        _bagPrompt = MenuWidgets.Text(_inventory, "", 94, 4, 87, 10, 6, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
-        _bagPrompt.Name = "SelectionPrompt";
-        _bagPrompt.Hide();
-        _energyCount = MenuWidgets.Text(_inventory, "", 0, 4, 30, 8, 8, EnergyBlue, HorizontalAlignment.Left);
-        _energyCount.Name = "EnergyCount";
-        _energyIcon = MenuWidgets.Art(_inventory, "energy_sml", 0, 5, 6);
-        _energyCount.Hide();
-        _energyIcon.Hide();
         BindHold(_searchButton, ExamineOrSearch, SearchNow);
         var wait = toolbar.GetNode<Button>("WaitToolButton");
         BindHold(wait, WaitOnce, BeginRest);
-        _inventory.GetNode<Button>("MainBag").Pressed += () => SelectBag(0);
-        _inventory.GetNode<Button>("SeedPouch").Pressed += () => SelectBag(_latestSnapshot?.Hero.Backpack.FirstOrDefault(i => i.DefinitionId == ItemDefinitionId.VelvetPouch)?.ItemId ?? 0);
         var template = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn");
         for (int i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
@@ -293,21 +283,6 @@ public partial class DungeonPage
             _quickSlotButtons[i] = button;
             button.ConfigureShortcut(i == 0, last);
         }
-        void CreateSlot(string parent, List<ItemSlotView> slots)
-        {
-            var slot = template.Instantiate<ItemSlotView>();
-            slot.Name = parent + slots.Count;
-            BindSlot(slot);
-            _inventory.GetNode(parent).AddChild(slot);
-            slots.Add(slot);
-        }
-        for (int i = 0; i < 5; i++) CreateSlot("Equipment", _gear);
-        for (int i = 0; i < HeroBelongingsState.BackpackCapacity; i++) CreateSlot("Items", _items);
-        var overflow = _inventory.GetNode<ItemSlotView>("Overflow");
-        BindSlot(overflow);
-        _items.Add(overflow);
-        _slotForeground.AddRange([_goldLabel, _inventory.GetNode<TextureRect>("Coin"), _energyCount, _energyIcon,
-            _inventory.GetNode<TextureRect>("MainBag/Glyph"), _inventory.GetNode<TextureRect>("SeedPouch/Glyph")]);
         _toolIcons.AddRange([_searchButton.GetNode<TextureRect>("Icon"), wait.GetNode<TextureRect>("Icon"),
             toolbar.GetNode<TextureRect>("BackpackToolButton/Icon"), toolbar.GetNode<TextureRect>("BackpackToolButton/Arrow")]);
         SpdTypography.ApplyHud(_hud);
@@ -346,12 +321,8 @@ public partial class DungeonPage
     {
         if (_dockDimmed == dimmed) return;
         _dockDimmed = dimmed;
-        var faded = new Color(1, 1, 1, .3f);
-        foreach (var slot in _gear) slot.SetDimmed(dimmed);
-        foreach (var slot in _items) slot.SetDimmed(dimmed);
+        _inventory.SetDimmed(dimmed);
         foreach (var slot in _quickSlotButtons) slot.SetDimmed(dimmed);
-        foreach (var item in _slotForeground)
-            item.SelfModulate = dimmed && item.Modulate.A > .3f ? faded : Colors.White;
         foreach (var tool in _toolIcons)
             tool.SelfModulate = new Color(tool.SelfModulate, dimmed ? .4f : 1f);
     }
@@ -389,118 +360,19 @@ public partial class DungeonPage
         if (_latestSnapshot != null) RefreshInventory(_latestSnapshot.Hero);
     }
 
-    private static readonly string[] EquipmentPlaceholders =
-        ["weapon_holder", "armor_holder", "artifact_holder", "something", "ring_holder"];
-
     private void RefreshInventory(HeroSnapshot hero)
     {
         HideItemHint();
-        _inventory.GetNode<Control>("Coin").Position = _goldLabel.Position + new Vector2(SpdTypography.BitmapWidth(_goldLabel) + 1, 0);
-        UpdatePickerHeader();
-        var bags = OrderedBags(hero).ToArray();
-        var active = bags.FirstOrDefault(i => i.ItemId == _bagId);
-        _bagId = active?.ItemId ?? 0;
-        _inventory.GetNode<Button>("MainBag").Modulate = active != null ? Colors.Gray : Colors.White;
-        var pouch = _inventory.GetNode<Button>("SeedPouch");
-        pouch.Visible = bags.Any(i => i.DefinitionId == ItemDefinitionId.VelvetPouch);
-        pouch.Modulate = active?.DefinitionId == ItemDefinitionId.VelvetPouch ? Colors.White : Colors.Gray;
-        foreach (var tab in _inventory.GetChildren().OfType<Button>().Where(b => b.Name.ToString().StartsWith("ExtraBag")))
-            tab.Hide();
-        bool compact = bags.Length == 4 && active == null && hero.UsedBackpackSlots == hero.BackpackCapacity;
-        int tabWidth = compact ? 13 : 17;
-        pouch.Size = new(tabWidth, 14);
-        int x = pouch.Visible ? 112 + tabWidth : 112;
-        foreach (var bag in bags.Where(i => i.DefinitionId != ItemDefinitionId.VelvetPouch))
-        {
-            string key = "ExtraBag" + bag.ItemId;
-            if (_inventory.GetNodeOrNull<Button>(key) is not { } tab)
-            {
-                tab = (Button)pouch.Duplicate(0);
-                tab.Name = key;
-                tab.Pressed += () => SelectBag(bag.ItemId);
-                _inventory.AddChild(tab);
-                _slotForeground.Add(tab.GetNode<TextureRect>("Glyph"));
-            }
-            tab.Position = new Vector2(x, 14);
-            tab.Size = new(tabWidth, 14);
-            x += tabWidth;
-            tab.GetNode<TextureRect>("Glyph").Texture = MenuWidgets.ArtTexture(BagTabIcon(bag));
-            tab.Modulate = active == bag ? Colors.White : Colors.Gray;
-            tab.TooltipText = ItemTitle(bag);
-            tab.Show();
-        }
-        var equipped = EquipmentSlots(hero);
-        for (int i = 0; i < _gear.Count; i++)
-            SetSlot(_gear[i], equipped[i], EquipmentPlaceholders[i], equipped: true);
-
-        var contents = hero.Backpack.Where(i => i.ContainerId == _bagId && i.Category != ItemCategory.Bag).ToList();
-        // 子袋首格表示容器本身。主包满时沿用顶栏水袋入口，避免遮挡第二十件物品。
-        bool full = active == null && contents.Count == hero.BackpackCapacity;
-        bool waterHere = _bagId == WaterskinPage(hero);
-        int first = active == null ? 0 : 1;
-        int waterSlot = full ? _items.Count - 1 : waterHere ? first : -1;
-        int offset = first + (waterHere && !full ? 1 : 0);
-        _items[^1].Visible = full && !hero.WaterskinLost;
-        var order = new List<(Button Slot, int Priority)>();
-        for (int i = 0; i < _items.Count; i++)
-        {
-            var slot = _items[i];
-            int priority = int.MaxValue;
-            if (active != null && i == 0)
-            {
-                SetSlot(slot, active);
-                slot.TooltipText = ItemTitle(active);
-                priority = -1;
-            }
-            else if (i == waterSlot)
-            {
-                SetSlot(slot, null, water: true);
-                priority = DisplayOrder(ItemCategory.Potion);
-            }
-            else if (i < _items.Count - 1 && i - offset < contents.Count)
-            {
-                var item = contents[i - offset];
-                SetSlot(slot, item);
-                priority = DisplayOrder(item.Category);
-            }
-            else SetSlot(slot, null);
-            if (i < _items.Count - 1) order.Add((slot, priority));
-        }
-
-        // 仅调整网格子节点顺序，同类物品保持快照顺序，回调仍按实例号绑定。
-        var grid = _inventory.GetNode("Items");
-        foreach (var (index, entry) in order.OrderBy(pair => pair.Priority).Index())
-            if (entry.Slot.GetIndex() != index) grid.MoveChild(entry.Slot, index);
+        _bagId = _inventory.Render(hero, _bagId, item => ItemTitle(item),
+            _picker is { Window: null } ? _picker.Prompt : null, _picker?.Allow);
     }
-
-    private static int DisplayOrder(ItemCategory category) => category switch
-    {
-        ItemCategory.Trinket or ItemCategory.Catalyst => 0,
-        ItemCategory.Weapon => 1,
-        ItemCategory.Armor => 2,
-        // 灵能弓没有归入原版 MissileWeapon，按特殊物品排在消耗品后面。
-        ItemCategory.MissileWeapon => 3,
-        ItemCategory.Wand => 4,
-        ItemCategory.Ring => 5,
-        ItemCategory.Artifact => 6,
-        ItemCategory.Food => 7,
-        ItemCategory.Potion or ItemCategory.Brew or ItemCategory.Elixir => 8,
-        ItemCategory.Seed => 9,
-        ItemCategory.Scroll => 10,
-        ItemCategory.Runestone => 11,
-        _ => 12
-    };
 
     private readonly EquipmentGlow _equipmentGlow = new();
 
-    private void SetSlot(ItemSlotView slot, ItemSnapshot? item, string? placeholder = null,
-        bool water = false, bool inPane = true, bool equipped = false)
+    private void SetSlot(ItemSlotView slot, ItemSnapshot? item, bool water = false, bool equipped = false)
     {
         var hero = _latestSnapshot?.Hero;
-        bool excluded = inPane && (item != null || water) && _picker != null && !_picker.Allow(item);
-        excluded |= water && hero?.WaterskinLost == true;
-        bool canHold = !inPane || _picker != null || water || item is { QuickSlottable: true };
-        slot.Render(item, hero, _equipmentGlow.For(item, hero), placeholder,
-            water: water, equipped: equipped, excluded: excluded, canHold: canHold);
+        slot.Render(item, hero, _equipmentGlow.For(item, hero), water: water, equipped: equipped,
+            excluded: water && hero?.WaterskinLost == true);
     }
 }

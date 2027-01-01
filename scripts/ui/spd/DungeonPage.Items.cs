@@ -2,6 +2,7 @@ using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.world.items;
 using MyShatteredPixelDungeon.scripts.world.plants;
+using static MyShatteredPixelDungeon.scripts.ui.spd.InventoryLayout;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -21,30 +22,21 @@ public partial class DungeonPage
     private double _hoverTime;
     private sealed record ItemAction(string Key, string Caption, Action Execute, bool Primary = false, bool Enabled = true);
 
-    // HUD、物品菜单和目标选择按同一顺序解析中间的共享槽。
-    private static ItemSnapshot?[] EquipmentSlots(HeroSnapshot hero) =>
-        [hero.EquippedWeapon, hero.EquippedArmor, hero.EquippedArtifact1,
-            hero.EquippedArtifact2 ?? hero.EquippedRing2, hero.EquippedRing1];
-
     private static ItemSnapshot? OwnedItem(HeroSnapshot hero, int id) =>
         EquipmentSlots(hero).FirstOrDefault(item => item?.ItemId == id)
         ?? hero.Backpack.FirstOrDefault(item => item.ItemId == id);
 
-    private void BindSlot(ItemSlotView slot)
+    private void BindInventoryPane()
     {
-        slot.MouseEntered += () =>
+        _inventory.BagRequested += SelectBag;
+        _inventory.SlotEntered += slot =>
         {
             HideItemHint();
             if (slot.ItemId.HasValue) _hoverSlot = slot;
         };
-        slot.MouseExited += () => { if (_hoverSlot == slot) HideItemHint(); };
-        BindInventoryGesture(slot, id => OpenItem(slot, id, MouseButton.Left), HoldItem);
-        slot.GuiInput += input =>
-        {
-            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right or MouseButton.Middle, Pressed: true } mouse) return;
-            slot.AcceptEvent();
-            if (slot.ItemId is int id) OpenItem(slot, id, mouse.ButtonIndex, slot.GetGlobalTransform() * mouse.Position);
-        };
+        _inventory.SlotExited += slot => { if (_hoverSlot == slot) HideItemHint(); };
+        _inventory.ContextRequested += (slot, id, button, pointer) => OpenItem(slot, id, button, pointer);
+        BindInventoryView(_inventory, (slot, id) => OpenItem(slot, id, MouseButton.Left), (_, id) => HoldItem(id));
     }
 
     private readonly Dictionary<Button, string> _hudHints = new();
@@ -529,7 +521,7 @@ public partial class DungeonPage
             action.Execute();
             if (parentBag != null) AimWithoutSource();
             else if (IsAimingMode && item != null)
-                MarkAimSource(_gear.Concat(_items).FirstOrDefault(slot => slot.ItemId == item.ItemId));
+                MarkAimSource(_inventory.FindSlot(item.ItemId));
         }
 
         if (quick) actions = actions.OrderByDescending(a => a.Primary);

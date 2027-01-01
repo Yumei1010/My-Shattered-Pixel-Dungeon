@@ -2,7 +2,12 @@
 
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/InventoryWindowView.cs" id="script"]
+
+[ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="slots"]
+
 [node name="BagPanel" type="Panel"]
+script = ExtResource("script")
 offset_right = 156.0
 offset_bottom = 169.0
 theme_type_variation = &"window_panel"
@@ -20,7 +25,11 @@ horizontal_alignment = 0
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="Grid" type="Control" parent="."]
+[node name="Grid" type="GridContainer" parent="."]
+columns = 5
+theme_override_constants/h_separation = 1
+theme_override_constants/v_separation = 1
+theme = ExtResource("slots")
 offset_left = 6.0
 offset_top = 20.0
 offset_right = 150.0

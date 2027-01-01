@@ -52,7 +52,6 @@ public partial class DungeonPage : Control
     private TextureRect _avatarRect = null!;
     private Label _levelBadge = null!;
     private Label _depthLabel = null!;
-    private Label _goldLabel = null!;
     private RichTextLabel _gameLogLabel = null!;
     private readonly ItemSlotView[] _quickSlotButtons = new ItemSlotView[HeroQuickSlotsState.SlotCount];
     private HBoxContainer _buffBar = null!;
@@ -1034,7 +1033,6 @@ public partial class DungeonPage : Control
 
         // 同一快照刷新楼层与背包
         _depthLabel.Text = snap.Depth.ToString();
-        _goldLabel.Text = hero.Gold.ToString();
         _deepest = Math.Max(_deepest, snap.Depth);
         RefreshInventory(hero);
         RefreshAimTarget(previous, snap, effectiveFeedback);

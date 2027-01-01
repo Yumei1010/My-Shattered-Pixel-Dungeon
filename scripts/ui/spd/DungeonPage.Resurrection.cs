@@ -51,8 +51,8 @@ public partial class DungeonPage
             for (int i = 0; i < slots.Length; i++)
             {
                 if (keep[i] == HeroIntent.WaterskinQuickSlotItemId)
-                    SetSlot(slots[i], null, water: true, inPane: false);
-                else SetSlot(slots[i], keep[i] == 0 ? null : OwnedItem(hero, keep[i]), inPane: false);
+                    SetSlot(slots[i], null, water: true);
+                else SetSlot(slots[i], keep[i] == 0 ? null : OwnedItem(hero, keep[i]));
                 slots[i].Disabled = false;
                 empty[i].Visible = keep[i] == 0;
             }

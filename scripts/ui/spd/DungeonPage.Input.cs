@@ -323,34 +323,54 @@ public partial class DungeonPage
     }
 
     // 格子负责分辨点按和长按，页面只协调地图输入、顶层窗口与全局打断。
-    private void BindInventoryGesture(ItemSlotView slot, Action<int> select, Action<int> hold, MenuLayer? owner = null)
-    {
-        bool Enabled() => !slot.Disabled && slot.IsVisibleInTree() && !slot.IsQueuedForDeletion() &&
-            (owner == null ? CanAcceptMapInput() :
-                owner.IsVisibleInTree() && !owner.IsQueuedForDeletion() && !owner.Busy && MenuLayer.IsTop(owner));
+    private bool CanUseInventory(MenuLayer? owner) => owner == null ? CanAcceptMapInput() :
+        HasActiveViewSession && owner.IsVisibleInTree() && !owner.IsQueuedForDeletion() && !owner.Busy && MenuLayer.IsTop(owner);
 
-        slot.GestureStarted += () =>
+    private void BeginSlotGesture(ItemSlotView slot, MenuLayer? owner)
+    {
+        CancelAutoWalk();
+        CancelPress();
+        if (!CanUseInventory(owner)) { slot.CancelGesture(); return; }
+        HideItemHint();
+        _holdOwner = owner;
+        _heldButton = slot;
+        _suppressRelease = slot.CancelGesture;
+        slot.HighlightPress(HeldHighlight());
+    }
+
+    private void EndSlotGesture(ItemSlotView slot)
+    {
+        if (_heldButton == slot) CancelPress(released: true);
+    }
+
+    private void BindInventoryView(InventoryView view, Action<ItemSlotView, int> select,
+        Action<ItemSlotView, int> hold, MenuLayer? owner = null)
+    {
+        view.GestureStarted += slot => BeginSlotGesture(slot, owner);
+        view.GestureEnded += EndSlotGesture;
+        view.ItemSelected += (slot, id) =>
         {
-            CancelAutoWalk();
-            CancelPress();
-            if (!Enabled()) { slot.CancelGesture(); return; }
-            HideItemHint();
-            _holdOwner = owner;
-            _heldButton = slot;
-            _suppressRelease = slot.CancelGesture;
-            slot.HighlightPress(HeldHighlight());
+            if (CanUseInventory(owner)) select(slot, id);
         };
-        slot.GestureEnded += () =>
+        view.ItemHeld += (slot, id) =>
         {
-            if (_heldButton == slot) CancelPress(released: true);
+            if (!CanUseInventory(owner)) return;
+            MenuDisplay.HeldFeedback();
+            hold(slot, id);
         };
+    }
+
+    private void BindQuickBagGesture(ItemSlotView slot, Action<int> select, Action<int> hold, MenuLayer owner)
+    {
+        slot.GestureStarted += () => BeginSlotGesture(slot, owner);
+        slot.GestureEnded += () => EndSlotGesture(slot);
         slot.ItemSelected += id =>
         {
-            if (slot.ItemId == id && Enabled()) select(id);
+            if (slot.CanInteract && slot.ItemId == id && CanUseInventory(owner)) select(id);
         };
         slot.ItemHeld += id =>
         {
-            if (slot.ItemId != id || !Enabled()) return;
+            if (!slot.CanInteract || slot.ItemId != id || !CanUseInventory(owner)) return;
             MenuDisplay.HeldFeedback();
             hold(id);
         };
