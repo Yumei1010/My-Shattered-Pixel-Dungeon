@@ -59,7 +59,7 @@ public partial class DungeonPage
         else
         {
             // 横屏按实际字体给短提示留出一行，长译文和窄屏仍可换行。
-            var prompt = panel.GetNode<RichTextLabel>("Body/Description");
+            var prompt = panel.Description!;
             prompt.Text = SceneText("multiple_examine");
             void SizeChoices()
             {
@@ -77,7 +77,7 @@ public partial class DungeonPage
             prompt.ThemeChanged += SizeChoices;
             SizeChoices();
             panel.GetNode<VBoxContainer>("Body").AddThemeConstantOverride("separation", 4);
-            panel.GetNode<VBoxContainer>("Body/Actions").AddThemeConstantOverride("separation", 2);
+            panel.Actions.AddThemeConstantOverride("separation", 2);
         }
 
         int index = 0;
@@ -86,11 +86,11 @@ public partial class DungeonPage
             string label = context ? SceneText("examine") + (multiple ? $" {subject.Title}" : "") : subject.Title;
             AddChoice($"CellExamine{index++}", label, () => Examine(subject));
         }
-        MountInspectPanel(layer, panel, context ? GetLocalMousePosition() : null);
+        panel.Mount(layer, context ? GetLocalMousePosition() : null, inspect: true, fitText: false);
 
         void AddChoice(string name, string caption, Action select)
         {
-            var button = ItemButton(context);
+            var button = ItemActionView.CreateButton(context);
             button.Name = name;
             button.Text = caption;
             button.CustomMinimumSize = new(0, context ? 12 : 18);
@@ -108,7 +108,7 @@ public partial class DungeonPage
                 SpdUiAudio.PlayClick(this);
                 select();
             };
-            panel.GetNode<VBoxContainer>("Body/Actions").AddChild(button);
+            panel.Actions.AddChild(button);
         }
 
         void Examine(CellSubject subject)
@@ -119,10 +119,10 @@ public partial class DungeonPage
                 return;
             }
             var details = InspectPanel(false, subject.Title, subject.Icon, subject.Mob);
-            TintItemTitle(details.GetNode<Label>("Body/Header/Title"), subject.ItemLevel);
-            var text = details.GetNode<RichTextLabel>("Body/Description");
+            details.TintTitle(subject.ItemLevel);
+            var text = details.Description!;
             if (subject.Item != null)
-                details.GetNode<TextureRect>("Body/Header/Icon").StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+                details.Icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
             string note = subject.Item == null ? "" : NotePrefix(snap.Hero.NoteFor(subject.Item));
             text.Text = note + SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
             if (subject.Mob is { } mob)
@@ -132,39 +132,16 @@ public partial class DungeonPage
                 var hp = track.GetNode<ColorRect>("Health");
                 hp.AnchorRight = Math.Clamp((float)mob.Hp / Math.Max(1, mob.MaxHp), 0, 1);
             }
-            MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null, text);
+            details.Mount(MenuLayer.Open(this, "CellInfo"), inspect: true);
         }
     }
 
-    private static PanelContainer InspectPanel(bool context, string title, Texture2D icon, MobSnapshot? mob)
+    private static ItemInfoView InspectPanel(bool context, string title, Texture2D icon, MobSnapshot? mob)
     {
-        var panel = ItemPanel(context);
-        panel.GetNode<Control>("Body/Header/Journal").Hide();
-        var image = panel.GetNode<TextureRect>("Body/Header/Icon");
-        image.Texture = icon;
-        image.Modulate = new Color(Colors.White, ActorArt.Opacity(mob));
-        panel.GetNode<Label>("Body/Header/Title").Text = title;
+        var panel = UiScenes.Create<ItemInfoView>(context ? "panel/dungeon/item_context" : "panel/dungeon/item_detail");
+        panel.BindHeader(title, icon);
+        panel.Icon.Modulate = new Color(Colors.White, ActorArt.Opacity(mob));
         return panel;
-    }
-
-    private static void MountInspectPanel(MenuLayer layer, PanelContainer panel, Vector2? pointer,
-        RichTextLabel? description = null)
-    {
-        float? width = null;
-        void Place()
-        {
-            if (description != null) FitDescription(layer.Surface.Size, panel, description, width);
-            var space = layer.Surface.Size - panel.Size;
-            var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3 : space / 2;
-            panel.Position = origin.Clamp(Vector2.Zero, space.Max(Vector2.Zero)).Round();
-        }
-        panel.MinimumSizeChanged += panel.ResetSize;
-        panel.Resized += Place;
-        layer.Resized += Place;
-        layer.Mount(panel);
-        // WndInfoCell 与 WndTitledMessage 都从 120 逻辑像素的正文宽度起步。
-        if (description != null) width = ItemDescriptionWidth(description);
-        Place();
     }
 
     private IEnumerable<CellSubject> CellSubjects(DungeonViewSnapshot snap, int cell)

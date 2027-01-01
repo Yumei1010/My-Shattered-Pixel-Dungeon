@@ -160,6 +160,8 @@ func _convert(page: Node) -> void:
 		return
 	if not await _check_state(page, 0, 1037): return
 	if not await _actions(page, ["Items3", "ActionConvert", "Equipment0"]): return
+	if not await _check_state(page, 0, 1037): return
+	if not await _actions(page, ["ConfirmUpgrade"]): return
 	if not await _check_state(page, 1, 1037): return
 	if not await _actions(page, ["Equipment0"]): return
 	var title: String = page.find_child("ItemDetail", true, false).get_node("Body/Header/Title").text

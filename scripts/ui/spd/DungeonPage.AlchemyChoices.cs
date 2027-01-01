@@ -87,7 +87,7 @@ public partial class DungeonPage
                 SubmitAlchemy(bench, HeroIntent.Energize(bench.Snapshot.Hero.Alchemy.Sequence, item.ItemId, count, bench.Pot,
                     reserved: item.Quantity - available));
             }, "red_button");
-            ConversionCaption(button, ItemCatalog.Get(ItemDefinitionId.EnergyCrystal).SpriteRect, caption);
+            ItemActionView.ConversionCaption(button, ItemCatalog.Get(ItemDefinitionId.EnergyCrystal).SpriteRect, caption);
             y += 19;
         }
     }

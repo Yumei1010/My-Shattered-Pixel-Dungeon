@@ -8,19 +8,10 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    // 复用模板的托管引用，避免反复打开物品窗时重新载入正在回收的资源。每次仍单独实例化节点。
-    private static readonly Dictionary<string, PackedScene> ItemScenes = new();
-
-    private static PackedScene ItemScene(string path)
-    {
-        if (!ItemScenes.TryGetValue(path, out var scene))
-            ItemScenes[path] = scene = GD.Load<PackedScene>(path);
-        return scene;
-    }
-
     private Button? _hoverSlot;
     private double _hoverTime;
-    private sealed record ItemAction(string Key, string Caption, Action Execute, bool Primary = false, bool Enabled = true);
+    private sealed record ItemAction(string Key, string Caption, Action Execute, bool Primary = false, bool Enabled = true,
+        ItemSpriteRect? Icon = null);
 
     private static ItemSnapshot? OwnedItem(HeroSnapshot hero, int id) => InventoryLayout.OwnedItem(hero, id);
 
@@ -181,12 +172,6 @@ public partial class DungeonPage
         }
         if (includeLevel && item is { Identified: true, Level: not 0 }) title += $" {item.Level:+0;-0}";
         return title;
-    }
-
-    // WndInfoItem 的已知等级改变详情标题颜色。悬停提示和右键菜单只用名称。
-    private static void TintItemTitle(Label title, int level)
-    {
-        if (level != 0) title.AddThemeColorOverride("font_color", new Color(level > 0 ? "44ff44" : "ff4444"));
     }
 
     // SPD 4.0.3 (0fbf411d), Wand.statsDesc、MagesStaff.info。词条参数与施法共用同一套数值规则。
@@ -484,143 +469,46 @@ public partial class DungeonPage
     }
 
     private MenuLayer ShowItemActions(DungeonViewSnapshot snapshot, ItemSnapshot? item, Vector2? pointer = null,
-        bool infoOnly = false, MenuLayer? parentBag = null)
+        bool infoOnly = false, MenuLayer? parentBag = null, IEnumerable<ItemAction>? offers = null)
     {
-        var hero = snapshot.Hero;
         CancelAutoWalk();
-        bool quick = pointer.HasValue;
         var layer = MenuLayer.Open(this, "ItemPopupLayer");
         layer.KeepEnemyInView = true;
-        layer.DismissOnPointerExit = quick;
-        var panel = ItemPanel(quick);
-        var icon = panel.GetNode<TextureRect>("Body/Header/Icon");
-        icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-        icon.Texture = item == null ? SpdUiAtlas.GetItemWaterskin() : SpdUiAtlas.GetItemSprite(item.SpriteRect);
-        ItemIconEmitter.Bind(icon, item);
-        var title = panel.GetNode<Label>("Body/Header/Title");
-        title.Text = MenuWidgets.TitleCase(ItemTitle(item, includeLevel: !quick)) + (!quick && item is { Quantity: > 1 } ? $" x{item.Quantity}" : "");
-        if (!quick && item is { Identified: true }) TintItemTitle(title, item.Level);
-        var journal = panel.GetNode<TextureButton>("Body/Header/Journal");
-        journal.Visible = !infoOnly;
-        journal.Pressed += () => OpenNote(snapshot, hero.NoteFor(item), item, layer, parentBag);
-        var description = panel.GetNodeOrNull<RichTextLabel>("Body/Description");
-        if (description != null)
+        layer.DismissOnPointerExit = pointer.HasValue;
+        string title = ItemTitle(item, includeLevel: !pointer.HasValue);
+        var note = snapshot.Hero.NoteFor(item);
+        string description = pointer.HasValue ? "" : NotePrefix(note) + SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(snapshot, item));
+        ItemInfoView panel;
+        if (infoOnly)
         {
-            description.Text = NotePrefix(hero.NoteFor(item)) + SpdUiAtlas.FormatSpdMarkupToBbcode(ItemMarkup(snapshot, item));
+            panel = UiScenes.Create<ItemInfoView>("panel/dungeon/item_detail");
+            panel.BindItem(item, title, description);
         }
-
-        var actions = infoOnly ? Enumerable.Empty<ItemAction>() : ItemActions(hero, item);
-        void RunAction(ItemAction action)
+        else
         {
-            if (layer.IsQueuedForDeletion()) return;
-            layer.Close();
-            if (!ReferenceEquals(_latestSnapshot, snapshot)) return;
-            parentBag?.Close();
-            action.Execute();
-            if (parentBag != null) AimWithoutSource();
-            else if (IsAimingMode && item != null)
-                MarkAimSource(_inventory.FindSlot(item.ItemId));
-        }
-
-        if (quick) actions = actions.OrderByDescending(a => a.Primary);
-        // 收纳入口与日志并排，避免额外动作将底栏挤到第二行。
-        else if (actions.FirstOrDefault(a => a.Key is "Pack" or "Unpack") is { } transfer)
-        {
-            var header = journal.GetParent<Control>();
-            var move = MenuWidgets.Btn(header, "Action" + transfer.Key, "", 0, 0, 16, 16, () => RunAction(transfer), "");
-            move.TooltipText = transfer.Caption;
-            MenuWidgets.Art(move, transfer.Key == "Pack" && item?.Category is ItemCategory.Seed or ItemCategory.Runestone ? "seed_pouch" : "backpack", 0, 0, 16);
-            header.MoveChild(move, journal.GetIndex());
-            actions = actions.Where(a => a.Key != transfer.Key);
-        }
-        var rowTemplate = ItemScene("res://scenes/ui/component/dungeon/item_action_row.tscn");
-        foreach (var group in actions.Chunk(quick ? 1 : 3))
-        {
-            var row = rowTemplate.Instantiate<HBoxContainer>();
-            panel.GetNode<VBoxContainer>("Body/Actions").AddChild(row);
-            foreach (var action in group)
+            var view = UiScenes.Create<ItemActionView>(pointer.HasValue ? "panel/dungeon/item_context" : "panel/dungeon/item_actions");
+            panel = view;
+            var actions = (offers ?? ItemActions(snapshot.Hero, item)).ToArray();
+            view.Bind(item, title, description, actions.Select(a =>
+                new ItemActionView.Entry(a.Key, a.Caption, a.Primary, a.Enabled, a.Icon)).ToArray());
+            var session = ViewSessionToken;
+            bool Current() => session == ViewSessionToken && CanUseInventory(layer) && !HasPendingIntentRequest &&
+                ReferenceEquals(_latestSnapshot, snapshot);
+            view.JournalRequested += () =>
             {
-                var button = ItemButton(quick);
-                button.Name = "Action" + action.Key;
-                button.Text = action.Caption;
-                button.Disabled = !action.Enabled;
-                if (action.Primary)
-                    foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
-                        button.AddThemeColorOverride(color, SpdUiAtlas.TitleGold);
-                button.Pressed += () => RunAction(action);
-                row.AddChild(button);
-            }
+                if (Current()) OpenNote(snapshot, note, item, layer, parentBag);
+            };
+            view.ActionRequested += index =>
+            {
+                if ((uint)index >= actions.Length || !actions[index].Enabled || !Current()) return;
+                layer.Close();
+                parentBag?.Close();
+                actions[index].Execute();
+                if (parentBag != null) AimWithoutSource();
+                else if (IsAimingMode && item != null) MarkAimSource(_inventory.FindSlot(item.ItemId));
+            };
         }
-
-        panel.MinimumSizeChanged += panel.ResetSize;
-        layer.Mount(panel);
-        float preferredWidth = description == null ? 0 : ItemDescriptionWidth(description);
-        void Place()
-        {
-            if (description != null) FitDescription(layer.Surface.Size, panel, description, preferredWidth);
-            var origin = pointer is { } mouse ? mouse / layer.Surface.Scale - Vector2.One * 3
-                : _bench != null || parentBag != null || !_inventory.IsVisibleInTree() ? (layer.Surface.Size - panel.Size) / 2
-                : layer.Surface.GetGlobalTransform().AffineInverse() * _inventory.GetGlobalRect().GetCenter() - panel.Size / 2;
-            var margin = quick ? Vector2.Zero : Vector2.One * 3;
-            panel.Position = origin.Clamp(margin, (layer.Surface.Size - panel.Size - margin).Max(margin)).Round();
-        }
-        panel.Resized += Place;
-        layer.Resized += Place;
-        Place();
+        panel.Mount(layer, pointer, _bench == null && parentBag == null ? _inventory : null);
         return layer;
-    }
-
-    private static PanelContainer ItemPanel(bool context)
-    {
-        string layout = context ? "item_context" : "item_detail";
-        var panel = ItemScene($"res://scenes/ui/panel/dungeon/{layout}.tscn").Instantiate<PanelContainer>();
-        SpdTypography.StyleDialogTitle(panel.GetNode<Label>("Body/Header/Title"));
-        if (!context) MenuWidgets.StyleBody(panel.GetNode<RichTextLabel>("Body/Description"));
-        return panel;
-    }
-
-    private static Button ItemButton(bool context)
-    {
-        var button = ItemScene("res://scenes/ui/component/dungeon/item_action.tscn").Instantiate<Button>();
-        int size = context ? 6 : 8;
-        if (context) button.CustomMinimumSize = new(0, 12);
-        button.AddThemeFontSizeOverride("font_size", size);
-        SpdTypography.StyleLabel(button, dialog: true);
-        return button;
-    }
-
-    // WndInfoItem 的短说明用 120 逻辑像素，只有长文才逐档加宽。测量时去掉 BBCode 标记。
-    private static float ItemDescriptionWidth(RichTextLabel description)
-    {
-        var font = description.GetThemeFont("normal_font");
-        int size = description.GetThemeFontSize("normal_font_size");
-        string text = description.GetParsedText();
-        int width = 120;
-        // 字体测量不含 RichTextLabel 的紧凑行距，长说明会因此过早加宽。
-        int spacing = Math.Min(0, description.GetThemeConstant("line_separation"));
-        float lineHeight = font.GetHeight(size);
-        while (width < 220)
-        {
-            float height = font.GetMultilineStringSize(text, HorizontalAlignment.Left, width, size).Y;
-            int gaps = Math.Max(0, Mathf.RoundToInt(height / lineHeight) - 1);
-            if (height + gaps * spacing <= 100) break;
-            width += 20;
-        }
-        return width;
-    }
-
-    // 物品、怪物和地形共用详情模板。仅说明区滚动，标题及动作行留在屏内。
-    private static void FitDescription(Vector2 space, PanelContainer panel, RichTextLabel description, float? itemWidth = null)
-    {
-        var body = panel.GetNode<VBoxContainer>("Body");
-        var frame = panel.GetThemeStylebox("panel").GetMinimumSize();
-        float width = itemWidth is { } preferred
-            ? Math.Min(space.X > space.Y ? preferred : 120, Math.Max(1, Mathf.Floor(space.X * .36f) - frame.X))
-            : Math.Clamp(Mathf.Floor(space.X * .34f), 120, 176);
-        panel.CustomMinimumSize = new(width + frame.X, 0);
-        float reserved = frame.Y + body.GetNode<Control>("Header").GetCombinedMinimumSize().Y
-            + body.GetNode<Control>("Actions").GetCombinedMinimumSize().Y
-            + 2 * body.GetThemeConstant("separation");
-        description.CustomMaximumSize = new(width, Math.Max(1, MenuWidgets.DetailHeight(space) - reserved));
     }
 }

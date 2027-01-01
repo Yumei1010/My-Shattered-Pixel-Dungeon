@@ -1,11 +1,13 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/ItemInfoView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="theme"]
 
 [ext_resource type="StyleBox" path="res://resource/art/chrome/window.tres" id="frame"]
 [ext_resource type="Texture2D" path="res://resource/art/icons/journal.tres" id="book"]
 
 [node name="ItemDetail" type="PanelContainer"]
+script = ExtResource("script")
 theme = ExtResource("theme")
 theme_override_styles/panel = ExtResource("frame")
 custom_minimum_size = Vector2(132, 0)
@@ -30,6 +32,7 @@ theme_override_font_sizes/font_size = 9
 text = "物品"
 
 [node name="Journal" type="TextureButton" parent="Body/Header"]
+visible = false
 custom_minimum_size = Vector2(16,16)
 focus_mode = 0
 mouse_default_cursor_shape = 2

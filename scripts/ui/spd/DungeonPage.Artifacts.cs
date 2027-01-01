@@ -369,16 +369,16 @@ public partial class DungeonPage
                 var context = InspectPanel(true, TitleCase(SpellName(spell)), image.Texture, null);
                 void Option(string id, Action action)
                 {
-                    var option = ItemButton(true);
+                    var option = ItemActionView.CreateButton(true);
                     option.Name = "Spell_" + id;
                     option.Text = T(key + id);
                     option.Pressed += () => { menu.Close(); action(); };
-                    context.GetNode<VBoxContainer>("Body/Actions").AddChild(option);
+                    context.Actions.AddChild(option);
                 }
                 Option("cast", () => Choose(false));
                 Option("info", Describe);
                 Option("quick_cast", () => Choose(true));
-                MountInspectPanel(menu, context, GetLocalMousePosition());
+                context.Mount(menu, GetLocalMousePosition(), inspect: true);
             };
         }
     }

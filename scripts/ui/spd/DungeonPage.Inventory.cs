@@ -160,7 +160,7 @@ public partial class DungeonPage
     private ItemSlotView WindowSlot(Control host, string name, ItemSnapshot? item, bool water, Vector2 at, Vector2 size,
         bool equipped = false)
     {
-        var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<ItemSlotView>();
+        var slot = UiScenes.Create<ItemSlotView>("component/dungeon/item_slot");
         slot.Name = name;
         slot.Theme = _inventory.Theme;
         host.AddChild(slot);

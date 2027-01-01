@@ -161,37 +161,10 @@ public partial class DungeonPage
     }
 
     // 原版的炼化窗口继承物品详情。保留说明、笔记及数量，金币与能量各自列出单件和整堆。
-    private void ShowAlchemize(DungeonViewSnapshot snap, ItemSnapshot source, ItemSnapshot item)
-    {
-        var layer = ShowItemActions(snap, item, infoOnly: true);
-        var panel = layer.Surface.GetNode<PanelContainer>("ItemDetail");
-        panel.GetNode<TextureButton>("Body/Header/Journal").Show();
-        var actions = panel.GetNode<VBoxContainer>("Body/Actions");
-        foreach (var offer in AlchemizeOffers(source, item))
-        {
-            var row = MenuWidgets.Row(actions, 18);
-            var button = MenuWidgets.Btn(row, offer.Name, "", 0, 0, 120, 18, () =>
-            {
-                if (!MenuLayer.IsTop(layer) || layer.IsQueuedForDeletion() || HasPendingIntentRequest) return;
-                layer.Close();
-                if (ReferenceEquals(snap, _latestSnapshot)) offer.Choose();
-            }, "red_button");
-            button.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            ConversionCaption(button, offer.Icon!.Value, offer.Text);
-        }
-    }
+    private void ShowAlchemize(DungeonViewSnapshot snap, ItemSnapshot source, ItemSnapshot item) =>
+        ShowItemActions(snap, item, offers: AlchemizeOffers(source, item));
 
-    private static void ConversionCaption(Button button, ItemSpriteRect icon, string caption)
-    {
-        var content = UiScenes.Add<HBoxContainer>(button, "component/dungeon/conversion");
-        content.GetNode<TextureRect>("Icon").Texture = SpdUiAtlas.GetItemSprite(icon);
-        var label = content.GetNode<Label>("Caption");
-        label.Text = caption;
-        label.AddThemeFontSizeOverride("font_size", SpdTypography.FitDialogSize(caption, 100));
-        SpdTypography.StyleLabel(label, dialog: true);
-    }
-
-    private IEnumerable<ItemOption> AlchemizeOffers(ItemSnapshot source, ItemSnapshot item)
+    private IEnumerable<ItemAction> AlchemizeOffers(ItemSnapshot source, ItemSnapshot item)
     {
         int target = item.ItemId;
         var input = new ItemInstance { ItemId = target, DefinitionId = item.DefinitionId, Quantity = item.Quantity,

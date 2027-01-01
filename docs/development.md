@@ -191,6 +191,14 @@ DungeonPage                           spd/dungeon_page.tscn
 
 [格子测试](../tests/godot/components/ItemSlotViewTest.cs)、[背包场景测试](../tests/godot/components/InventoryViewTest.cs) 和[快捷栏与快捷背包测试](../tests/godot/components/QuickViewsTest.cs) 随[组件测试宿主](components.md#验证)运行。[背包回放](#p5-08-背包与炼金复跑)用 `--case select --case window --case pages --case hold --case quick-bag --case liquid-metal --case cancel --case holster` 检查实际输入与命令次数。
 
+### 物品详情和操作弹窗
+
+- [item_detail.tscn](../scenes/ui/panel/dungeon/item_detail.tscn) 挂载 [ItemInfoView](../scripts/ui/spd/ItemInfoView.cs)。选物时长按预览只绑定图标、名称、已知等级、数量与说明。地格和怪物查看也复用这套布局。窗口根据可用空间调整宽度，长文只滚动正文。
+- [item_actions.tscn](../scenes/ui/panel/dungeon/item_actions.tscn) 继承详情场景，根脚本为 [ItemActionView](../scripts/ui/spd/ItemActionView.cs)。点按物品时打开，底部每行最多三个操作，收纳按钮在笔记旁。炼化的金币和能量选项各占一行。
+- [item_context.tscn](../scenes/ui/panel/dungeon/item_context.tscn) 用相同的操作脚本显示紧凑右键菜单。首选动作排到最前面，信号参数仍是原操作列表的下标。
+
+从 [ShowItemActions](../scripts/ui/spd/DungeonPage.Items.cs) 可以跟踪信号如何变成一次操作。页面保留可执行的动作列表，视图只接收显示信息。收到 `ActionRequested(index)` 或 `JournalRequested` 后，页面核对会话、当前快照、顶层窗口与待处理命令。动作还要校验下标和可用状态，随后关闭窗口并执行对应回调。参见[物品弹窗组件测试](../tests/godot/components/ItemPopupTest.cs)。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。
