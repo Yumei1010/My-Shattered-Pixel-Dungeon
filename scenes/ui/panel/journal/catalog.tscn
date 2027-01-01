@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/spd/CatalogView.cs" id="view_script"]
+[node name="Catalog" type="VBoxContainer"]
+script = ExtResource("view_script")
+mouse_filter = 1
+theme_override_constants/separation = 1

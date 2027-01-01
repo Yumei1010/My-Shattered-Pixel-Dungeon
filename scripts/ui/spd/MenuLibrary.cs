@@ -60,7 +60,9 @@ internal static partial class MenuLibrary
     internal static void Populate(Control host, Control body, int tab, ulong pages, Action<int> read,
         int initial = 0, Action<Control>? notes = null, Action<int>? selected = null, string? identifyRune = null)
     {
-        var scroll = ListView(body, 0, 0, body.Size.X, body.Size.Y);
+        var scroll = tab is 1 or 2
+            ? Put(body, UiScenes.Create<GuideView>("panel/journal/guide"), 0, 0, body.Size.X, body.Size.Y)
+            : ListView(body, 0, 0, body.Size.X, body.Size.Y);
         var rows = Rows(scroll);
         void Section(int section)
         {
@@ -70,57 +72,35 @@ internal static partial class MenuLibrary
             switch (tab)
             {
                 case 0: notes?.Invoke(rows); break;
-                case 1: Guide(host, rows, pages, read, identifyRune); break;
+                case 1:
+                    var guide = (GuideView)scroll;
+                    guide.PageRequested += index => ShowStory(host, index, read, identifyRune);
+                    guide.Bind(host is TitlePage, pages, PageIcons.Length, i => StoryIcon(i, identifyRune));
+                    break;
                 case 2:
                     if ((pages & (1UL << (14 + section))) != 0)
                     {
-                        Alchemy(rows, section);
+                        ((GuideView)scroll).BindAlchemy(section);
                         read(14 + section);
                     }
                     break;
-                case 3: Catalog(host, rows, section, pages, read); break;
+                case 3:
+                    var catalog = UiScenes.Add<CatalogView>(rows, "panel/journal/catalog");
+                    Catalog(host, catalog, section, pages, read);
+                    break;
             }
         }
         if (tab is 2 or 3)
         {
             scroll.Position = new(0, 19);
             scroll.Size -= new Vector2(0, 19);
-            string[] icons = tab == 3 ? ["weapon_holder", "potion_holder", "mob_holder", "document_holder"] :
-                ["seed_holder", "stone_holder", "food_holder", "potion_holder", "scroll_holder", "bomb_holder", "missile_holder", "elixir_holder", "spell_holder"];
-            float w = body.Size.X / icons.Length;
-            bool Available(int n) => tab == 3 || (pages & (1UL << (14 + n))) != 0;
-            if (!Available(initial)) initial = Math.Max(0, Array.FindIndex(Enumerable.Range(0, icons.Length).ToArray(), Available));
-            var buttons = new List<TextureRect>();
-            var highlight = SelectedIcon();
-            void FocusSection(int index)
-            {
-                for (int n = 0; n < buttons.Count; n++)
-                {
-                    bool active = index == n && Available(n);
-                    buttons[n].Material = active ? highlight : null;
-                    buttons[n].Modulate = active ? Colors.White : Colors.Black;
-                }
-            }
-            for (int i = 0; i < icons.Length; i++)
-            {
-                int n = i;
-                var b = Btn(body, $"Section{i}", "", i * w, 0, w, 18, !Available(n) ? null : () =>
-                {
-                    FocusSection(n);
-                    Section(n);
-                }, "red_button");
-                if (b.Disabled) b.Modulate = Colors.White;
-                var image = Art(b, "items/" + (Available(i) ? icons[i] : "something"), (w - 16) / 2, 1, 16);
-                if (tab == 3) image.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-                buttons.Add(image);
-            }
-            FocusSection(initial);
+            var tabs = UiScenes.Add<JournalTabsView>(body, "panel/journal/journal_tabs");
+            tabs.Size = new(body.Size.X, 18);
+            tabs.SectionRequested += Section;
+            initial = tabs.Bind(tab, pages, initial);
         }
         Section(initial);
     }
-
-    private static void Heading(Control rows, string title) =>
-        Text(Row(rows, 17), title, 0, 0, 212, 17, 9, SpdUiAtlas.TitleGold, font: SpdTypography.DialogFont(9));
 
     private static readonly string[] PageIcons =
     [
@@ -150,50 +130,4 @@ internal static partial class MenuLibrary
         };
     }
 
-    private static void Guide(Control host, Control rows, ulong pages, Action<int> read, string? identifyRune)
-    {
-        Heading(rows, T("journal.document.adventurers_guide.title"));
-        // 以存档位号而非各语言 JSON 的枚举顺序确定页名和读页命令。
-        for (int i = 0; i < PageIcons.Length; i++)
-        {
-            int index = i;
-            ulong bit = 1UL << index;
-            string key = JournalPages.Unlocked(bit).Single().Key;
-            bool owned = (pages & bit) != 0;
-            string title = owned ? T(key + ".title") : TitleCase(T("windows.wndjournal$guidetab.missing"));
-            string icon = owned ? StoryIcon(index, identifyRune) : "items/guide_page";
-            var row = Row(rows, 17);
-            Divider(row, 0, 0, 212, 1);
-            string name = host is TitlePage ? "Read" : "Page" + key.Replace(".", "_");
-            var b = Btn(row, name, "", 0, 1, 212, 16,
-                owned ? () => ShowStory(host, index, read, identifyRune) : null, "", highlightOnHover: false);
-            if (!owned) b.Modulate = new Color("999999");
-            Art(b, icon, 0, 0, 16).StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-            Text(b, title, 17, 0, 193, 16, 7, null, HorizontalAlignment.Left);
-        }
-    }
-
-    private static void Alchemy(Control rows, int section)
-    {
-        string[] chapters = ["potions", "stones", "energy_food", "exotic_potions", "exotic_scrolls", "bombs", "weapons", "brews_elixirs", "spells"];
-        string key = "journal.document.alchemy_guide." + chapters[section];
-        var header = Row(rows, 16);
-        Art(header, "items/alch_page", 0, 0, 16);
-        DialogTitle(header, T(key + ".title"), 18, 0, 194, 16, HorizontalAlignment.Left);
-        Rich(rows, T(key + ".body"));
-        if (section > 1) return;
-        string[] scrolls = ["upgrade", "identify", "remcurse", "magicmap", "teleport", "recharge", "mirrorimg", "terror", "lullaby", "rage", "retrib", "transmute"];
-        string[] stones = ["enchant", "intuition", "detect", "clairvoyance", "blink", "shock", "flock", "fear", "sleep", "aggression", "blast", "augmentation"];
-        Control line = null!;
-        for (int i = 0; i < (section == 0 ? 1 : 12); i++)
-        {
-            if (i % 3 == 0) line = Row(rows, 16);
-            int x = section == 0 ? 83 : 15 + 70 * (i % 3);
-            Art(line, section == 0 ? "items/seed_holder" : "items/scroll_holder", x, 0, 16);
-            if (section == 1) Art(line, "item_icons/scroll_" + scrolls[i], x + 9, 0, 7);
-            Art(line, "arrow", x + 18, 2, 12);
-            Art(line, section == 0 ? "items/potion_holder" : "items/stone_" + stones[i], x + 32, 0, 16);
-            ItemDigits(line, section == 0 ? "3" : "2", section == 0 ? x : x + 32, 0);
-        }
-    }
 }

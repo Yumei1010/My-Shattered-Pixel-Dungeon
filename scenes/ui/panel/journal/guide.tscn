@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/component/common/scroll_list.tscn" id="list"]
+[ext_resource type="Script" path="res://scripts/ui/spd/GuideView.cs" id="view_script"]
+
+[node name="List" instance=ExtResource("list")]
+script = ExtResource("view_script")

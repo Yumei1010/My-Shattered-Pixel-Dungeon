@@ -185,18 +185,13 @@ public partial class MenuLayer : Control
 
     public void Page(string title, string icon, Action<Vector2> layout)
     {
-        var header = UiScenes.Add<Control>(Surface, "component/common/page_header");
-        var heading = FitTitle(header.GetNode<Label>("Title"), title);
-        float textWidth = heading.GetThemeFont("font").GetStringSize(title, fontSize: heading.GetThemeFontSize("font_size")).X;
-        var image = header.GetNode<TextureRect>("Icon");
-        image.Texture = ArtTexture(icon);
-        var exit = BindButton(header.GetNode<Button>("BackButton"), Close);
+        var header = UiScenes.Add<PageHeaderView>(Surface, "component/common/page_header");
+        header.BackRequested += Close;
+        var arrange = header.Bind(title, icon);
         _layout = () =>
         {
             var size = Surface.Size;
-            heading.Position = new(size.X / 2 - 42, 0);
-            image.Position = new(Mathf.Round((size.X - textWidth) / 2) - 10, 2);
-            exit.Position = new(size.X - 20, 0);
+            arrange(size);
             layout(size);
         };
         Reflow();
@@ -206,91 +201,24 @@ public partial class MenuLayer : Control
         int initial = 0, bool journal = false, bool right = false)
     {
         bool fullPage = journal && GetParent() is TitlePage;
-        var panel = PanelView("common/tabs");
-        panel.Size = new(width, height);
-        if (fullPage) panel.ThemeTypeVariation = "toast_panel";
+        var panel = UiScenes.Add<JournalWindowView>(Surface, "panel/common/tabs");
         if (!fullPage) Mount(panel);
-        var tabs = new List<Button>();
-        var body = panel.GetNode<Control>("TabBody");
-        int active = initial;
-        void Select(int index)
+        panel.TabSelected += index => populate(panel.Body, index);
+        panel.Bind(width, height, icons, initial, journal, fullPage, right);
+        if (fullPage) Page(T("scenes.journalscene.title"), "journal", panel.PositionPanel);
+        else
         {
-            active = index;
-            for (int i = 0; i < tabs.Count; i++)
-            {
-                var b = tabs[i];
-                bool selected = i == index;
-                Skin(b, selected ? "tab_selected" : "tab_unselected");
-                b.Size = new(width / icons.Length, journal ? 25 : selected ? 26 : 23);
-                var icon = b.GetChild<TextureRect>(0);
-                if (journal)
-                {
-                    // 未选中的图标上沿收进框下，保留图集像素比例，不挤压成正方形。
-                    icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-                    icon.ClipContents = true;
-                    icon.Size = new(icon.Texture.GetWidth(), selected ? 16 : 13);
-                    icon.Position = new(Mathf.Round((b.Size.X - icon.Size.X) / 2), selected ? 3 : 5);
-                    icon.Modulate = selected ? Colors.White : Colors.White.Darkened(.4f);
-                    continue;
-                }
-                var skin = b.GetThemeStylebox("normal");
-                var inset = skin.GetOffset();
-                var area = b.Size - skin.GetMinimumSize();
-                float side = Math.Min(16, Math.Min(area.X, area.Y));
-                icon.Size = Vector2.One * side;
-                icon.Position = (inset + (area - icon.Size) / 2).Round();
-                icon.Modulate = selected ? Colors.White : Colors.White.Darkened(.45f);
-            }
-            foreach (var item in body.GetChildren()) { body.RemoveChild(item); item.QueueFree(); }
-            int margin = fullPage ? 4 : 6;
-            body.Position = new(margin, margin);
-            body.Size = new(width - 2 * margin, height - 2 * margin);
-            populate(body, index);
+            _cycle = panel.Cycle;
+            _layout = () => panel.PositionPanel(Surface.Size);
+            Reflow();
         }
-        for (int i = 0; i < icons.Length; i++)
-        {
-            int index = i;
-            float w = width / icons.Length;
-            var b = UiScenes.Add<Button>(panel, "component/common/tab");
-            b.Name = $"Tab{i}";
-            b.Position = new Vector2(i * w, height - 6).Round();
-            BindButton(b, () => Select(index));
-            b.GetNode<TextureRect>("Icon").Texture = ArtTexture(icons[i]);
-            tabs.Add(b);
-        }
-        panel.MoveChild(body, -1);
-        _cycle = fullPage ? null : () => Select((active + 1) % icons.Length);
-        Select(initial);
-        void PositionPanel(Vector2 s)
-        {
-            if (fullPage && height != s.Y - 42)
-            {
-                height = s.Y - 42;
-                panel.Size = new(width, height);
-                foreach (var tab in tabs) tab.Position = new(tab.Position.X, height - 6);
-                Select(active);
-            }
-            panel.Position = new Vector2(Math.Clamp((s.X - width) / 2 + (right ? (int)(s.X / 6) : 0), 0, Math.Max(0, s.X - width)),
-                fullPage ? 20 : (s.Y - height - 20) / 2).Round();
-        }
-        if (fullPage) Page(T("scenes.journalscene.title"), "journal", PositionPanel);
-        else { _layout = () => PositionPanel(Surface.Size); Reflow(); }
     }
 
     public void Message(string message)
     {
-        var panel = PanelView("common/message");
+        var panel = (MessageView)PanelView("common/message");
         Mount(panel);
-        var scroll = panel.GetNode<ScrollContainer>("Scroll");
-        var body = BindBody(scroll.GetNode<RichTextLabel>("Body"), message);
-        _layout = () =>
-        {
-            float height = Math.Min(DetailHeight(Surface.Size) - 12, body.GetContentHeight() + 3);
-            panel.Size = new(132, height + 12);
-            panel.Position = ((Surface.Size - panel.Size) / 2).Round();
-            scroll.Size = new(120, height);
-        };
-        body.Resized += _layout;
+        _layout = panel.Bind(Surface, message);
         Reflow();
     }
 
@@ -298,39 +226,11 @@ public partial class MenuLayer : Control
         Action<Control>? footer = null, float width = 132, Action<TextureRect>? configureIcon = null)
     {
         if (story) width = 188;
-        var panel = PanelView("common/detail");
+        var panel = (DetailView)PanelView("common/detail");
         panel.Size = new(width, 60);
         if (story) panel.ThemeTypeVariation = "scroll_panel";
         Mount(panel);
-        var scroll = panel.GetNode<ScrollContainer>("Scroll");
-        scroll.Position = new(6, story ? 12 : 6);
-        scroll.Size = new(width - 12, 40);
-        var rows = Rows(scroll);
-        var heading = rows.GetNode<Control>("Heading");
-        var image = heading.GetNode<TextureRect>("Icon");
-        image.Texture = ArtTexture(icon);
-        configureIcon?.Invoke(image);
-        var caption = heading.GetNode<Label>("Title");
-        caption.Size = new(width - 30, 20);
-        if (story)
-        {
-            caption.Text = title;
-            caption.AddThemeFontOverride("font", MenuWidgets.Font);
-            caption.AddThemeColorOverride("font_color", Colors.Black);
-            caption.AddThemeConstantOverride("outline_size", 0);
-        }
-        else FitTitle(caption, title);
-        BindBody(rows.GetNode<RichTextLabel>("Description"), description, story);
-        footer?.Invoke(rows);
-        _layout = () =>
-        {
-            float margin = story ? 24 : 12;
-            float h = Math.Min(DetailHeight(Surface.Size), rows.GetCombinedMinimumSize().Y + margin);
-            panel.Size = new(width, h);
-            panel.Position = ((Surface.Size - panel.Size) / 2).Round();
-            scroll.Size = new(width - 12, h - margin);
-        };
-        rows.MinimumSizeChanged += () => _layout();
+        _layout = panel.Bind(Surface, title, icon, description, story, footer, width, configureIcon);
         Reflow();
     }
 }

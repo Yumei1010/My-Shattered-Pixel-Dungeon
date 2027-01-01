@@ -71,7 +71,7 @@ internal static partial class MenuLibrary
             string prefix = "journal.document." + books[book];
             int count = Count(book);
             string title = count > 0 ? T(prefix + ".title") : "???";
-            CatalogCaption(heading, title, count, 6, left: column * 108, width: 106);
+            CatalogView.Caption(heading, title, count, 6, left: column * 108, width: 106);
             var texture = GD.Load<Texture2D>("res://resource/art/" + LoreIcons[book] + ".tres");
             for (int n = 0; n < 6; n++)
             {

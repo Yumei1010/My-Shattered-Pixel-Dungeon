@@ -84,50 +84,15 @@ internal static partial class MenuLibrary
     }
 
     private static void CatalogHeading(Control rows, string id, int seen, int total) =>
-        CatalogCaption(Row(rows, 9), T(CatalogText + "title_" + id), seen, total, heading: true);
+        CatalogView.Caption(Row(rows, 9), T(CatalogText + "title_" + id), seen, total, heading: true);
 
     private static void CatalogGroup(Control rows, string title, int seen, int total) =>
-        CatalogCaption(Row(rows, 8.5f), TitleCase(title), seen, total);
-
-    // 标题和进度分别着色。先给完整计数留宽度，再排长标题，双栏故事共用同一行。
-    private static void CatalogCaption(Control row, string title, int seen, int total, bool heading = false,
-        float left = 0, float width = 216)
-    {
-        int size = heading ? 9 : 7;
-        string count = $"({seen}/{total})" + (heading ? "" : ":");
-        var font = SpdTypography.DialogFont(size);
-        float countWidth = Mathf.Ceil(MenuWidgets.Font.GetStringSize(count, fontSize: size).X);
-        const int gap = 2;
-        float titleWidth = Mathf.Ceil(font.GetStringSize(title, fontSize: size).X);
-        var name = Text(row, title, left, 0, titleWidth, 9, size, SpdUiAtlas.TitleGold, HorizontalAlignment.Left, font);
-        if (!heading) titleWidth = Math.Max(titleWidth, SpdTypography.CaptionWidth(name));
-        titleWidth = Math.Min(width - countWidth - gap, titleWidth);
-        if (heading) left += Mathf.Round((width - titleWidth - gap - countWidth) / 2);
-        name.Position = new(left, 0);
-        name.Size = new(titleWidth, 9);
-        var progress = Text(row, count, left + titleWidth + gap, 0, countWidth, 9, size, Colors.White);
-        if (heading)
-        {
-            name.Name = "CatalogTitle";
-            progress.Name = "CatalogCount";
-        }
-    }
+        CatalogView.Caption(Row(rows, 8.5f), TitleCase(title), seen, total);
 
     private static Button CatalogCell(Control line, int column, string id, Texture2D texture, bool seen, Action pressed,
         string? mark = null, bool lore = false)
     {
-        var cell = UiScenes.Add<Button>(line, "component/journal/catalog_cell");
-        cell.Name = "Catalog_" + id;
-        cell.Position = new(column * 18, 0);
-        BindButton(cell, pressed);
-        cell.GetNode<ColorRect>("Background").Color = new Color(seen ? "4b4e45" : lore ? "874e7c" : "7d4e73");
-        var sprite = cell.GetNode<TextureRect>("Sprite");
-        sprite.Texture = texture;
-        sprite.StretchMode = texture.GetWidth() > 16 || texture.GetHeight() > 16
-            ? TextureRect.StretchModeEnum.KeepAspectCentered : TextureRect.StretchModeEnum.KeepCentered;
-        sprite.Modulate = seen ? Colors.White : Colors.Black;
-        if (mark != null) Art(cell, "item_icons/" + mark, 10, 0, 7).Name = "TypeIcon";
-        return cell;
+        return CatalogView.AddCell(line, column, id, texture, seen, pressed, mark, lore);
     }
 
     internal static string? TypeIcon(string group, string id)

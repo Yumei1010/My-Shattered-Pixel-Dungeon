@@ -1,8 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/RunBadgesView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="Badges" type="ScrollContainer"]
+script = ExtResource("view_script")
 offset_right = 216.0
 offset_bottom = 120.0
 horizontal_scroll_mode = 0

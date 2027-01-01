@@ -1,8 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/BadgeDetailView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="BadgeDetail" type="Panel"]
+script = ExtResource("view_script")
 offset_right = 137.0
 offset_bottom = 80.0
 theme_type_variation = &"window_panel"

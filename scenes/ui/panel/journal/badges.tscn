@@ -1,8 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/BadgeListView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="Badges" type="Control"]
+script = ExtResource("view_script")
 offset_right = 216.0
 offset_bottom = 130.0
 mouse_filter = 2
