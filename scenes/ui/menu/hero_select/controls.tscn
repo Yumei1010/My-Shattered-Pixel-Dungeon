@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/HeroControlsView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://resource/art/icons/exit.tres" id="exit"]
 [ext_resource type="Texture2D" path="res://resource/art/icons/info.tres" id="info"]
@@ -8,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://resource/art/icons/prefs.tres" id="prefs"]
 
 [node name="HeroControls" type="Control"]
+script = ExtResource("view_script")
 offset_right = 320.0
 offset_bottom = 200.0
 theme = ExtResource("theme")

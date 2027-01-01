@@ -1,11 +1,13 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/StartMenuView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://resource/art/icons/enter.tres" id="enter"]
 [ext_resource type="Texture2D" path="res://resource/art/icons/exit.tres" id="exit"]
 [ext_resource type="StyleBoxTexture" path="res://resource/art/chrome/grey_button_tr.tres" id="grey"]
 
 [node name="StartMenu" type="Control"]
+script = ExtResource("view_script")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

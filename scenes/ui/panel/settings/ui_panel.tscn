@@ -1,10 +1,12 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/SettingsPanelView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/component/settings/settings.tres" id="theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/component/settings/option_slider.tscn" id="option_slider"]
 [ext_resource type="PackedScene" path="res://scenes/ui/component/settings/setting_toggle.tscn" id="setting_toggle"]
 
 [node name="InterfacePanel" type="Control"]
+script = ExtResource("view_script")
 layout_mode = 0
 offset_left = 0
 offset_top = 0

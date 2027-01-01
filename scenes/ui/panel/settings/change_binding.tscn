@@ -1,8 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/ChangeBindingView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="Binding" type="Panel"]
+script = ExtResource("view_script")
 offset_right = 147.0
 offset_bottom = 90.0
 theme_type_variation = &"window_panel"

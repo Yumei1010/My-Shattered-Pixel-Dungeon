@@ -7,13 +7,13 @@ public partial class SettingsMenu : Control
 {
     private enum Tab { Display, Interface, Input, Network, Audio, Language }
     private static Tab _lastTab;
-    private Control Panel(Tab tab) => _panels[(int)tab];
+    private SettingsPanelView Panel(Tab tab) => _panels[(int)tab];
     private Control _host = null!;
     private MenuLayer _layer = null!;
     private AudioStreamPlayer? _music;
     private Action? _languageSelected;
     private Button[] _tabs = [];
-    private Control[] _panels = [];
+    private SettingsPanelView[] _panels = [];
     private readonly List<Action> _disconnect = [];
 
     public static void Open(Control host, AudioStreamPlayer? musicPlayer = null, Action? closed = null,
@@ -33,7 +33,7 @@ public partial class SettingsMenu : Control
     {
         var pages = Enum.GetValues<Tab>();
         _tabs = pages.Select(tab => GetNode<Button>($"%Tab{(int)tab}")).ToArray();
-        _panels = pages.Select(tab => GetNode<Control>($"%{tab}Panel")).ToArray();
+        _panels = pages.Select(tab => GetNode<SettingsPanelView>($"%{tab}Panel")).ToArray();
         foreach (var tab in pages)
             OnPress(_tabs[(int)tab], () => Select(tab));
         Select(_lastTab);

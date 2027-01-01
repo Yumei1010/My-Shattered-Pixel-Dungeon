@@ -72,10 +72,8 @@ internal static class HeroPreview
             string[] keys = ["", "talents", "subclasses", "abilities"];
             string key = prefix + keys[index];
             var title = index == 0 ? T("actors.hero.heroclass." + id) : T(key);
-            var preview = UiScenes.Add<Control>(body, "panel/hero/preview");
-            Caption(preview, "Title", TitleCase(title), dialog: true);
-            var rows = Rows(preview.GetNode<ScrollContainer>("Content"));
-            if (index != 1) rows.AddThemeConstantOverride("separation", 8);
+            var preview = UiScenes.Add<HeroPreviewView>(body, "panel/hero/preview");
+            var rows = preview.Bind(title, index);
             if (index == 0)
             {
                 int n = 0;

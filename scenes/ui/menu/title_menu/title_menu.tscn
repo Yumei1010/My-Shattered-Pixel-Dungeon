@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/TitleMenuView.cs" id="view_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/title_menu/title_button.tscn" id="button"]
 [ext_resource type="PackedScene" path="res://scenes/ui/panel/title_banner/title_banner.tscn" id="banner"]
 [ext_resource type="FontFile" path="res://assets/shattered/fonts/pixel_font.ttf" id="pixel"]
@@ -14,6 +15,7 @@
 [ext_resource type="Texture2D" path="res://resource/art/icons/chevron.tres" id="chevron"]
 
 [node name="TitleMenu" type="Control"]
+script = ExtResource("view_script")
 offset_right = 640.0
 offset_bottom = 339.0
 mouse_filter = 2

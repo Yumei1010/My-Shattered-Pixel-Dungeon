@@ -30,7 +30,7 @@ public partial class TitlePage : Control
 
     private enum TitleUiState { Visible, FadingOut, Hidden, FadingIn }
 
-    private Control _uiLayer = null!;
+    private TitleMenuView _uiLayer = null!;
     private AudioStreamPlayer _musicPlayer = null!;
 
     private TitleUiState _uiState;
@@ -51,7 +51,7 @@ public partial class TitlePage : Control
             DesktopPreferences.LoadOnce();
             MenuDisplay.ApplyBrightness(this);
             _musicPlayer = GetNode<AudioStreamPlayer>("TitleMusicPlayer");
-            _uiLayer = GetNode<Control>("UiLayer");
+            _uiLayer = GetNode<TitleMenuView>("UiLayer");
             SpdUiAudio.ApplyMusicState(_musicPlayer);
             BindMenu();
             Resized += LayoutTitleUi;
@@ -265,25 +265,8 @@ public partial class TitlePage : Control
         _uiLayer.Hide();
         var page = MenuLayer.Open(this, "NewsPage");
         page.Dismissed = _uiLayer.Show;
-        var body = UiScenes.Add<VBoxContainer>(page.Surface, "menu/title_menu/news");
-        void Article(string id, string icon, string title, string description)
-        {
-            var button = body.GetNode<Button>(id);
-            MenuWidgets.BindButton(button, () => MenuLayer.Open(this, "NewsDetail").Detail(title, icon, description));
-            MenuWidgets.Caption(button, "Headline", title);
-        }
-
-        var (sewers, journey, slots, resume) = MenuWidgets.Language switch
-        {
-            "eng" => ("Warrior · Sewers", "Explore floors 1–5 as the Warrior. Defeat Goo to unlock the exit on floor 5.",
-                "Saved games", "Save and return to the title from the game menu. Choose Enter the Dungeon and select your hero to continue. You can keep up to six runs."),
-            "zht" => ("戰士 · 下水道", "選擇戰士，探索下水道的五層地下城。擊敗第 5 層的黏咕，開啟出口。",
-                "六個存檔欄位", "從遊戲選單儲存並返回標題。點「進入地下城」，選擇戰士存檔即可繼續。新遊戲會使用空欄位。"),
-            _ => ("战士 · 下水道", "选择战士，探索下水道的五层地牢。击败第 5 层的粘咕，开启出口。",
-                "六个存档槽位", "从游戏菜单保存并返回标题。点“进入地牢”，选择战士存档即可继续。新游戏会使用空槽位。")
-        };
-        Article("SewersNews", "changes", sewers, journey);
-        Article("SavesNews", "enter", slots, resume);
+        var body = UiScenes.Add<NewsView>(page.Surface, "menu/title_menu/news");
+        body.ArticleRequested += (title, icon, description) => MenuLayer.Open(this, "NewsDetail").Detail(title, icon, description);
 #if DEBUG
         void Tool(string name, string text, string path)
         {
