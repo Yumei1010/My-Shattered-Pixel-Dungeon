@@ -1,10 +1,10 @@
 # 项目文档
 
-当前目标是完成战士的下水道流程、全部可用物品、通用地图生成与一区规则，对齐交互和 UI 后再开展 Godot 场景与节点重构。
+[P6 重构准备](work-packages/phases/p6.md)已收尾。下一项是 [P7-01 职责盘点与迁移设计](work-packages/phases/p7.md#p7-01)，从背包选物试点推进 Godot 场景与节点重构。
 
 ## 规划与交付
 
-[P5-10 单人复验](acceptance/reports/P5-10.md)通过，P5 已完成 10/10。[P6-01 复核](acceptance/reports/P6-01.md)已完成逐包追溯，候选仍待补证，暂不冻结。[实测记录](research/p5-10-desktop.md)与[离线复跑](development.md#p5-10-桌面组合复跑)列出当前桌面证据和覆盖边界。
+[P5-10 单人复验](acceptance/reports/P5-10.md)通过，P5 已完成 10/10。[P6-01 复核](acceptance/reports/P6-01.md)保留原结论，历史补证不再阻塞 P7。[实测记录](research/p5-10-desktop.md)与[离线复跑](development.md#p5-10-桌面组合复跑)列出当前桌面证据和覆盖边界。
 
 | 要查的问题 | 文档 |
 | --- | --- |

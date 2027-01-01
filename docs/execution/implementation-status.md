@@ -1,5 +1,9 @@
 # 实现与验收台账
 
+2027-01-01 · `refactor` · [P6 重构准备](../work-packages/phases/p6.md)已按新范围收尾。产品 `46569b32`，含测试的回退点 `3cc2d122`。[P7-01](../work-packages/phases/p7.md#p7-01) Ready，尚未实施。原 P6-01-B 的 Blocked 仅表示旧审计未通过。
+
+## 历史进度
+
 2026-12-30 · refactor · [P6-01](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`46569b32` 为候选产品。[P5-03 至 07 现版交互](../acceptance/reports/P6-01-desktop47.md)和[日志第一批](../acceptance/reports/P6-01-logchecks.md)已补限定复核。输入回标题、组合标记及摘要检查继续修，原平台与同版双端未签收。
 
 2026-12-30 · refactor · [P6-01](../acceptance/reports/P6-01.md#p6-01-b-未决项和复验顺序) **Blocked**。`46569b32` 为候选产品。 [FAST-003 源工程](../acceptance/reports/P6-01-currentfast.md)复核通过，[P5-03](../acceptance/reports/P6-01-bag.md)已补历史分项。保留旧物品脚本过早退出及正式 Windows 缺项，继续核 P5 后续证据与原平台差异。

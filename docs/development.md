@@ -2,7 +2,9 @@
 
 ## 开发分支
 
-统一在 `codex` 开发。新会话先看[当前交接](execution/README.md#当前交接)，核对工作区和远端分支。已有完整检出且工作区干净时，可按以下步骤同步。
+先看[当前交接](execution/README.md#当前交接)，核对分支、工作区和远端。P7 重构沿用 `refactor`，检查[P6 回退点](work-packages/phases/p6.md#回退点)及未推提交，保留本地历史。仅在同一历史上快进同步。
+
+以下命令只适用于日常 `codex` 分支的干净检出。
 
 ```bash
 git fetch origin refs/heads/codex:refs/remotes/origin/codex
@@ -196,6 +198,30 @@ foreach ($route in '--sewer-goo','--sewer-death') {
 实机复查时，复制 test-saves 下的 slot_1.json 和 desktop.json 到单独的空目录。R1 双件堆对照改用 stack.json，在副本目录命名为 slot_1.json。仅为测试进程设置 SPD_SAVE_DIR 到该目录，以 `--path . --resolution 960x600 --rendering-method gl_compatibility --audio-driver Dummy --verbose` 启动。进入地牢、首槽、继续。点第一份口粮，再点远处口粮，看到睡鼠停步后重新点口粮。站上去时数量为 2，蓝色按钮拾取后为 3。放大镜单击后选格查看，再按或长按搜索。时钟短按等待，长按休息，Esc 中断。快捷槽右键或长按改绑。
 
 ## P5-06 输入与回合
+
+[P6 核心样本](work-packages/phases/p6.md#p6-02)只需下列子集。在已编译、导入且隔离了存档与用户目录的临时工程根目录执行。`GODOT` 指向 4.8 .NET 可执行文件。检查画布日志的 `P5-02 CANVAS PASS`。只跑子集时按场景校验日志，完整 CLI 需要全部 22 组。
+
+```bash
+(
+  set -eu
+  : "${SPD_SAVE_DIR:?请先指定隔离测试目录}"
+  p6_godot_smoke() {
+    "$GODOT" --headless --path . --resolution 960x600 --max-fps 120 --quit-after 22000 \
+      --script "res://tests/godot/$1.gd" "${@:2}"
+  }
+  p6_godot_smoke p502_canvas_smoke
+  python3 -B tests/godot/p502_room.py
+  python3 -B tests/godot/p506_room.py
+  for sample in menu resume stairs frontier; do
+    log="artifacts/p5/P5-06/check-p506_input--$sample.log"
+    p6_godot_smoke p506_input_smoke -- "--$sample" >"$log" 2>&1
+    PYTHONPATH=tests/godot python3 -B -c 'import sys, pathlib, p506_evidence as e
+e.check_log(sys.argv[1], pathlib.Path(sys.argv[2]).read_text(encoding="utf-8-sig"))' "$sample" "$log"
+  done
+)
+```
+
+### 完整输入回归
 
 先执行 P5-02 的画布测试和造样脚本。测试逐个启动新进程，resume 必须紧接 menu，验证跨进程续玩。重复运行前重建各自的隔离档。
 

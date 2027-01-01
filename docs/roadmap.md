@@ -1,6 +1,6 @@
 # 开发路线
 
-2026-12-15 确认重构前的交付范围。以 Shattered Pixel Dungeon v4.0.3（`0fbf411d`）为准，完成战士的下水道流程、全物品、通用地图生成和一区全部生成逻辑，再对齐交互与 UI。验收并冻结行为基线后，启动以 Godot 场景和节点为核心的大规模重构。
+2026-12-15 确认重构前的交付范围。以 Shattered Pixel Dungeon v4.0.3（`0fbf411d`）为准，完成战士的下水道流程、全物品、通用地图生成和一区全部生成逻辑，再对齐交互与 UI。2027-01-01 调整为保留可回退版本和核心操作，按模块推进 Godot 场景与节点重构。
 
 [实现台账](execution/implementation-status.md)记录代码与测试，[任务索引](work-packages/README.md)记录任务状态。下表定义交付目标，独立验收以对应提交的报告为准。
 
@@ -27,16 +27,17 @@
 | 3 | 分批完成[全部可用物品](work-packages/item-coverage.md)，接回正式生成器 | 逐项验证行为、组合和持久化。物品及怪物随机消费接入后，重新对照一区整层及跨层续值。 |
 | 4 | 完成 FAST-003 战士一区纵向验收 | 从新局到 Goo 战后出口，另验任务、返层、死亡重开、存读后继续相同输入。正式验收局不开启开发生成。 |
 | 5 | 集中对齐交互、UI 和表现 | 用同一组操作脚本与原版截图核对窗口层级、输入、布局和反馈，覆盖实际桌面分辨率与异常路径。 |
-| 6 | 冻结功能和重构前行为基线 | 固定源码版本、种子、输入、快照、存档、截图和性能样本，记录已知差异及独立验收结论。 |
-| 7 | Godot 场景与节点重构 | 先选一条地牢交互链验证场景组合、节点生命周期、资源编辑和信号边界。按基线逐步迁移，复用已验证的纯规则与对照工具。 |
+| 6 | [重构准备与交接](work-packages/phases/p6.md) | 保留回退点、核心操作、已知差异和未测边界。停止追加历史审计。 |
+| 7 | [Godot 场景与节点重构](work-packages/phases/p7.md) | 背包选物试点，随后迁移页面、世界和 UI。按模块验证影响，在 P7-06 集中回归与独立验收。 |
 
 物品抽取会在房间绘制期间推进随机流。第一阶段先验证受控输入下的生成规则，第三阶段再验证真实物品参与后的完整楼层。正式生成器和测试生成入口各有独立验收用例。
 
 ## 现有任务衔接
 
 - [FAST-001 地牢视图一致性](work-packages/FAST-001-view-consistency.md) [已验收](acceptance/reports/FAST-001.md)，覆盖请求、版本、页面会话和延迟回调。
-- [FAST-002 业务一致性](acceptance/reports/FAST-002.md) 已通过单人复验，前置 FAST-001 已通过。[FAST-003](acceptance/reports/FAST-003.md) 已通过单人验收，P4 的 5 个任务全部通过。[P5-01 界面清单与局外导航](acceptance/reports/P5-01.md) 已通过单人验收，[P5-02 地牢输入与 HUD](acceptance/reports/P5-02.md) 已通过单人验收。[P5-03 物品、天赋与目标选择](acceptance/reports/P5-03.md) 已通过单人复验。[P5-04 反馈与演出时序](acceptance/reports/P5-04.md) 已通过单人复验。[P5-05 桌面组合回归](acceptance/reports/P5-05.md) 已通过单人复验。[桌面源码复查](research/p5-desktop-source-audit.md)发现遗漏分支，补入 [P5-06 至 P5-10](work-packages/phases/p5.md#p5-06)。[P5-06 默认键位与回合语义](acceptance/reports/P5-06.md)已通过单人复验，[P5-07 连续移动、手势与打断](acceptance/reports/P5-07.md)已通过授权单人复验。[P5-08 背包、选物与瞄准](acceptance/reports/P5-08.md)已通过授权单人复验。[P5-09 窗口、导航与视觉布局](acceptance/reports/P5-09.md) 已通过授权单人复验。[P5-10 补充组合回归](acceptance/reports/P5-10.md) 已通过授权单人复验。P5 已完成 10/10，[P6-01 范围与差异审计](work-packages/phases/p6.md#p6-01) [Blocked](acceptance/reports/P6-01.md)。等待通关输入、整层生成和独立验收证据。
+- [FAST-002 业务一致性](acceptance/reports/FAST-002.md) 已通过单人复验，前置 FAST-001 已通过。[FAST-003](acceptance/reports/FAST-003.md) 已通过单人验收，P4 的 5 个任务全部通过。[P5-01 界面清单与局外导航](acceptance/reports/P5-01.md) 已通过单人验收，[P5-02 地牢输入与 HUD](acceptance/reports/P5-02.md) 已通过单人验收。[P5-03 物品、天赋与目标选择](acceptance/reports/P5-03.md) 已通过单人复验。[P5-04 反馈与演出时序](acceptance/reports/P5-04.md) 已通过单人复验。[P5-05 桌面组合回归](acceptance/reports/P5-05.md) 已通过单人复验。[桌面源码复查](research/p5-desktop-source-audit.md)发现遗漏分支，补入 [P5-06 至 P5-10](work-packages/phases/p5.md#p5-06)。[P5-06 默认键位与回合语义](acceptance/reports/P5-06.md)已通过单人复验，[P5-07 连续移动、手势与打断](acceptance/reports/P5-07.md)已通过授权单人复验。[P5-08 背包、选物与瞄准](acceptance/reports/P5-08.md)已通过授权单人复验。[P5-09 窗口、导航与视觉布局](acceptance/reports/P5-09.md) 已通过授权单人复验。[P5-10 补充组合回归](acceptance/reports/P5-10.md) 已通过授权单人复验。P5 已完成 10/10。
 - FAST-004 已有手动开发与对照结果，剩余工作按上述第 1、3、4 阶段收口。FAST-005 监狱 6–10 层移至重构后再排期。
+- [P6](work-packages/phases/p6.md) 已按调整范围收尾，[P7-01](work-packages/phases/p7.md#p7-01) Ready。[原审计](acceptance/reports/P6-01.md)的未决项按影响跟进。
 - 重构前保持现行[架构约定](architecture/README.md)。重构时再评估 GFramework、CQRS 与场景职责的分界。
 
 ## 当前复核重点

@@ -4,6 +4,10 @@
 
 ## [七阶段详细任务、依赖与验收](phases/README.md)
 
+2027-01-01 · `refactor` · [P6 已收尾](phases/p6.md)，[P7-01](phases/p7.md#p7-01) **Ready**。以[当前任务表](#当前任务与专项材料)为准。以下旧记录反映当时的验收范围。
+
+### 历史进度
+
 2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。`46569b32` 为候选产品。[P5-03 至 07 现版交互](../acceptance/reports/P6-01-desktop47.md)和[日志第一批](../acceptance/reports/P6-01-logchecks.md)已补限定复核。输入回标题、组合标记及摘要检查继续修，原平台与同版双端未签收。
 
 2026-12-30 · refactor · [P6-01](phases/p6.md#p6-01) **Blocked**。`46569b32` 为候选产品。 [FAST-003 源工程](../acceptance/reports/P6-01-currentfast.md)复核通过，[P5-03](../acceptance/reports/P6-01-bag.md)已补历史分项。保留旧物品脚本过早退出及正式 Windows 缺项，继续核 P5 后续证据与原平台差异。
@@ -148,15 +152,17 @@
 
 [P2-01 R1](../acceptance/reports/P2-01.md) Accepted（用户指定 Codex 单人复验，2f9c9ce） · 2026-12-16 Codex 领取，dev@b22088c。P1-01 已通过，R 范围为 docs/research/warrior-sewers.md、tools/reference/warrior/、tests/fixtures/shattered/4.0.3/warrior/ 及本包索引和交付记录。A 样本覆盖开局、11 项天赋逐级、纹章、战斗、轮换、幽灵与粘咕，B 覆盖满级、互斥、拒绝、中断和延后依赖。
 
-[生成与清单](phases/p1.md) · [战士与开发环境](phases/p2.md) · [全物品](phases/p3.md) · [一区流程](phases/p4.md) · [交互与 UI](phases/p5.md) · [冻结基线](phases/p6.md) · [Godot 重构](phases/p7.md)
+[生成与清单](phases/p1.md) · [战士与开发环境](phases/p2.md) · [全物品](phases/p3.md) · [一区流程](phases/p4.md) · [交互与 UI](phases/p5.md) · [重构准备](phases/p6.md) · [Godot 重构](phases/p7.md)
 
-[P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02 R2](../acceptance/reports/P1-02-R2.md) 经用户指定的 Codex 单人复验，Accepted。[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) 经用户指定的 Codex 单人验收，均为 Accepted。[P1-05](../acceptance/reports/P1-05.md) 经用户指定的 Codex 单人复验，Accepted。[P1-07 R1](../acceptance/reports/P1-07.md) 经用户指定的 Codex 单人复验，Accepted。其余新增任务为 Planned。下表列出现有 FAST 编号与专项材料。
+[P1-01](../acceptance/reports/P1-01.md) 已 Accepted，[P1-02 R2](../acceptance/reports/P1-02-R2.md) 经用户指定的 Codex 单人复验，Accepted。[P1-03 R1](../acceptance/reports/P1-03.md)、[P1-04](../acceptance/reports/P1-04.md) 经用户指定的 Codex 单人验收，均为 Accepted。[P1-05](../acceptance/reports/P1-05.md) 经用户指定的 Codex 单人复验，Accepted。[P1-07 R1](../acceptance/reports/P1-07.md) 经用户指定的 Codex 单人复验，Accepted。当前状态见下表。
 
 ## 当前任务与专项材料
 
 | 编号或主题 | 状态 | 边界 |
 | --- | --- | --- |
-| [P6-01 范围与差异审计](phases/p6.md#p6-01) | [Blocked](../acceptance/reports/P6-01.md) | 产品 `46569b32`。第 3 项已解决，第 4 项已补 [P5-03至07](../acceptance/reports/P6-01-desktop47.md)、[FAST-003](../acceptance/reports/P6-01-currentfast.md)、[P5-03](../acceptance/reports/P6-01-bag.md)、[P4-01](../acceptance/reports/P6-01-encounter.md)、[P4-02](../acceptance/reports/P6-01-interaction.md)、[P4-03](../acceptance/reports/P6-01-goo.md)、[P4-04](../acceptance/reports/P6-01-restore.md)、[P5-01](../acceptance/reports/P6-01-navigation.md)、[P5-02](../acceptance/reports/P6-01-hud.md)、[P3-02](../acceptance/reports/P6-01-dart.md)、[P3-05 穿戴提示](../acceptance/reports/P6-01-wear.md)、[P3-07 炼金历史](../acceptance/reports/P6-01-alchemy.md)、[P3-09 逐项审计](../acceptance/reports/P6-01-nine.md)、[P3-10 逐抽诊断](../acceptance/reports/P6-01-draws.md)、[触控回合等待](../acceptance/reports/P6-01-touch.md)、[P3-03 回放](../acceptance/reports/P6-01-aim.md)、[P3-08 历史](../acceptance/reports/P6-01-quest.md)、[P3-03](../acceptance/reports/P6-01-order.md)、[P3-04 历史](../acceptance/reports/P6-01-magic.md)、[P3-05](../acceptance/reports/P6-01-names.md)、[P3-04 莲花](../acceptance/reports/P6-01-lotus.md)、[P3-06 饰品](../acceptance/reports/P6-01-trinket.md)、[P2-03](../acceptance/reports/P6-01-warrior.md)、[P3-01](../acceptance/reports/P6-01-bags.md)、[P1-02 资料、液金](../acceptance/reports/P1-02-R9-R15.md)与 [P2-05](../acceptance/reports/P6-01-lab.md)，已补 [P1-03、P2-01](../acceptance/reports/P6-01-creation-warrior.md)、[P1-04](../acceptance/reports/P6-01-layout.md)、[P1-05](../acceptance/reports/P6-01-paint.md)、[P1-06](../acceptance/reports/P6-01-placement.md)、[P1-07](../acceptance/reports/P6-01-boss.md)、[FAST-002](../acceptance/reports/P6-01-fast002.md)、[P2-02](../acceptance/reports/P6-01-combat.md) 和 [P2-04](../acceptance/reports/P6-01-environment.md)。继续补 Windows 正式包、P3-10 同环境及[其余历史证据](../execution/README.md#当前交接)。 |
+| [P6 重构准备](phases/p6.md) | 已收尾（范围调整） | P6-01 停止追加，P6-02 精简为核心样本，P6-03、04 取消独立执行。[原复核](../acceptance/reports/P6-01.md)保留。 |
+| [P7-01 职责盘点与迁移设计](phases/p7.md#p7-01) | Ready | `refactor`，代码起点 `3cc2d122`。限 V，盘点启动、会话和选物链路，在 `docs/architecture/` 记录设计、验证及回退边界。本包不改产品。 |
+| [P7-02 至 P7-06](phases/p7.md#p7-02) | Planned | 按所需接口及[模块检查](../acceptance/matrix.md#p7-迁移检查)推进，P7-06 集中回归。 |
 | [FAST-001 地牢视图一致性](FAST-001-view-consistency.md) | [Accepted](../acceptance/reports/FAST-001.md) | FV-01 至 FV-06，视图接收与页面生命周期 |
 | [FAST-002 业务一致性](phases/p2.md#fast-002) | [Accepted](../acceptance/reports/P6-01-fast002.md) | `3ca4097a` A/B 独立复验通过，保留 [36c5ada 单人 R1](../acceptance/reports/FAST-002.md) |
 | [FAST-003 战士一区流程](phases/p4.md#fast-003) | [Accepted（R1，单人验收）](../acceptance/reports/FAST-003.md) | cdab1da · 用户授权 Codex 单人验收，正式包 1,374 条输入、40 份存档一致 |
@@ -175,7 +181,7 @@
 | 3 全物品 | [源码地图](../research/source-map.md) · [物品范围](item-coverage.md) | [实现台账](../execution/implementation-status.md) |
 | 4 一区流程 | [存档与表现](../research/persistence-and-content.md) · [持久化契约](../contracts/presentation-and-persistence.md) | [早期切片](M2-playable-slice.md) · [用例矩阵](../acceptance/matrix.md) |
 | 5 交互与 UI | [桌面交互差异](../research/desktop-ui-gaps.md) · [地牢投影](../contracts/dungeon-view-session-v1.md) | [局外截图](../research/desktop-menu-screens.md) · [标题页](../research/title-page-visuals.md) |
-| 6 行为基线 | [参考数据协议](../contracts/reference-fixtures.md) | [交付材料](../execution/README.md#交付记录) · [独立复核](../acceptance/README.md) |
+| 6 重构准备 | [回退与核心样本](phases/p6.md) | [原审计记录](../acceptance/reports/P6-01.md) |
 | 7 Godot 重构 | [现行架构](../architecture/README.md) · [候选规范](../framework/README.md) | [项目选型](../project/project-profile.md) · [验证索引](../project/verification.md) |
 
 ## 历史规格
