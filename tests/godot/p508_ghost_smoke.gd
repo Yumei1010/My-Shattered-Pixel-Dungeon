@@ -11,6 +11,17 @@ func _run() -> void:
 	var parent := page.find_child("GhostReward", true, false)
 	if not _check(parent != null and _btn("GhostWeapon").get_global_rect().end.x < _btn("GhostArmor").global_position.x,
 			"Two rewards side by side"): return
+	var bitmap := _btn("Equipment0").get_node("StrengthBadge").get_theme_font("font") as FontFile
+	for key in ["GhostWeapon", "GhostArmor"]:
+		var button := _btn(key)
+		var badge := button.get_node_or_null("StrengthBadge") as Label
+		if not _check(badge != null and bitmap != null and bitmap.fixed_size == 8
+				and badge.get_theme_font("font") == bitmap and badge.get_theme_font_size("font_size") == 8
+				and badge.get_theme_constant("outline_size") == 0 and badge.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+				and badge.get_theme_color("font_color") == Color("ff8800")
+				and badge.text == ("14?" if key == "GhostWeapon" else "12?")
+				and badge.position.y == 2 and badge.get_rect().end.x == button.size.x - 2,
+				key + " bitmap strength badge"): return
 	await _capture("choices")
 	for i in 3:
 		var slot := "GhostWeapon" if i == 0 else "GhostArmor"

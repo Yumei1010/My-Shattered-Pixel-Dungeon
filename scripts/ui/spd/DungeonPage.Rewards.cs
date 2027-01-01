@@ -60,7 +60,8 @@ public partial class DungeonPage
                 PreviewReward(snapshot, layer, title, description, item.SpriteRect, () => DispatchHeroIntent(reward.Intent));
             }, "red_button");
             InventoryIcon(button, item.SpriteRect, 8, 8);
-            Text(button, $"{item.StrReq}?", 9, 0, 22, 8, 7, new Color("ff9900"), HorizontalAlignment.Right);
+            var strength = ItemDigits(button, $"{item.StrReq}?", 0, 2, "StrengthBadge", new Color("ff8800"));
+            strength.Position = new(button.Size.X - strength.Size.X - 2, 2);
             button.TooltipText = ItemTitle(item);
         }
     }
