@@ -5,6 +5,13 @@ The two files under `scripts/framework/logging/` are adapted from
 commit `5edb5889410c8dfbe64b5d2997e8cb39cfea86c7`, distributed under
 [Apache License 2.0](#apache-license-20). Their namespace was changed for this project.
 
+The state machine, behavior tree, action queue, tween tree, channel event bus,
+channel names, main-thread helpers and their tests are adapted from
+[Bladesmith-2048 at 745a54c1](https://github.com/Yumei1010/Bladesmith-2048/tree/745a54c12052e351619f8cf1af0e3c3af33c9179)
+under the [Apache License 2.0](#apache-license-20). Adaptations include namespaces,
+GFramework 3.8 subscription and service integration, Godot 4.8 node registration,
+diagnostics, task cancellation and test hosting. See [source paths](docs/provenance.md#通用组件).
+
 The documents in `docs/framework/` were adapted from
 [Bladesmith-2048](https://github.com/Yumei1010/Bladesmith-2048/tree/745a54c12052e351619f8cf1af0e3c3af33c9179/docs/framework)
 under the [Apache License 2.0](#apache-license-20). Local revisions are described in the

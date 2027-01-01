@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using GFramework.Godot.Architectures;
 using Godot;
+using MyShatteredPixelDungeon.scripts.framework.events;
 using MyShatteredPixelDungeon.scripts.module;
 using MyShatteredPixelDungeon.scripts.persistence;
 
@@ -15,6 +16,7 @@ public sealed class GameArchitecture(IArchitectureConfiguration configuration, I
     : AbstractArchitecture(configuration)
 {
     public IEventBus Events => Services.GetRequiredService<IEventBus>();
+    public ChannelEventBus Channels => Services.GetRequiredService<ChannelEventBus>();
     public ICqrsRuntime Requests => Services.GetRequiredService<ICqrsRuntime>();
     public ILogger<T> Logger<T>() => Services.GetRequiredService<ILogger<T>>();
 

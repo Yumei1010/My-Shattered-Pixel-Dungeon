@@ -22,6 +22,7 @@
 | [原版研究](research/README.md) | 固定版本、源码证据、参考数据与界面对照 |
 | [架构约定](architecture/README.md) · [领域契约](contracts/README.md) | 当前实现遵循的状态归属、接口、线程、生命周期与持久化规则 |
 | [地牢选型](project/project-profile.md) · [验证索引](project/verification.md) | 对照现行规则、代码与测试，识别待验证的设计 |
+| [Godot 与 GFramework 通用组件](components.md) | 分层状态机、行为树、动作队列、补间树与命名频段的使用和测试 |
 | [通用架构修订提案](framework/README.md) | 28 篇候选规范。采纳范围以项目现行约定为准 |
 
 ## 资源与来源

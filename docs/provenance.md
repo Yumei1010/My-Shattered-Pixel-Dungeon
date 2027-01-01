@@ -20,6 +20,14 @@ Bladesmith 工作区存在尚未提交的 UI / 样式修改。本轮读取其文
 
 NuGet 的 Godot.NET.Sdk、GFramework 及测试依赖版本见 `.csproj`；它们各自的上游许可仍适用，不因本仓库许可证改变。
 
+## 通用组件
+
+本次迁移取自 [Bladesmith-2048 的 745a54c12052e351619f8cf1af0e3c3af33c9179](https://github.com/Yumei1010/Bladesmith-2048/tree/745a54c12052e351619f8cf1af0e3c3af33c9179)，沿用 [Apache 2.0](../THIRD_PARTY_NOTICES.md#apache-license-20)。源文件按 Git blob 核对后改编。
+
+- 保留 `scripts/component/` 下的 `hierarchical_state_machine`、`behavior_tree`、`action_queue`、`tween_tree` 和 `scripts/enums/behavior_tree/` 路径。替换命名空间、日志和旧框架特性，明确行为树运行器的创建时机，注册可供 Godot 4.8 编辑器添加的节点。
+- `scripts/framework/events/`、`scripts/constants/ChannelConstants.cs`、`scripts/framework/godot/MainThread.cs` 适配 GFramework 3.8.0 的独立服务、节点退订、主线程投递和任务取消。
+- 相关测试由上游 `tests/Bladesmith2048.Tests/`（含 `research/components/`）和 `tests/Bladesmith2048.GodotTests/` 迁入 `tests/managed/components/` 和 `tests/godot/components/`。仅保留对应组件用例，排除输入重绑定，新增本项目测试宿主及接线验证。见[运行方法](components.md)。
+
 ## 字体
 
 Ark Pixel Font，由 TakWolf 制作，12px 比例宽度简体中文子集，版本 2026.11.10；从 Bladesmith `assets/fonts/` 原样复制字体及许可。

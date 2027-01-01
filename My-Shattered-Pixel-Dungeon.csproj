@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="tests\**;script_templates\**;editor_tools\**" />
+    <Compile Include="tests/godot/components/**/*.cs" Condition="'$(Configuration)' == 'Debug' and '$(ComponentTests)' == 'true'" />
     <EmbeddedResource Remove="tests\**;script_templates\**;editor_tools\**" />
     <PackageReference Include="GeWuYou.GFramework.Core" Version="3.8.0" />
     <PackageReference Include="GeWuYou.GFramework.Godot" Version="3.8.0" />

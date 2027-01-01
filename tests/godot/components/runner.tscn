@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/godot/components/ComponentTestRunner.cs" id="runner"]
+
+[node name="ComponentTestRunner" type="Node"]
+script = ExtResource("runner")
