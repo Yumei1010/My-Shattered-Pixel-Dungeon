@@ -5,7 +5,7 @@ using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 /// <summary>物品选项窗口按输入顺序转发索引。说明正文不参与编号。</summary>
-public sealed partial class ItemOptionsView : Panel
+public sealed partial class ItemOptionsView : ItemDialogView
 {
     [Signal] public delegate void OptionRequestedEventHandler(int index, bool held);
     [Signal] public delegate void InfoRequestedEventHandler(int index);
@@ -61,21 +61,10 @@ public sealed partial class ItemOptionsView : Panel
         Fit();
     }
 
-    public override void _EnterTree()
-    {
-        if (GetParentControl() is { } surface) surface.Resized += Fit;
-        Fit();
-    }
-
-    public override void _ExitTree()
-    {
-        if (GetParentControl() is { } surface) surface.Resized -= Fit;
-    }
-
-    private void Fit()
+    protected override void Fit()
     {
         if (_rows == null || !IsInsideTree()) return;
-        var space = GetParentControl()?.Size ?? GetViewportRect().Size;
+        var space = AvailableSize;
         int width = space.X < space.Y ? Math.Min(_preferredWidth, 120) : _preferredWidth;
         if (width != _width)
         {

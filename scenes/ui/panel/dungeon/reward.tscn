@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/RewardView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="Reward" type="Panel"]
@@ -7,6 +8,7 @@ offset_right = 132.0
 offset_bottom = 120.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="Icon" type="TextureRect" parent="."]
 offset_left = 6.0
@@ -39,3 +41,10 @@ theme_type_variation = &"SpdBody"
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
+
+[node name="Actions" type="Control" parent="."]
+offset_left = 6.0
+offset_top = 81.0
+offset_right = 126.0
+offset_bottom = 113.0
+mouse_filter = 2

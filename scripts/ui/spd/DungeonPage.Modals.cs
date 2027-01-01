@@ -11,6 +11,14 @@ public partial class DungeonPage
     {
         var panel = layer.PanelView("dungeon/" + view);
         panel.Size = new(width, height);
+        return MountInventoryDialog(layer, panel, centerOnScreen);
+    }
+
+    private T InventoryDialog<T>(MenuLayer layer, string view, bool centerOnScreen = false) where T : ItemDialogView =>
+        MountInventoryDialog(layer, UiScenes.Create<T>("panel/dungeon/" + view), centerOnScreen);
+
+    private T MountInventoryDialog<T>(MenuLayer layer, T panel, bool centerOnScreen) where T : Panel
+    {
         layer.Mount(panel);
         void Place()
         {
@@ -22,6 +30,11 @@ public partial class DungeonPage
         }
         panel.Resized += Place;
         layer.Resized += Place;
+        panel.TreeExiting += () =>
+        {
+            panel.Resized -= Place;
+            layer.Resized -= Place;
+        };
         Place();
         return panel;
     }

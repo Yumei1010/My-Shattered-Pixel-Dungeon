@@ -1,6 +1,5 @@
 // SPD 4.0.3 (0fbf411d), WndUpgrade, items/wands/*.upgradeStat, InventoryScroll.WndConfirmCancel. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
-using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using MyShatteredPixelDungeon.scripts.world.items;
@@ -92,43 +91,12 @@ public partial class DungeonPage
         int left = (paid ? 1 : 0) + (supply?.Quantity ?? 0);
         var wand = target.WandInfo;
         bool staff = target.DefinitionId == MagesStaff;
-        var panel = InventoryDialog(layer, "upgrade_preview", 132, 96);
         var sprite = infusion?.SpriteRect ?? ItemCatalog.Get(ScrollUpgrade).SpriteRect;
-        InventoryIcon(panel, sprite, 5, 5);
-        var heading = panel.GetNode<Label>("ItemTitle");
-        heading.Position = new(23, 5);
-        heading.Size = new(103, 16);
-        FitTitle(heading, T(key + "title"));
         string message = T(key + "desc");
         if (left > 1) message += "\n" + HeroEffectText.Format(T(key + "remaining"), left);
-        var viewport = panel.GetNode<ScrollContainer>("Choices");
-        var rows = Rows(viewport);
-        Rich(rows, message);
-        var icons = Row(rows, 20);
-        var tileColor = ItemSlotView.InventoryBackground(target, equipped: false);
-        for (int i = 0; i < 2; i++)
-        {
-            int level = i == 0 ? current : next;
-            var tile = Divider(icons, 66 + i * 30, 1, 18, 18);
-            tile.Color = tileColor;
-            InventoryIcon(tile, target.SpriteRect, 1, 1);
-            var color = !target.FullyIdentified && i == 0 ? Colors.White :
-                new Color(target.Bonuses.CurseInfused ? "8800ff" : "44ff44");
-            string text = target.FullyIdentified ? (level == 0 ? "" : level.ToString("+0;-0")) : (i == 0 ? "?" : "+1?");
-            RightItemDigits(tile, i == 0 ? "CurrentLevel" : "NextLevel", text, color, top: tile.Size.Y - 7, inset: 0);
-        }
-
-        void Stat(string label, string before, string after)
-        {
-            var row = Row(rows, 8);
-            var title = Text(row, label, 0, 0, 60, 8, 6);
-            title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            title.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
-            float height = Math.Max(8, title.GetMinimumSize().Y);
-            row.CustomMinimumSize = new(0, height);
-            Text(row, before, 60, 0, 30, height, 6);
-            Text(row, after, 90, 0, 30, height, 6);
-        }
+        List<UpgradePreviewView.Stat> stats = [];
+        List<UpgradePreviewView.Notice> notices = [];
+        void Stat(string label, string before, string after) => stats.Add(new(label, before, after));
 
         if (target.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.MissileWeapon)
         {
@@ -178,8 +146,7 @@ public partial class DungeonPage
             Stat(T(key + "charges"), Capacity(current), Capacity(current + 1));
         }
 
-        void Notice(string text, bool positive = false) =>
-            Rich(rows, text).AddThemeColorOverride("default_color", new Color(positive ? "00ff00" : "ff8800"));
+        void Notice(string text, bool positive = false) => notices.Add(new(text, positive));
         if (target is { Category: ItemCategory.Ring, TypeIdentified: false }) Notice(T(key + "unknown_ring"));
         else if (!target.FullyIdentified) Notice(T(key + "unided"));
         if (target is { Category: ItemCategory.Ring, Cursed: true, CursedKnown: true } && infusion == null)
@@ -201,46 +168,29 @@ public partial class DungeonPage
         }
         if (resin) Notice(T(key + "resin"));
 
+        var panel = InventoryDialog<UpgradePreviewView>(layer, "upgrade_preview");
+        panel.Bind(target, sprite, current, next, T(key + "title"), message, ItemTitle(target),
+            T(key + "upgrade"), T(key + "back"), stats, notices);
+        var session = ViewSessionToken;
+        bool Current() => session == ViewSessionToken && HasActiveViewSession && !HasPendingIntentRequest &&
+            ReferenceEquals(_latestSnapshot, snap) && ReferenceEquals(OwnedItem(snap.Hero, target.ItemId), target);
         layer.Dismissed = () =>
         {
-            if (!ReferenceEquals(_latestSnapshot, snap)) return;
+            if (!Current()) return;
             if (infusion != null) OpenConversion(infusion);
             else OpenScrollChoice(source, ScrollUpgrade, reading);
         };
-        var offer = Btn(panel, "ConfirmUpgrade", "", 6, 0, 60, 16, () =>
+        panel.BackRequested += () => { if (CanUseInventory(layer)) layer.Close(); };
+        panel.UpgradeRequested += () =>
         {
-            if (layer.IsQueuedForDeletion() || HasPendingIntentRequest) return;
+            if (!CanUseInventory(layer) || !Current()) return;
             layer.Dismissed = null;
             layer.Close();
-            if (!ReferenceEquals(_latestSnapshot, snap) || !ReferenceEquals(OwnedItem(snap.Hero, target.ItemId), target)) return;
+            if (!Current()) return;
             DispatchHeroIntent(infusion != null ? HeroIntent.UseItem(source, target.ItemId)
                 : HeroIntent.ReadScroll(source, target: target.ItemId, pending: paid));
             if (left > 1 && supply != null && _inFlightIntentRequestId is { } request)
                 _upgradeReturn = new(ViewSessionToken, request, target.ItemId, supply.ItemId);
-        }, "red_button");
-        offer.TooltipText = ItemTitle(target);
-        var back = Btn(panel, "UpgradeBack", "", 67, 0, 60, 16, layer.Close, "red_button");
-        void Caption(Button button, string text, bool upgrade)
-        {
-            int size = 9;
-            while (size > 6 && MenuWidgets.Font.GetStringSize(text, fontSize: size).X > 40) size--;
-            float x = Mathf.Floor(Math.Max(1, (button.Size.X - 18 - MenuWidgets.Font.GetStringSize(text, fontSize: size).X) / 2));
-            var icon = upgrade ? InventoryIcon(button, sprite, x, 0) : Art(button, "exit", x, 0, 16);
-            icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-            Text(button, text, x + 18, 0, button.Size.X - x - 18, 16, size, align: HorizontalAlignment.Left);
-        }
-        Caption(offer, T(key + "upgrade"), true);
-        Caption(back, T(key + "back"), false);
-        void Fit()
-        {
-            float height = Math.Min(rows.GetCombinedMinimumSize().Y, Math.Max(24, DetailHeight(layer.Surface.Size) - 48));
-            viewport.Size = new(120, height);
-            offer.Position = new(6, height + 25);
-            back.Position = new(67, height + 25);
-            panel.Size = new(132, height + 48);
-        }
-        rows.MinimumSizeChanged += Fit;
-        layer.Resized += Fit;
-        Fit();
+        };
     }
 }

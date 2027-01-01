@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/UpgradePreviewView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="UpgradePreview" type="Panel"]
@@ -7,12 +8,13 @@ offset_right = 132.0
 offset_bottom = 96.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="ItemTitle" type="Label" parent="."]
-offset_left = 25.0
-offset_top = 6.0
+offset_left = 23.0
+offset_top = 5.0
 offset_right = 126.0
-offset_bottom = 22.0
+offset_bottom = 21.0
 mouse_filter = 2
 theme_type_variation = &"SpdTitle"
 theme_override_font_sizes/font_size = 9
@@ -34,3 +36,23 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 theme_override_constants/separation = 1
+
+[node name="ConfirmUpgrade" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -23.0
+offset_right = 66.0
+offset_bottom = -7.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+
+[node name="UpgradeBack" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 67.0
+offset_top = -23.0
+offset_right = 127.0
+offset_bottom = -7.0
+focus_mode = 0
+theme_type_variation = &"red_button"

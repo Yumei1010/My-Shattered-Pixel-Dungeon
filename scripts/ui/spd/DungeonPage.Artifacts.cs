@@ -419,78 +419,45 @@ public partial class DungeonPage
     {
         const string key = "items.artifacts.driedrose$wndghosthero.";
         var layer = MenuLayer.Open(this, "ArtifactPicker");
-        var panel = InventoryDialog(layer, "outfit", 128, 100);
-        InventoryIcon(panel, rose.SpriteRect, 6, 6);
-        DialogTitle(panel, T(key + "title"), 25, 6, 97, 16, HorizontalAlignment.Left);
-        var body = BindBody(panel.GetNode<RichTextLabel>("Description"), HeroEffectText.Format(T(key + "desc"), GhostEquipmentRules.Strength(rose.Level)));
-        body.Position = new(6, 24);
-        body.FitContent = false;
-        body.ScrollActive = true;
-        body.MouseFilter = MouseFilterEnum.Stop;
-        body.Size = new(116, 10);
-        var left = Slot(true, rose.GhostWeaponInfo);
-        var right = Slot(false, rose.GhostArmorInfo);
-        void Fit()
-        {
-            float height = Math.Min(body.GetContentHeight(), Math.Max(12, DetailHeight(layer.Surface.Size) - 66));
-            body.Size = new(116, height);
-            left.Position = new(26, height + 26);
-            right.Position = new(70, height + 26);
-            panel.Size = new(128, height + 66);
-        }
-        layer.Resized += Fit;
-        Fit();
+        var panel = InventoryDialog<GhostOutfitView>(layer, "outfit");
+        panel.Bind(rose.SpriteRect, T(key + "title"), HeroEffectText.Format(T(key + "desc"), GhostEquipmentRules.Strength(rose.Level)),
+            rose.GhostWeaponInfo, rose.GhostArmorInfo, (button, click, hold) => BindHold(button, click, hold, owner: layer));
+        var session = ViewSessionToken;
+        bool Current() => session == ViewSessionToken && CanUseInventory(layer) && !HasPendingIntentRequest &&
+            ReferenceEquals(snapshot, _latestSnapshot);
+        ItemSnapshot? Equipped(bool weapon) => weapon ? rose.GhostWeaponInfo : rose.GhostArmorInfo;
 
-        Button Slot(bool weapon, ItemSnapshot? equipped)
+        panel.InspectRequested += weapon =>
         {
-            string slot = weapon ? "Weapon" : "Armor";
-            var button = Btn(panel, (equipped == null ? "Select" : "Reclaim") + slot, "", 0, 0, 32, 32, () => { }, "red_button");
-            bool Current() => ReferenceEquals(snapshot, _latestSnapshot) && !layer.IsQueuedForDeletion() &&
-                layer.IsVisibleInTree() && HasActiveViewSession && !HasPendingIntentRequest;
-            if (equipped != null)
-            {
-                InventoryIcon(button, equipped.SpriteRect, 8, 8);
-                string strength = equipped.Identified ? $":{equipped.StrReq}" : $"{equipped.StrReq}?";
-                RightItemDigits(button, "StrengthBadge", strength, equipped.Identified ? Colors.White : new Color("ff8800"),
-                    top: 2, inset: 2);
-                if (equipped.Identified && equipped.Level != 0)
-                    RightItemDigits(button, "UpgradeBadge", equipped.Level.ToString("+0;-0"),
-                        new Color(equipped.Level > 0 ? "44ff44" : "ff4444"), top: button.Size.Y - 9, inset: 2);
-                BindHold(button, () =>
-                {
-                    if (!Current()) return;
-                    layer.Close();
-                    DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, option: weapon ? 0 : 1));
-                }, () => { if (Current()) ShowItemActions(snapshot, equipped, infoOnly: true); }, owner: layer);
-                return button;
-            }
-
-            var glyph = Art(button, "backpack", 8, 8, 16);
-            glyph.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-            glyph.Texture = GD.Load<Texture2D>(weapon ? "res://resource/art/items/weapon_holder.tres" : "res://resource/art/items/armor_holder.tres");
+            if (Current() && Equipped(weapon) is { } equipped) ShowItemActions(snapshot, equipped, infoOnly: true);
+        };
+        panel.ReclaimRequested += weapon =>
+        {
+            if (!Current() || Equipped(weapon) == null) return;
+            layer.Close();
+            DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, option: weapon ? 0 : 1));
+        };
+        panel.SelectRequested += weapon =>
+        {
+            if (!Current() || Equipped(weapon) != null) return;
             var category = weapon ? ItemCategory.Weapon : ItemCategory.Armor;
             var prompt = T(key + (weapon ? "weapon_prompt" : "armor_prompt"));
-            button.Pressed += () =>
+            // 保留配置窗，让取消选物自然回到原槽位。选择无效装备时再按原版解释原因。
+            PickItem(snapshot, prompt, candidate => candidate?.Category == category, selected =>
             {
-                if (!Current()) return;
-                // 保留配置窗，让取消选物自然回到原槽位。选择无效装备时再按原版解释原因。
-                PickItem(snapshot, prompt, candidate => candidate?.Category == category, selected =>
+                if (!Current() || selected == null) return;
+                layer.Close();
+                if (!selected.CanOutfitGhost)
                 {
-                    if (!Current() || selected == null) return;
-                    layer.Close();
-                    if (!selected.CanOutfitGhost)
-                    {
-                        string reason = selected.ClassArmor != null || selected.Seal != null || ItemCatalog.Get(selected.DefinitionId).IsUniqueWeapon
-                            ? "cant_unique" : !selected.CursedKnown || selected.Cursed ? "cant_cursed"
-                            : selected.Identified ? "cant_strength" : "cant_strength_unknown";
-                        AppendLocalHint(T(key + reason), MessageTone.Warning);
-                        return;
-                    }
-                    DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, selected.ItemId));
-                }, mainBag: true);
-            };
-            return button;
-        }
+                    string reason = selected.ClassArmor != null || selected.Seal != null || ItemCatalog.Get(selected.DefinitionId).IsUniqueWeapon
+                        ? "cant_unique" : !selected.CursedKnown || selected.Cursed ? "cant_cursed"
+                        : selected.Identified ? "cant_strength" : "cant_strength_unknown";
+                    AppendLocalHint(T(key + reason), MessageTone.Warning);
+                    return;
+                }
+                DispatchHeroIntent(HeroIntent.Artifact(rose.ItemId, ArtifactAction.Outfit, selected.ItemId));
+            }, mainBag: true);
+        };
     }
 
     private void OpenToolkit(DungeonViewSnapshot snapshot)

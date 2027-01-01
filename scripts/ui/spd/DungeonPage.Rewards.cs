@@ -39,7 +39,7 @@ public partial class DungeonPage
         var text = T(key + GhostTarget(after).Key + suffix).Replace("%s", TitleCase(name));
         var layer = MenuLayer.Open(this, "GhostQuest");
         var portrait = new ActorArt(MobKind.SadGhost, MobVariant.None, 0, null).Load().GetFrameTexture("idle", 0);
-        RewardPanel(layer, portrait, TitleCase(T(key + "name")), text, 0, out _);
+        RewardPanel(layer).BindMessage(new(portrait, TitleCase(T(key + "name")), text));
     }
 
     private void ShowGhostRewards(DungeonViewSnapshot snapshot, QuestOption[] rewards)
@@ -47,22 +47,24 @@ public partial class DungeonPage
         var (name, mob) = GhostTarget(snapshot);
         var layer = MenuLayer.Open(this, "GhostReward");
         var portrait = new ActorArt(mob, MobVariant.None, 0, null).Load().GetFrameTexture("idle", 0);
-        var panel = RewardPanel(layer, portrait, T(GhostKey + name + "_title"),
-            T(GhostKey + name) + "\n\n" + T(GhostKey + "give_item"), 32, out int y);
-        foreach (var reward in rewards)
-        {
-            if (reward.Reward is not { } item) continue;
-            bool armor = item.Category == ItemCategory.Armor;
-            var button = Btn(panel, armor ? "GhostArmor" : "GhostWeapon", "", armor ? 69 : 32, y, 32, 32, () =>
+        var session = ViewSessionToken;
+        var choices = rewards.Where(option => option.Reward != null).ToArray();
+        var panel = RewardPanel(layer);
+        panel.BindEquipment(new(portrait, T(GhostKey + name + "_title"), T(GhostKey + name) + "\n\n" + T(GhostKey + "give_item")),
+            choices.Select(option =>
             {
-                if (!ReferenceEquals(snapshot, _latestSnapshot) || layer.IsQueuedForDeletion()) return;
-                var (title, description) = DescribeGhostReward(snapshot.Hero, item);
-                PreviewReward(snapshot, layer, title, description, item.SpriteRect, () => DispatchHeroIntent(reward.Intent));
-            }, "red_button");
-            InventoryIcon(button, item.SpriteRect, 8, 8);
-            RightItemDigits(button, "StrengthBadge", $"{item.StrReq}?", new Color("ff8800"), top: 2, inset: 2);
-            button.TooltipText = ItemTitle(item);
-        }
+                var item = option.Reward!;
+                return new RewardView.Equipment(item.Category == ItemCategory.Armor, ItemTitle(item), item.SpriteRect, item.StrReq);
+            }).ToArray());
+        panel.ChoiceRequested += index =>
+        {
+            if (session != ViewSessionToken || !CanUseInventory(layer) || HasPendingIntentRequest ||
+                !ReferenceEquals(snapshot, _latestSnapshot) || (uint)index >= (uint)choices.Length) return;
+            var reward = choices[index];
+            var item = reward.Reward!;
+            var (title, description) = DescribeGhostReward(snapshot.Hero, item);
+            PreviewReward(snapshot, layer, title, description, item.SpriteRect, () => DispatchHeroIntent(reward.Intent));
+        };
     }
 
     private static (string Title, string Description) DescribeGhostReward(HeroSnapshot hero, ItemSnapshot item)
@@ -84,19 +86,10 @@ public partial class DungeonPage
         return (title, text);
     }
 
-    private Panel RewardPanel(MenuLayer layer, Texture2D icon, string title, string description, int buttonHeight, out int y)
+    private RewardView RewardPanel(MenuLayer layer)
     {
-        var panel = InventoryDialog(layer, "reward", 132, 120, centerOnScreen: true);
-        panel.GetNode<TextureRect>("Icon").Texture = icon;
-        FitTitle(panel.GetNode<Label>("RewardTitle"), title);
-        var text = BindBody(panel.GetNode<RichTextLabel>("RewardDescription"), description);
-        int height = Math.Min(text.GetContentHeight(), (int)layer.Surface.Size.Y - 44 - buttonHeight);
-        text.FitContent = false;
-        text.Size = new(120, height);
-        text.ScrollActive = true;
-        text.MouseFilter = MouseFilterEnum.Stop;
-        y = 29 + height;
-        panel.Size = new(132, y + buttonHeight + 7);
+        var panel = InventoryDialog<RewardView>(layer, "reward", centerOnScreen: true);
+        panel.DismissRequested += () => { if (CanUseInventory(layer)) layer.Close(); };
         return panel;
     }
 
@@ -104,14 +97,19 @@ public partial class DungeonPage
         ItemSpriteRect icon, Action confirm, string confirmKey = "ConfirmReward", string cancelKey = "CancelReward")
     {
         var layer = MenuLayer.Open(this, "RewardPreview");
-        var panel = RewardPanel(layer, SpdUiAtlas.GetItemSprite(icon), title, description, 16, out int y);
-        Btn(panel, confirmKey, T(GhostKey + "confirm"), 6, y, 59, 16, () =>
+        var session = ViewSessionToken;
+        var panel = RewardPanel(layer);
+        panel.BindPreview(new(SpdUiAtlas.GetItemSprite(icon), title, description),
+            confirmKey, T(GhostKey + "confirm"), cancelKey, T(GhostKey + "cancel"));
+        bool Current() => session == ViewSessionToken && HasActiveViewSession && !HasPendingIntentRequest &&
+            ReferenceEquals(snapshot, _latestSnapshot);
+        panel.ConfirmRequested += () =>
         {
-            if (layer.IsQueuedForDeletion() || parent.IsQueuedForDeletion() || HasPendingIntentRequest) return;
+            if (!CanUseInventory(layer) || !Current() || !IsInstanceValid(parent)) return;
             layer.Close();
+            if (!CanUseInventory(parent)) return;
             parent.Close();
-            if (ReferenceEquals(snapshot, _latestSnapshot)) confirm();
-        }, "red_button");
-        Btn(panel, cancelKey, T(GhostKey + "cancel"), 67, y, 59, 16, layer.Close, "red_button");
+            if (Current()) confirm();
+        };
     }
 }

@@ -20,7 +20,7 @@ public partial class DungeonPage
         layer.RequireChoice = requireChoice;
         var session = ViewSessionToken;
         var choices = options.ToArray();
-        var panel = (ItemOptionsView)InventoryDialog(layer, "item_options", bodyWidth + 12, 56, centerOnScreen);
+        var panel = InventoryDialog<ItemOptionsView>(layer, "item_options", centerOnScreen);
         panel.Bind(title, icon, message, choices.Select(o => new ItemOptionsView.Entry(
             o.Name, o.Text, o.Enabled, o.Icon, !string.IsNullOrWhiteSpace(o.Info), o.Hold != null)).ToArray(),
             bodyWidth, infoIcon, titleIcon, (button, click, hold) => BindHold(button, click, hold, owner: layer));

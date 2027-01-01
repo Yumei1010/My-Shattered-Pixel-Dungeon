@@ -207,6 +207,16 @@ DungeonPage                           spd/dungeon_page.tscn
 
 以附魔卷轴为例，点说明图标后，[ShowItemOptions](../scripts/ui/spd/DungeonPage.ItemOptions.cs) 收到 `InfoRequested(index)`，在选择窗口上方打开说明。返回后仍可选择。收到 `OptionRequested(index, held)` 时，页面检查会话、快照、顶层窗口和选项状态，关闭窗口后只执行一次回调。可用[组件测试](../tests/godot/components/ItemOptionsTest.cs)检查布局和信号，用[卷轴回放](../tests/godot/scroll_actions_smoke.gd)检查回合与存档。
 
+### 升级预览、幽灵配装与奖励弹窗
+
+这三个窗口和物品选项共用 [ItemDialogView](../scripts/ui/spd/ItemDialogView.cs)。进入场景树时监听父容器尺寸，退出时解除监听。[DungeonPage](../scripts/ui/spd/DungeonPage.Modals.cs) 负责将窗口放在背包附近或屏幕中央。
+
+- [upgrade_preview.tscn](../scenes/ui/panel/dungeon/upgrade_preview.tscn) 的 [UpgradePreviewView](../scripts/ui/spd/UpgradePreviewView.cs) 展示前后属性、等级角标和警告。页面计算属性并处理确认、返回选物和连续升级。
+- [outfit.tscn](../scenes/ui/panel/dungeon/outfit.tscn) 的 [GhostOutfitView](../scripts/ui/spd/GhostOutfitView.cs) 用两个固定按钮表示武器和护甲。空位点按选物，已有装备点按取回、长按查看。页面校验装备限制。
+- [reward.tscn](../scenes/ui/panel/dungeon/reward.tscn) 的 [RewardView](../scripts/ui/spd/RewardView.cs) 共用标题和滚动正文，按用途填充底部操作区。幽灵奖励与炼金饰品都用两层窗口。取消预览只关闭上层，确认时页面检查会话、快照和下层窗口，再提交一次指令。能量转换与产物说明也复用这个场景。
+
+[组件测试](../tests/godot/components/ItemDialogTest.cs)覆盖信号隔离、退树与窗口缩放。[桌面回放](../tests/godot/p508.py)可按 `upgrade`、`outfit`、`ghost`、`ghost-full`、`catalyst` 和 `workbench` 分别检查交互。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。

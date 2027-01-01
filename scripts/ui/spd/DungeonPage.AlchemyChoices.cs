@@ -18,21 +18,19 @@ public partial class DungeonPage
         layer.RequireChoice = true;
         const string key = "items.trinkets.trinketcatalyst.";
         var icon = ItemCatalog.Get(ItemDefinitionId.TrinketCatalyst).SpriteRect;
-        var panel = RewardPanel(layer, SpdUiAtlas.GetItemSprite(icon), T(key + "window_title"),
-            T(key + "window_text"), 24, out int y);
-        foreach (var (index, id) in choice.Options.Index())
+        var panel = RewardPanel(layer);
+        var candidates = choice.Options.Select(id => ItemCatalog.Get(id)).ToArray();
+        panel.BindTrinkets(new(SpdUiAtlas.GetItemSprite(icon), T(key + "window_title"), T(key + "window_text")),
+            candidates.Select((def, index) => new RewardView.Option("Trinket" + index, def.NameZh, def.SpriteRect)).ToArray());
+        panel.ChoiceRequested += index =>
         {
-            var def = ItemCatalog.Get(id);
-            var button = Btn(panel, "Trinket" + index, "", 11 + index * 29, y, 24, 24, () =>
-            {
-                if (!Current(bench) || layer.IsQueuedForDeletion()) return;
-                var intent = HeroIntent.ChooseTrinket(snap.Hero.Alchemy.Sequence, choice.Catalyst, index);
-                PreviewReward(snap, layer, def.NameZh, def.DescriptionZh, def.SpriteRect,
-                    () => SubmitAlchemy(bench, intent), "ConfirmTrinket", "BackToTrinkets");
-            }, "red_button");
-            InventoryIcon(button, def.SpriteRect, 4, 4);
-            button.TooltipText = def.NameZh;
-        }
+            if (!Current(bench) || !CanUseInventory(layer) || !ReferenceEquals(snap, bench.Snapshot) ||
+                (uint)index >= (uint)candidates.Length) return;
+            var def = candidates[index];
+            var intent = HeroIntent.ChooseTrinket(snap.Hero.Alchemy.Sequence, choice.Catalyst, index);
+            PreviewReward(snap, layer, def.NameZh, def.DescriptionZh, def.SpriteRect,
+                () => SubmitAlchemy(bench, intent), "ConfirmTrinket", "BackToTrinkets");
+        };
     }
 
     private void ShowProduct(string title, ItemDefinition? product, ItemSnapshot? result)
@@ -45,8 +43,7 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, "AlchemyOutput");
         var icon = product == null ? GD.Load<Texture2D>("res://resource/art/items/something.tres")
             : SpdUiAtlas.GetItemSprite(product.SpriteRect);
-        var panel = RewardPanel(layer, icon, title, product?.DescriptionZh ?? title, 16, out int y);
-        Btn(panel, "DismissOutput", T(GhostKey + "cancel"), 6, y, 120, 16, layer.Close, "red_button");
+        RewardPanel(layer).BindOutput(new(icon, title, product?.DescriptionZh ?? title), T(GhostKey + "cancel"));
     }
 
     private static IEnumerable<(int Count, int Energy)> EnergyOptions(Workbench bench, ItemSnapshot item)
@@ -74,21 +71,23 @@ public partial class DungeonPage
         var title = ItemTitle(item) + (available == 1 ? "" : $" x{available}");
         bool trinket = item.Category == ItemCategory.Trinket;
         var description = trinket ? T(EnergyKey + "trinket_warn") : ItemMarkup(bench.Snapshot, item);
-        var box = RewardPanel(layer, SpdUiAtlas.GetItemSprite(item.SpriteRect), title, description, 19 * options.Length - 1, out int y);
-        foreach (var (count, energy) in options)
+        var picker = _picker;
+        var panel = RewardPanel(layer);
+        var crystal = ItemCatalog.Get(ItemDefinitionId.EnergyCrystal).SpriteRect;
+        panel.BindEnergy(new(SpdUiAtlas.GetItemSprite(item.SpriteRect), title, description), options.Select(option =>
         {
-            string key = options.Length == 1 ? "energize" : count == 1 ? "energize_1" : "energize_all";
-            string caption = T(EnergyKey + key).Replace("%d", energy.ToString());
-            var button = Btn(box, $"Energize{item.ItemId}_{count}", "", 6, y, 120, 18, () =>
-            {
-                if (!Current(bench) || layer.IsQueuedForDeletion() || _picker == null) return;
-                layer.Close();
-                FinishPicker(false);
-                SubmitAlchemy(bench, HeroIntent.Energize(bench.Snapshot.Hero.Alchemy.Sequence, item.ItemId, count, bench.Pot,
-                    reserved: item.Quantity - available));
-            }, "red_button");
-            ItemActionView.ConversionCaption(button, ItemCatalog.Get(ItemDefinitionId.EnergyCrystal).SpriteRect, caption);
-            y += 19;
-        }
+            string key = options.Length == 1 ? "energize" : option.Count == 1 ? "energize_1" : "energize_all";
+            string caption = T(EnergyKey + key).Replace("%d", option.Energy.ToString());
+            return new RewardView.Option($"Energize{item.ItemId}_{option.Count}", caption, crystal);
+        }).ToArray());
+        panel.ChoiceRequested += index =>
+        {
+            if (!Current(bench) || !CanUseInventory(layer) || picker == null || !ReferenceEquals(picker, _picker) ||
+                (uint)index >= (uint)options.Length) return;
+            layer.Close();
+            FinishPicker(false);
+            SubmitAlchemy(bench, HeroIntent.Energize(bench.Snapshot.Hero.Alchemy.Sequence, item.ItemId, options[index].Count, bench.Pot,
+                reserved: item.Quantity - available));
+        };
     }
 }
