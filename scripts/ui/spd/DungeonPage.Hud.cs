@@ -251,38 +251,23 @@ public partial class DungeonPage
         BindHold(_searchButton, ExamineOrSearch, SearchNow);
         var wait = toolbar.GetNode<Button>("WaitToolButton");
         BindHold(wait, WaitOnce, BeginRest);
-        var template = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn");
-        for (int i = 0; i < HeroQuickSlotsState.SlotCount; i++)
+        _quickSlotBar = toolbar.GetNode<QuickSlotBarView>("QuickSlots");
+        _quickSlotBar.GestureStarted += slot => BeginSlotGesture(slot, null);
+        _quickSlotBar.GestureEnded += EndSlotGesture;
+        _quickSlotBar.ActivationRequested += index =>
         {
-            int index = i;
-            bool last = i == HeroQuickSlotsState.SlotCount - 1;
-            var button = template.Instantiate<ItemSlotView>();
-            button.Name = $"QuickSlotButton_{i+1}";
-            button.CustomMinimumSize = new(i == 0 ? 20 : last ? 19 : 18, 24);
-            var frame = new StyleBoxTexture
-            {
-                Texture = SpdUiAtlas.ToolbarTexture,
-                RegionRect = new Rect2(i == 0 ? 86 : last ? 106 : 88, 0, button.CustomMinimumSize.X, 24)
-            };
-            button.Flat = false;
-            foreach (var state in new[] { "normal", "hover", "pressed" })
-                button.AddThemeStyleboxOverride(state, frame);
-            BindHold(button, () => ActivateQuickSlot(index), () => PickQuickSlotItem(index));
-            button.GuiInput += e =>
-            {
-                if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right or MouseButton.Middle } click)
-                {
-                    button.AcceptEvent();
-                    CancelAutoWalk();
-                    if (!CanAcceptMapInput()) return;
-                    if (click.ButtonIndex == MouseButton.Middle) ActivateQuickSlot(index);
-                    else PickQuickSlotItem(index);
-                }
-            };
-            toolbar.GetNode("QuickSlots").AddChild(button);
-            _quickSlotButtons[i] = button;
-            button.ConfigureShortcut(i == 0, last);
-        }
+            if (!HasActiveViewSession) return;
+            CancelAutoWalk();
+            if (CanAcceptMapInput()) ActivateQuickSlot(index);
+        };
+        _quickSlotBar.BindingRequested += (index, held) =>
+        {
+            if (!HasActiveViewSession) return;
+            CancelAutoWalk();
+            if (!CanAcceptMapInput()) return;
+            if (held) MenuDisplay.HeldFeedback();
+            PickQuickSlotItem(index);
+        };
         _toolIcons.AddRange([_searchButton.GetNode<TextureRect>("Icon"), wait.GetNode<TextureRect>("Icon"),
             toolbar.GetNode<TextureRect>("BackpackToolButton/Icon"), toolbar.GetNode<TextureRect>("BackpackToolButton/Arrow")]);
         SpdTypography.ApplyHud(_hud);
@@ -322,7 +307,7 @@ public partial class DungeonPage
         if (_dockDimmed == dimmed) return;
         _dockDimmed = dimmed;
         _inventory.SetDimmed(dimmed);
-        foreach (var slot in _quickSlotButtons) slot.SetDimmed(dimmed);
+        _quickSlotBar.SetDimmed(dimmed);
         foreach (var tool in _toolIcons)
             tool.SelfModulate = new Color(tool.SelfModulate, dimmed ? .4f : 1f);
     }

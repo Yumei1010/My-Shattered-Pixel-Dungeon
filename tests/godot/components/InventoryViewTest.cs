@@ -9,6 +9,17 @@ public sealed class InventoryViewTest : INativeTest
 {
     public string Name => "Inventory pane and window isolation, paging and gesture delivery";
 
+    internal static HeroSnapshot SampleHero()
+    {
+        var stone = new ItemSnapshot(42, "throwing_stone", "", "", ItemCategory.MissileWeapon,
+            3, 0, true, false, 0, "", true, false, false);
+        var bag = stone with { ItemId = 43, DefinitionId = ItemDefinitionId.VelvetPouch, Category = ItemCategory.Bag };
+        var seed = stone with { ItemId = 44, ContainerId = bag.ItemId, Category = ItemCategory.Seed };
+        return new HeroSnapshot(default, "warrior", "", 0, false, 10, 10, 1, 0, 10, 10, 12,
+            0, "", 0, 0, 0, 20, 0, 0, true, 0, 0, 0, 0, 1, "", 0, 0, 0, null, null,
+            [stone, bag, seed], 20, default, 0, 0, [], 0, null, AlchemyEnergy: 2);
+    }
+
     public async Task RunAsync(NativeTestContext context)
     {
         T Mount<T>(string name) where T : InventoryView
@@ -18,13 +29,10 @@ public sealed class InventoryViewTest : INativeTest
             return view;
         }
 
-        var stone = new ItemSnapshot(42, "throwing_stone", "", "", ItemCategory.MissileWeapon,
-            3, 0, true, false, 0, "", true, false, false);
-        var bag = stone with { ItemId = 43, DefinitionId = ItemDefinitionId.VelvetPouch, Category = ItemCategory.Bag };
-        var seed = stone with { ItemId = 44, ContainerId = bag.ItemId, Category = ItemCategory.Seed };
-        var hero = new HeroSnapshot(default, "warrior", "", 0, false, 10, 10, 1, 0, 10, 10, 12,
-            0, "", 0, 0, 0, 20, 0, 0, true, 0, 0, 0, 0, 1, "", 0, 0, 0, null, null,
-            [stone, bag, seed], 20, default, 0, 0, [], 0, null, AlchemyEnergy: 2);
+        var hero = SampleHero();
+        var stone = hero.Backpack[0];
+        var bag = hero.Backpack[1];
+        var seed = hero.Backpack[2];
         var pane = Mount<InventoryPaneView>("inventory_pane");
         var window = Mount<InventoryWindowView>("inventory_window");
         var events = new List<string>();

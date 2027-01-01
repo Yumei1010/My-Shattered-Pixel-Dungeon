@@ -360,22 +360,6 @@ public partial class DungeonPage
         };
     }
 
-    private void BindQuickBagGesture(ItemSlotView slot, Action<int> select, Action<int> hold, MenuLayer owner)
-    {
-        slot.GestureStarted += () => BeginSlotGesture(slot, owner);
-        slot.GestureEnded += () => EndSlotGesture(slot);
-        slot.ItemSelected += id =>
-        {
-            if (slot.CanInteract && slot.ItemId == id && CanUseInventory(owner)) select(id);
-        };
-        slot.ItemHeld += id =>
-        {
-            if (!slot.CanInteract || slot.ItemId != id || !CanUseInventory(owner)) return;
-            MenuDisplay.HeldFeedback();
-            hold(id);
-        };
-    }
-
     private void BindHold(Button button, Action click, Action hold, Func<bool>? canHold = null, MenuLayer? owner = null)
     {
         bool suppressClick = false;

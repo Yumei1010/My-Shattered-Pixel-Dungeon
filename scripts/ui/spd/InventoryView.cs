@@ -5,7 +5,7 @@ using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
-/// <summary>两种背包共用的格子信号。只转发当前绑定，交互权限由页面判定。</summary>
+/// <summary>背包共用的格子信号。只转发当前绑定，交互权限由页面判定。</summary>
 public abstract partial class InventoryView : Panel
 {
     [Signal] public delegate void GestureStartedEventHandler(ItemSlotView slot);

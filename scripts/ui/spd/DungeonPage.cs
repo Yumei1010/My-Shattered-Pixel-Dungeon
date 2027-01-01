@@ -53,7 +53,7 @@ public partial class DungeonPage : Control
     private Label _levelBadge = null!;
     private Label _depthLabel = null!;
     private RichTextLabel _gameLogLabel = null!;
-    private readonly ItemSlotView[] _quickSlotButtons = new ItemSlotView[HeroQuickSlotsState.SlotCount];
+    private QuickSlotBarView _quickSlotBar = null!;
     private HBoxContainer _buffBar = null!;
     private PanelContainer _aimBannerPanel = null!;
     private Label _aimBannerLabel = null!;
@@ -935,7 +935,7 @@ public partial class DungeonPage : Control
                     OpenScrollTargetPicker(item);
                 else
                     UseOrChoose(item);
-                if (IsAimingMode) MarkAimSource(_quickSlotButtons[slotIndex], slotIndex);
+                if (IsAimingMode) MarkAimSource(_quickSlotBar.GetSlot(slotIndex), slotIndex);
                 return;
         }
     }
@@ -1186,29 +1186,9 @@ public partial class DungeonPage : Control
         RefreshLogDisplay();
     }
 
-    private void RefreshQuickSlotsUi(HeroSnapshot hero)
-    {
-        var slots = hero.QuickSlots;
-        for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
-        {
-            var btn = _quickSlotButtons[i];
-            string action = $"quickslot_{i + 1}";
-
-            if (slots.IsDefaultOrEmpty || i >= slots.Length || slots[i].Kind == QuickSlotBindingKind.Empty)
-            {
-                btn.RenderShortcut(null, null, hero, null);
-                string caption = DesktopBindings.Actions.First(b => b.Id == action).Caption;
-                SetHudHint(btn, MenuWidgets.TitleCase(caption) + DesktopBindings.Hint(action));
-                continue;
-            }
-
-            var slot = slots[i];
-            var bound = slot.Kind == QuickSlotBindingKind.Item ? OwnedItem(hero, slot.ItemId) : null;
-            var name = bound == null ? ItemName(slot.DefinitionId, slot.DisplayNameZh) : ItemTitle(bound, includeLevel: false);
-            SetHudHint(btn, MenuWidgets.TitleCase(name) + DesktopBindings.Hint(action));
-            btn.RenderShortcut(slot, bound, hero, _equipmentGlow.For(bound, hero));
-        }
-    }
+    private void RefreshQuickSlotsUi(HeroSnapshot hero) =>
+        _quickSlotBar.Render(hero, (slot, item) => item == null
+            ? ItemName(slot.DefinitionId, slot.DisplayNameZh) : ItemTitle(item, includeLevel: false), SetHudHint);
 
     private void OpenPauseMenu()
     {

@@ -220,7 +220,7 @@ public partial class DungeonPage
         if (item.BoundQuickSlot >= 0)
         {
             ShowAimTarget(item);
-            MarkAimSource(_quickSlotButtons[item.BoundQuickSlot], item.BoundQuickSlot);
+            MarkAimSource(_quickSlotBar.GetSlot(item.BoundQuickSlot), item.BoundQuickSlot);
         }
         else
         {

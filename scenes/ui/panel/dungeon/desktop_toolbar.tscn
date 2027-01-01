@@ -6,6 +6,8 @@
 
 [ext_resource type="Texture2D" path="res://resource/art/icons/compass.tres" id="compass"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/dungeon/quick_slot_bar.tscn" id="bar"]
+
 [sub_resource type="AtlasTexture" id="a0"]
 atlas = ExtResource("2")
 region = Rect2(44, 0, 20, 26)
@@ -51,10 +53,7 @@ alignment = 2
 theme_override_constants/separation = 0
 size_flags_horizontal = 8
 
-[node name="QuickSlots" parent="." type="HBoxContainer"]
-
-size_flags_vertical = 8
-theme_override_constants/separation = 0
+[node name="QuickSlots" parent="." instance=ExtResource("bar")]
 
 [node name="SearchToolButton" parent="." type="Button"]
 custom_minimum_size = Vector2(20,26)

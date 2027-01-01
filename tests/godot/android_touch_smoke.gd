@@ -78,6 +78,8 @@ func _run() -> void:
 		return
 	await create_timer(.4).timeout
 	var turn := int(dungeon.get("LiveTurnCount"))
+	if not await _check_quick_views(dungeon, turn):
+		return
 	if not await _tap(dungeon, "WaitToolButton"):
 		return
 	if not await _wait_for_touch_turn(dungeon, turn + 1):
@@ -135,8 +137,41 @@ func _run() -> void:
 		return
 	current_scene.queue_free()
 	await _wait_frames(8)
-	print("PASS android touch: catalog -> warrior -> wait -> pinch -> move -> drag -> UI scale -> journal -> save -> resume, viewport=", root.get_visible_rect())
+	print("PASS android touch: catalog -> warrior -> shortcuts -> wait -> pinch -> move -> drag -> UI scale -> journal -> save -> resume, viewport=", root.get_visible_rect())
 	quit(0)
+
+
+func _check_quick_views(dungeon: Node, turn: int) -> bool:
+	# 长按松手后选物仍应打开，触摸窗外取消不能传到地图。
+	var prompt := dungeon.find_child("SelectionPrompt", true, false) as Control
+	if prompt == null:
+		_fail("Missing inventory selection prompt.")
+		return false
+	for target in ["QuickSlotButton_1", "BackpackToolButton"]:
+		var button := _find_button(dungeon, target)
+		if button == null or not _check_in_bounds(button, target): return false
+		var point := button.get_screen_transform() * (button.size * .5)
+		await _finger(0, point, true)
+		await create_timer(.65).timeout
+		await _finger(0, point, false)
+		await _wait_frames(5)
+		if target == "QuickSlotButton_1":
+			if not prompt.is_visible_in_tree() and not dungeon.has_node("InventoryWindow"):
+				_fail("Touch hold did not open shortcut binding.")
+				return false
+		else:
+			var slot := _find_button(dungeon, "QuickBagSlot0")
+			if slot == null or not _check_in_bounds(slot, "QuickBagSlot0"): return false
+			if not slot.is_visible_in_tree() or slot.size != Vector2(16, 20) or slot.get_node("Background").size != slot.size:
+				_fail("Quick bag touch bounds do not match the slot background.")
+				return false
+		await _touch(Vector2(60, 60))
+		await _wait_frames(6)
+		if prompt.is_visible_in_tree() or dungeon.has_node("InventoryWindow") or dungeon.has_node("QuickBag") \
+				or dungeon.get("LiveTurnCount") != turn or dungeon.get("IsAimingMode") or dungeon.get("HasAutoWalkTarget"):
+			_fail("Touch cancellation leaked an action or left a picker open: " + target)
+			return false
+	return true
 
 
 func _check_catalog(page: Control, title: bool) -> bool:

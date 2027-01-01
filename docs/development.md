@@ -56,7 +56,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 
 | 脚本 | 检查内容 | 成功标记 |
 | --- | --- | --- |
-| `tests/godot/android_touch_smoke.gd` | 2400×1080 模拟触摸，单步、拖动、保存与续局 | `PASS android touch:` |
+| `tests/godot/android_touch_smoke.gd` | 2400×1080 模拟触摸，快捷栏与快捷背包长按和取消、单步、拖动、保存与续局 | `PASS android touch:` |
 | `tests/godot/desktop_ui_smoke.gd` | 标题、选英雄、地牢行动、保存挂起、续局与结束 | `DESKTOP UI SMOKE PASS` |
 | 同脚本加 `-- --sewer-death --death-title` | 死亡结算重开、返回标题、空档选人 | `P5-01 DEATH TITLE PASS` |
 | 同脚本图形模式加 `--verbose`，分别传 `-- --quit-dungeon`、`-- --close-dungeon` | 地牢菜单打开和关闭两种状态下重复请求关闭窗口。需启用音乐，可用 Dummy 驱动。核对完整进程输出 | `P5-01 DUNGEON STOP PASS` 且无资源或实例泄漏 |
@@ -169,18 +169,27 @@ DungeonPage                           spd/dungeon_page.tscn
 
 在编辑器里打开 [item_slot.tscn](../scenes/ui/component/dungeon/item_slot.tscn)。根节点是挂有 [ItemSlotView](../scripts/ui/spd/ItemSlotView.cs) 的 Button。格子入树后调用 `Render(item)` 就能显示基础图标、数量、力量和等级。实际背包还传入英雄快照与装备光效，按当前装备和识别状态补齐显示。
 
-### 两种背包如何接收物品格信号
+### 背包如何接收物品格信号
 
 - [常驻背包场景](../scenes/ui/panel/dungeon/inventory_pane.tscn) 挂载 [InventoryPaneView](../scripts/ui/spd/InventoryPaneView.cs)。`Render` 按英雄快照更新装备栏、物品网格、水袋、货币和选物提示。点子袋或按 F1 到 F5 发出 `BagRequested`，页面处理瞄准打断并记住页签，再刷新背包。
 - [选物弹窗场景](../scenes/ui/panel/dungeon/inventory_window.tscn) 挂载 [InventoryWindowView](../scripts/ui/spd/InventoryWindowView.cs)。每次打开时调用一次 `Bind`。切页复用 `GridContainer` 中的 25 个格子，发出 `BagChanged` 让页面记住选择。装备顺序、容器排序和水袋归属见 [InventoryLayout](../scripts/ui/spd/InventoryLayout.cs)。
+- [快捷背包场景](../scenes/ui/panel/dungeon/quick_bag.tscn) 挂载 [QuickBagView](../scripts/ui/spd/QuickBagView.cs)。长按背包按钮或 I 打开。`Collect` 按装备、随身物品顺序筛选，指定子袋时只列出袋内物品。`Bind` 创建格子，`Place` 在入树后调整大小与位置，每行最多 14 格。长按显示操作菜单，点按交给页面执行首选动作。
 
 以弹窗选物为例，可以沿下面三步跟踪一次点击。
 
 1. `ItemSlotView` 在点按时发出 `ItemSelected(itemId)`，可长按的格子按住 0.5 秒后发出 `ItemHeld(itemId)`。切页、移出、隐藏或退树会取消按压，长按松手不会再次选中。
 2. [InventoryView](../scripts/ui/spd/InventoryView.cs) 核对格子归属、可用状态和实例号，把来源格子与实例号一起转发给页面。[BindInventoryView](../scripts/ui/spd/DungeonPage.Input.cs) 处理 `GestureStarted` 和 `GestureEnded`，协调自动行走、顶层窗口和输入打断。
-3. [ShowBagWindow](../scripts/ui/spd/DungeonPage.Inventory.cs) 校验选物会话，从原快照找回物品并交给 `ChooseItem`。炼金可用数量只影响显示和长按预览。业务命令由本次选物的回调提交。快捷栏和复活保留位仍用原生按钮处理空格点击。
+3. [ShowBagWindow](../scripts/ui/spd/DungeonPage.Inventory.cs) 校验选物会话，从原快照找回物品并交给 `ChooseItem`。炼金可用数量只影响显示和长按预览。业务命令由本次选物的回调提交。复活保留位仍用原生按钮处理空格点击。
 
-[格子测试](../tests/godot/components/ItemSlotViewTest.cs) 和[背包场景测试](../tests/godot/components/InventoryViewTest.cs) 随[组件测试宿主](components.md#验证)运行。[背包回放](#p5-08-背包与炼金复跑)用 `--case select --case window --case pages --case hold --case liquid-metal --case cancel --case holster` 检查实际输入与命令次数。
+### 快捷栏如何使用槽号
+
+[QuickSlotBarView](../scripts/ui/spd/QuickSlotBarView.cs) 对应 [quick_slot_bar.tscn](../scenes/ui/panel/dungeon/quick_slot_bar.tscn)。在编辑器中打开它可以看到六个格子和左、中、右三种边框。每格复用 `ItemSlotView` 的长按计时，但空格也可操作，所以快捷栏按从 0 开始的槽号发送请求。
+
+- 点按或鼠标中键发出 `ActivationRequested(index)`。页面读取当前绑定，空槽进入选物，已绑定格交给对应物品的使用流程。
+- 长按或鼠标右键发出 `BindingRequested(index, held)`。页面只在长按时提供触觉反馈。重绑、失焦或离开场景会取消正在进行的按压。
+- 从 [DungeonPage.Hud.cs](../scripts/ui/spd/DungeonPage.Hud.cs) 跟踪两种请求。页面校验会话与输入权限，负责发出命令和标记瞄准来源。快捷栏与快捷背包之间无需相互查找节点。
+
+[格子测试](../tests/godot/components/ItemSlotViewTest.cs)、[背包场景测试](../tests/godot/components/InventoryViewTest.cs) 和[快捷栏与快捷背包测试](../tests/godot/components/QuickViewsTest.cs) 随[组件测试宿主](components.md#验证)运行。[背包回放](#p5-08-背包与炼金复跑)用 `--case select --case window --case pages --case hold --case quick-bag --case liquid-metal --case cancel --case holster` 检查实际输入与命令次数。
 
 ## 在 Godot 中调整标题页
 

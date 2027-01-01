@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/spd/QuickSlotBarView.cs" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/dungeon/item_slot.tscn" id="slot"]
+[ext_resource type="Texture2D" path="res://assets/shattered/interfaces/toolbar.png" id="atlas"]
+
+[sub_resource type="StyleBoxTexture" id="left"]
+texture = ExtResource("atlas")
+region_rect = Rect2(86, 0, 20, 24)
+
+[sub_resource type="StyleBoxTexture" id="middle"]
+texture = ExtResource("atlas")
+region_rect = Rect2(88, 0, 18, 24)
+
+[sub_resource type="StyleBoxTexture" id="right"]
+texture = ExtResource("atlas")
+region_rect = Rect2(106, 0, 19, 24)
+
+[node name="QuickSlots" type="HBoxContainer"]
+script = ExtResource("script")
+size_flags_vertical = 8
+theme_override_constants/separation = 0
+
+[node name="QuickSlotButton_1" parent="." instance=ExtResource("slot")]
+custom_minimum_size = Vector2(20, 24)
+layout_mode = 2
+theme_override_styles/normal = SubResource("left")
+theme_override_styles/hover = SubResource("left")
+theme_override_styles/pressed = SubResource("left")
+flat = false
+
+[node name="QuickSlotButton_2" parent="." instance=ExtResource("slot")]
+custom_minimum_size = Vector2(18, 24)
+layout_mode = 2
+theme_override_styles/normal = SubResource("middle")
+theme_override_styles/hover = SubResource("middle")
+theme_override_styles/pressed = SubResource("middle")
+flat = false
+
+[node name="QuickSlotButton_3" parent="." instance=ExtResource("slot")]
+custom_minimum_size = Vector2(18, 24)
+layout_mode = 2
+theme_override_styles/normal = SubResource("middle")
+theme_override_styles/hover = SubResource("middle")
+theme_override_styles/pressed = SubResource("middle")
+flat = false
+
+[node name="QuickSlotButton_4" parent="." instance=ExtResource("slot")]
+custom_minimum_size = Vector2(18, 24)
+layout_mode = 2
+theme_override_styles/normal = SubResource("middle")
+theme_override_styles/hover = SubResource("middle")
+theme_override_styles/pressed = SubResource("middle")
+flat = false
+
+[node name="QuickSlotButton_5" parent="." instance=ExtResource("slot")]
+custom_minimum_size = Vector2(18, 24)
+layout_mode = 2
+theme_override_styles/normal = SubResource("middle")
+theme_override_styles/hover = SubResource("middle")
+theme_override_styles/pressed = SubResource("middle")
+flat = false
+
+[node name="QuickSlotButton_6" parent="." instance=ExtResource("slot")]
+custom_minimum_size = Vector2(19, 24)
+layout_mode = 2
+theme_override_styles/normal = SubResource("right")
+theme_override_styles/hover = SubResource("right")
+theme_override_styles/pressed = SubResource("right")
+flat = false

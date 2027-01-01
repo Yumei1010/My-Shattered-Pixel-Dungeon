@@ -11,6 +11,7 @@ public sealed partial class ItemSlotView : Button
 {
     [Signal] public delegate void ItemSelectedEventHandler(int itemId);
     [Signal] public delegate void ItemHeldEventHandler(int itemId);
+    [Signal] public delegate void ShortcutPressedEventHandler(bool held);
     [Signal] public delegate void GestureStartedEventHandler();
     [Signal] public delegate void GestureEndedEventHandler();
 
@@ -20,7 +21,7 @@ public sealed partial class ItemSlotView : Button
     private ColorRect _background = null!;
     private Label _badge = null!, _strength = null!, _upgrade = null!;
     private CanvasItem[] _foreground = [];
-    private bool _nativeButton, _canHold, _suppressClick, _pressing;
+    private bool _nativeButton, _shortcut, _canHold, _suppressClick, _pressing;
     private PressDelay _delay;
     private Material? _glow;
 
@@ -40,7 +41,7 @@ public sealed partial class ItemSlotView : Button
         ButtonUp += EndGesture;
         MouseExited += CancelGesture;
         VisibilityChanged += OnVisibilityChanged;
-        Pressed += SelectItem;
+        Pressed += () => CompleteGesture(held: false);
     }
 
     public override void _ExitTree() => CancelGesture();
@@ -50,7 +51,7 @@ public sealed partial class ItemSlotView : Button
         if (!IsVisibleInTree()) CancelGesture();
     }
 
-    internal bool CanInteract => !_nativeButton && ItemId.HasValue && !Disabled && IsVisibleInTree() && !IsQueuedForDeletion();
+    internal bool CanInteract => !_nativeButton && (_shortcut || ItemId.HasValue) && !Disabled && IsVisibleInTree() && !IsQueuedForDeletion();
 
     private void BeginGesture()
     {
@@ -89,11 +90,15 @@ public sealed partial class ItemSlotView : Button
         }
     }
 
-    private void SelectItem()
+    private void CompleteGesture(bool held)
     {
-        if (_suppressClick || !CanInteract || ItemId is not int id) return;
-        EndGesture();
-        if (ItemId == id && CanInteract) EmitSignal(SignalName.ItemSelected, id);
+        if (_suppressClick || !CanInteract) return;
+        var id = ItemId;
+        if (held) CancelGesture();
+        else EndGesture();
+        if (!CanInteract || ItemId != id) return;
+        if (_shortcut) EmitSignal(SignalName.ShortcutPressed, held);
+        else if (id.HasValue) EmitSignal(held ? SignalName.ItemHeld : SignalName.ItemSelected, id.Value);
     }
 
     public override void _Process(double delta)
@@ -104,14 +109,12 @@ public sealed partial class ItemSlotView : Button
             CancelGesture();
             return;
         }
-        if (!_delay.Advance(delta) || ItemId is not int id) return;
-        CancelGesture();
-        if (ItemId == id && CanInteract) EmitSignal(SignalName.ItemHeld, id);
+        if (_delay.Advance(delta)) CompleteGesture(held: true);
     }
 
     internal void ShowAim(bool visible) => _aim.Visible = visible;
 
-    // 复活保留位和快捷栏需要响应空槽。只使用格子外观，手势由各自的原生按钮处理。
+    // 复活保留位只使用格子外观，手势由原生按钮处理。
     internal void UseButtonFrame()
     {
         _nativeButton = true;
@@ -150,7 +153,8 @@ public sealed partial class ItemSlotView : Button
     // 快捷栏按固定槽号响应操作，即使为空也可长按绑定。由工具栏管理输入。
     internal void ConfigureShortcut(bool first, bool last)
     {
-        UseButtonFrame();
+        _shortcut = _canHold = true;
+        _background.Hide();
         _badge.Position = new(first ? 2 : 0, 2);
         _typeIcon.Position += new Vector2(last ? -3 : -2, 2);
         _upgrade.Position -= new Vector2(last ? 3 : 2, 2);
@@ -158,8 +162,9 @@ public sealed partial class ItemSlotView : Button
 
     internal void RenderShortcut(QuickSlotSnapshot? slot, ItemSnapshot? bound, HeroSnapshot hero, Material? glow)
     {
+        CancelGesture();
         _glyph.Visible = slot != null;
-        _glyph.Material = glow;
+        _glyph.Material = _glow = glow;
         _glyph.Texture = slot == null ? null : SpdUiAtlas.GetItemSprite(slot.SpriteRect);
         ItemIconEmitter.Bind(_glyph, bound);
         string badge = bound != null ? SlotBadgeText(bound, hero) : slot?.Kind == QuickSlotBindingKind.Waterskin

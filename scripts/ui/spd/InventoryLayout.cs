@@ -7,6 +7,10 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 internal static class InventoryLayout
 {
+    internal static ItemSnapshot? OwnedItem(HeroSnapshot hero, int id) =>
+        EquipmentSlots(hero).FirstOrDefault(item => item?.ItemId == id)
+        ?? hero.Backpack.FirstOrDefault(item => item.ItemId == id);
+
     // 原版 Generator.Category.order 对容器按图集编号排序，不能取获得顺序。
     internal static IEnumerable<ItemSnapshot> OrderedBags(HeroSnapshot hero) =>
         hero.Backpack.Where(i => i.Category == ItemCategory.Bag).OrderBy(i => i.SpriteRect.Y).ThenBy(i => i.SpriteRect.X);

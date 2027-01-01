@@ -22,9 +22,7 @@ public partial class DungeonPage
     private double _hoverTime;
     private sealed record ItemAction(string Key, string Caption, Action Execute, bool Primary = false, bool Enabled = true);
 
-    private static ItemSnapshot? OwnedItem(HeroSnapshot hero, int id) =>
-        EquipmentSlots(hero).FirstOrDefault(item => item?.ItemId == id)
-        ?? hero.Backpack.FirstOrDefault(item => item.ItemId == id);
+    private static ItemSnapshot? OwnedItem(HeroSnapshot hero, int id) => InventoryLayout.OwnedItem(hero, id);
 
     private void BindInventoryPane()
     {

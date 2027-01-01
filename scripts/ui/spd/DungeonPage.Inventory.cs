@@ -40,7 +40,7 @@ public partial class DungeonPage
         int index = 0;
         foreach (var quick in snap.Hero.QuickSlots)
         {
-            if (!_quickSlotButtons[quick.SlotIndex].Visible) continue;
+            if (!_quickSlotBar.GetSlot(quick.SlotIndex).Visible) continue;
             if (quick.Kind == QuickSlotBindingKind.Empty ||
                 quick.Kind == QuickSlotBindingKind.Item && quick.ItemId == id ||
                 quick.Kind == QuickSlotBindingKind.Waterskin && item == null)
@@ -163,7 +163,6 @@ public partial class DungeonPage
         var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<ItemSlotView>();
         slot.Name = name;
         slot.Theme = _inventory.Theme;
-        // 导出的场景会缓存常驻格的 17×24 最小尺寸。入树后再缩小，避免快捷格重叠。
         host.AddChild(slot);
         slot.CustomMinimumSize = size;
         slot.Size = size;
@@ -186,55 +185,37 @@ public partial class DungeonPage
         if (!CanAcceptMapInput() || _latestSnapshot is not { } snap || CancelSelection()) return;
         var hero = snap.Hero;
         if (bag != null && !ReferenceEquals(bag, OwnedItem(hero, bag.ItemId))) return;
-        var carried = hero.Backpack.Where(i => (bag == null || i.ContainerId == bag.ItemId) && i.QuickSlottable &&
-            i.Category is not (ItemCategory.Bag or ItemCategory.Artifact)).Cast<ItemSnapshot?>();
-        if (!hero.WaterskinLost && (bag == null || bag.ItemId == WaterskinPage(hero))) carried = carried.Prepend(null);
-        carried = carried.OrderBy(i => DisplayOrder(i?.Category ?? ItemCategory.Potion));
-        var equipment = bag == null ? EquipmentSlots(hero).OfType<ItemSnapshot>().Where(i => i.QuickSlottable)
-            .OrderBy(i => DisplayOrder(i.Category)).ToArray() : [];
-        var items = equipment.Cast<ItemSnapshot?>().Concat(carried).ToArray();
-        if (items.Length == 0) return;
+        var contents = QuickBagView.Collect(hero, bag);
+        if (contents.Items.Length == 0) return;
         InterruptInput();
         var source = bag != null ? hero.QuickSlots.FirstOrDefault(q => q.ItemId == bag.ItemId) : null;
         var layer = MenuLayer.Open(this, "QuickBag");
-        string title = T("windows.wndquickbag.title");
-        int cols = Math.Min(items.Length, 14);
-        var titleFont = SpdTypography.DialogFont(8);
-        float width = Math.Max(cols * 17 - 1, titleFont.GetStringSize(title, fontSize: 8).X);
-        int rows = (items.Length + cols - 1) / cols;
-        int slotHeight = Math.Clamp(((int)layer.Surface.Size.Y - 100) / rows - 1, 16, 20);
-        int height = 9 + rows * (slotHeight + 1);
-        var panel = layer.PanelView("dungeon/quick_bag");
-        panel.Size = new(width + 12, height + 12);
+        var panel = UiScenes.Create<QuickBagView>("panel/dungeon/quick_bag");
         layer.Mount(panel);
-        void Place()
-        {
-            float center = bag != null && _inventory.Visible
-                ? _inventory.GetGlobalRect().GetCenter().X / layer.Surface.Scale.X : layer.Surface.Size.X / 2;
-            float left = Math.Clamp(center - panel.Size.X / 2, 0, Math.Max(0, layer.Surface.Size.X - panel.Size.X));
-            panel.Position = new Vector2(left, layer.Surface.Size.Y - 24 - panel.Size.Y).Round();
-        }
+        panel.Bind(contents);
+        void Place() => panel.Place(layer.Surface.Size, bag != null && _inventory.Visible
+            ? _inventory.GetGlobalRect().GetCenter().X / layer.Surface.Scale.X : layer.Surface.Size.X / 2);
         layer.Resized += Place;
         Place();
-        Caption(panel, "Title", title, dialog: true).Size = new(width, 10);
-        foreach (var (index, item) in items.Index())
+        bool Current() => HasActiveViewSession && ReferenceEquals(_latestSnapshot, snap);
+        BindInventoryView(panel, (slot, id) =>
         {
-            var slot = WindowSlot(panel, "QuickBagSlot" + index, item, item == null,
-                new(6 + index % cols * 17, 16 + index / cols * (slotHeight + 1)), new(16, slotHeight), equipped: index < equipment.Length);
-            BindQuickBagGesture(slot, _ =>
+            if (!Current()) return;
+            var item = OwnedItem(hero, id);
+            if (item == null && id != HeroIntent.WaterskinQuickSlotItemId) return;
+            layer.Close();
+            var primary = ItemActions(hero, item).FirstOrDefault(a => a.Primary);
+            if (primary == null) ShowItemActions(snap, item);
+            else if (primary.Enabled)
             {
-                if (!ReferenceEquals(_latestSnapshot, snap)) return;
-                layer.Close();
-                var primary = ItemActions(hero, item).FirstOrDefault(a => a.Primary);
-                if (primary == null) ShowItemActions(snap, item);
-                else if (primary.Enabled)
-                {
-                    primary.Execute();
-                    if (IsAimingMode && source != null)
-                        MarkAimSource(_quickSlotButtons[source.SlotIndex], source.SlotIndex);
-                    else AimWithoutSource();
-                }
-            }, _ => ShowItemActions(snap, item, parentBag: layer), layer);
-        }
+                primary.Execute();
+                if (IsAimingMode && source != null)
+                    MarkAimSource(_quickSlotBar.GetSlot(source.SlotIndex), source.SlotIndex);
+                else AimWithoutSource();
+            }
+        }, (slot, id) =>
+        {
+            if (Current()) ShowItemActions(snap, slot.DisplayItem, parentBag: layer);
+        }, layer);
     }
 }
