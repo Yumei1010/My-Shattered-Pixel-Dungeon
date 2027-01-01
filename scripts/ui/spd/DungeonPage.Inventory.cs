@@ -163,10 +163,11 @@ public partial class DungeonPage
         var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<ItemSlotView>();
         slot.Name = name;
         slot.Theme = _inventory.Theme;
+        // 导出的场景会缓存常驻格的 17×24 最小尺寸。入树后再缩小，避免快捷格重叠。
+        host.AddChild(slot);
         slot.CustomMinimumSize = size;
         slot.Size = size;
         slot.Position = at;
-        host.AddChild(slot);
         SetSlot(slot, item, water, equipped);
         return slot;
     }

@@ -247,6 +247,12 @@ func _quick_bag() -> bool:
 	await _capture("quick")
 	if not _check(pane.visible and _btn("QuickBagSlot0").get_node("Badge").text == "3"
 			and not page.find_child("QuickBagSlot3", true, false), "Quick bag items"): return false
+	# 一行三个格子，检查按钮命中区域、底色和格间的一个逻辑像素。
+	for i in 3:
+		var slot := _btn("QuickBagSlot" + str(i))
+		var expected := Rect2(6 + 17 * i, 16, 16, 20)
+		if not _check(slot.get_rect() == expected and slot.get_node("Background").get_rect() == Rect2(Vector2.ZERO, expected.size),
+				"Quick bag slot %d bounds %s, expected %s" % [i, slot.get_rect(), expected]): return false
 	if not _check_badges(_btn("QuickBagSlot0")): return false
 	await _hold(_btn("QuickBagSlot0"))
 	await _capture("details")

@@ -35,9 +35,11 @@ func _run() -> void:
 	var fade := page.find_child("FadeButton", true, false) as Button
 	var settings := page.find_child("SettingsButton", true, false) as Button
 	var background := page.get_node("TitleBackground") as Control
+	if not _check(background.get_rect().is_equal_approx(Rect2(Vector2.ZERO, page.size)), "Title background must fill the initial viewport."):
+		return
 	var moving_sprite: TextureRect
 	for child in background.get_children():
-		if child is TextureRect:
+		if child is TextureRect and child.texture is AtlasTexture:
 			moving_sprite = child
 			break
 	if not _check(fade != null and settings != null and moving_sprite != null, "Title preview controls or background are missing."):
@@ -278,6 +280,11 @@ func _capture(label: String) -> void:
 func _verify_editor_layout() -> bool:
 	# Check the serialized layout before any _Ready callback can build or repair it.
 	var page := (load(TITLE_SCENE) as PackedScene).instantiate()
+	# 仅指定子场景根锚点时，父场景重新打包可能写回左上角预设。
+	var backdrop := page.get_node_or_null("TitleBackground") as Control
+	if backdrop == null or backdrop.anchors_preset != Control.PRESET_FULL_RECT:
+		page.free()
+		return _check(false, "Title page must preserve the background full-rect preset on export.")
 	var menu := page.get_node_or_null("UiLayer") as Control
 	var valid := menu != null and not menu.scene_file_path.is_empty()
 	if valid:
