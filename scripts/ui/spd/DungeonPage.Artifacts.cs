@@ -319,7 +319,7 @@ public partial class DungeonPage
     {
         const string key = "windows.wndclericspells.";
         var layer = MenuLayer.Open(this, "ArtifactChoice");
-        var panel = InventoryDialog(layer, 132, 66);
+        var panel = InventoryDialog(layer, "spells", 132, 66);
         if (info) Art(panel, "info", 6, 6, 16);
         else InventoryIcon(panel, item.SpriteRect, 6, 6);
         DialogTitle(panel, TitleCase(T(key + (info ? "info_title" : "cast_title"))), 25, 6, 82, 16,
@@ -335,10 +335,10 @@ public partial class DungeonPage
         if (info) InventoryIcon(toggle, item.SpriteRect, 0, 0);
         else Art(toggle, "info", 0, 0, 16);
         string help = info ? "info_desc" : OS.HasFeature("android") || OS.HasFeature("ios") ? "cast_desc_mobile" : "cast_desc_desktop";
-        var message = Rich(panel, T(key + help));
+        var message = BindBody(panel.GetNode<RichTextLabel>("SpellList"), T(key + help));
         message.Position = new(6, 25);
         message.Size = new(120, 1);
-        var row = Put(panel, new Control(), 6, 40, 120, 20);
+        var row = panel.GetNode<Control>("SpellRow");
         void Layout()
         {
             float y = 28 + message.GetContentHeight();
@@ -433,10 +433,10 @@ public partial class DungeonPage
     {
         const string key = "items.artifacts.driedrose$wndghosthero.";
         var layer = MenuLayer.Open(this, "ArtifactPicker");
-        var panel = InventoryDialog(layer, 128, 100);
+        var panel = InventoryDialog(layer, "outfit", 128, 100);
         InventoryIcon(panel, rose.SpriteRect, 6, 6);
         DialogTitle(panel, T(key + "title"), 25, 6, 97, 16, HorizontalAlignment.Left);
-        var body = Rich(panel, HeroEffectText.Format(T(key + "desc"), GhostEquipmentRules.Strength(rose.Level)));
+        var body = BindBody(panel.GetNode<RichTextLabel>("Description"), HeroEffectText.Format(T(key + "desc"), GhostEquipmentRules.Strength(rose.Level)));
         body.Position = new(6, 24);
         body.FitContent = false;
         body.ScrollActive = true;

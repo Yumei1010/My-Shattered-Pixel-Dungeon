@@ -66,8 +66,7 @@ internal static partial class MenuLibrary
             {
                 heading = Row(rows, 8.5f);
                 line = Row(rows, 17);
-                Put(heading, new ColorRect { Color = new Color("222222"), MouseFilter = Control.MouseFilterEnum.Ignore },
-                    107, 0, 1, 26);
+                Divider(heading, 107, 0, 1, 26);
             }
             string prefix = "journal.document." + books[book];
             int count = Count(book);

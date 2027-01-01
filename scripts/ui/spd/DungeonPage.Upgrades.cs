@@ -14,32 +14,6 @@ public partial class DungeonPage
     private sealed record UpgradeReturn(long Session, RequestId Request, int Target, int Source, int? RemainingCrystals = null);
     private UpgradeReturn? _upgradeReturn;
 
-    private Panel InventoryDialog(MenuLayer layer, int width, int height, bool centerOnScreen = false)
-    {
-        var panel = Box(layer.Surface, "window", 0, 0, width, height);
-        layer.Mount(panel);
-        void Place()
-        {
-            var surface = layer.Surface;
-            var center = !centerOnScreen && _inventory.IsVisibleInTree()
-                ? surface.GetGlobalTransform().AffineInverse() * _inventory.GetGlobalRect().GetCenter() : surface.Size / 2;
-            var margin = Vector2.One * 3;
-            panel.Position = (center - panel.Size / 2).Clamp(margin, (surface.Size - panel.Size - margin).Max(margin)).Round();
-        }
-        panel.Resized += Place;
-        layer.Resized += Place;
-        Place();
-        return panel;
-    }
-
-    private static TextureRect InventoryIcon(Control panel, ItemSpriteRect rect, float x, float y)
-    {
-        var icon = Art(panel, "backpack", x, y, 16);
-        icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-        icon.Texture = SpdUiAtlas.GetItemSprite(rect);
-        return icon;
-    }
-
     private void ConfirmDiscard(DungeonViewSnapshot snap, PendingScroll reading)
     {
         var def = ItemCatalog.Get(reading.DefinitionId);
@@ -118,17 +92,16 @@ public partial class DungeonPage
         int left = (paid ? 1 : 0) + (supply?.Quantity ?? 0);
         var wand = target.WandInfo;
         bool staff = target.DefinitionId == MagesStaff;
-        var panel = InventoryDialog(layer, 132, 96);
+        var panel = InventoryDialog(layer, "upgrade_preview", 132, 96);
         var sprite = infusion?.SpriteRect ?? ItemCatalog.Get(ScrollUpgrade).SpriteRect;
         InventoryIcon(panel, sprite, 5, 5);
-        DialogTitle(panel, T(key + "title"), 23, 5, 103, 16, HorizontalAlignment.Left);
+        var heading = panel.GetNode<Label>("ItemTitle");
+        heading.Position = new(23, 5);
+        heading.Size = new(103, 16);
+        FitTitle(heading, T(key + "title"));
         string message = T(key + "desc");
         if (left > 1) message += "\n" + HeroEffectText.Format(T(key + "remaining"), left);
-        var viewport = Put(panel, new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever
-        }, 6, 22, 120, 48);
+        var viewport = panel.GetNode<ScrollContainer>("Choices");
         var rows = Rows(viewport);
         Rich(rows, message);
         var icons = Row(rows, 20);
@@ -136,9 +109,8 @@ public partial class DungeonPage
         for (int i = 0; i < 2; i++)
         {
             int level = i == 0 ? current : next;
-            var tile = new ColorRect { Position = new(66 + i * 30, 1), Size = new(18, 18), Color = tileColor,
-                MouseFilter = Control.MouseFilterEnum.Ignore };
-            icons.AddChild(tile);
+            var tile = Divider(icons, 66 + i * 30, 1, 18, 18);
+            tile.Color = tileColor;
             InventoryIcon(tile, target.SpriteRect, 1, 1);
             var color = !target.FullyIdentified && i == 0 ? Colors.White :
                 new Color(target.Bonuses.CurseInfused ? "8800ff" : "44ff44");

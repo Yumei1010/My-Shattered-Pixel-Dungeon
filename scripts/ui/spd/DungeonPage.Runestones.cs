@@ -39,13 +39,13 @@ public partial class DungeonPage
         if (guesses.Length == 0) return;
         var group = target.Category switch { ItemCategory.Ring => "rings", ItemCategory.Scroll => "scrolls", _ => "potions" };
         var layer = MenuLayer.Open(this, "StoneOption");
-        var panel = InventoryDialog(layer, 132, 112);
+        var panel = InventoryDialog(layer, "stone_guess", 132, 112);
         // 标题与确认按钮沿用本局未知外观。候选只显示类型图标，不暴露本局颜色和种类的对应关系。
         InventoryIcon(panel, target.SpriteRect, 6, 6).StretchMode = TextureRect.StretchModeEnum.KeepCentered;
         var title = TitleCase(ItemTitle(target, includeLevel: false));
         int titleSize = GuessFontSize(title, 102);
         Text(panel, title, 24, 6, 102, 16, titleSize, SpdUiAtlas.TitleGold, HorizontalAlignment.Left, SpdTypography.DialogFont(titleSize));
-        var prompt = Rich(panel, T("items.stones.stoneofintuition$wndguess.text"));
+        var prompt = BindBody(panel.GetNode<RichTextLabel>("Description"), T("items.stones.stoneofintuition$wndguess.text"));
         prompt.Position = new(6, 24);
         prompt.Size = new(120, 10);
         int top = 25 + prompt.GetContentHeight();

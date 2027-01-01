@@ -35,12 +35,11 @@ public partial class DungeonPage
 
     private Panel GuidePanel(Workbench bench, Control root, int x, int y, int h, MenuLayer? window = null)
     {
-        var panel = Box(root, "toast", x, y, 134, h);
-        panel.Name = "AlchemyGuidePanel";
+        var panel = Put(root, UiScenes.Create<Panel>("panel/dungeon/alchemy_guide"), x, y, 134, h);
         var found = bench.Snapshot.Hero.Quests?.Pages ?? 0;
         bool Unlocked(int i) => (found & JournalPages.Unlock(AlchemyPage, i)) != 0;
-        var content = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
-            5, 42, 124, h - 47);
+        var content = panel.GetNode<ScrollContainer>("Recipes");
+        content.Size = new(124, h - 47);
         var rows = Rows(content);
         var tabs = new List<TextureRect>();
         void ShowPage(int page)
@@ -147,16 +146,11 @@ public partial class DungeonPage
             int gap = (width - used) / (i - start + 1), x = gap;
             for (int j = start; j < i; j++)
             {
-                if (j > start) Divider(x - gap / 2, 0, 1, 16);
+                if (j > start) Divider(row, x - gap / 2, 0, 1, 16);
                 GuideTile(row, bench, recipes[j], j, x, window);
                 x += recipes[j].Width + gap;
             }
-            if (i < recipes.Length) Divider(0, 16, width, 1);
-
-            void Divider(int left, int y, int w, int h) => Put(row, new ColorRect
-            {
-                Color = new Color("222222"), MouseFilter = MouseFilterEnum.Ignore
-            }, left, y, w, h);
+            if (i < recipes.Length) Divider(row, 0, 16, width, 1);
         }
     }
 

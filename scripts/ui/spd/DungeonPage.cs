@@ -556,14 +556,8 @@ public partial class DungeonPage : Control
 
     private void BuildAimBanner()
     {
-        _aimBannerPanel = new PanelContainer
-        {
-            Name = "AimBannerPanel",
-            Size = new Vector2(480f, 34f),
-            Visible = false,
-            TextureFilter = TextureFilterEnum.Nearest,
-            MouseFilter = MouseFilterEnum.Ignore
-        };
+        _aimBannerPanel = UiScenes.Create<PanelContainer>("panel/dungeon/aim_banner");
+        _aimBannerPanel.Hide();
         _aimBannerPanel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(
             SpdChromeType.ToastTrHeavy,
             pixelScale: 2,
@@ -572,10 +566,9 @@ public partial class DungeonPage : Control
             contentMarginY: 4f));
         AddChild(_aimBannerPanel);
 
-        _aimBannerLabel = SpdUiAtlas.CreatePixelLabel("瞄准中", 14, SpdUiAtlas.TitleGold, HorizontalAlignment.Center);
-        _aimBannerLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _aimBannerLabel.MouseFilter = MouseFilterEnum.Ignore;
-        _aimBannerPanel.AddChild(_aimBannerLabel);
+        _aimBannerLabel = _aimBannerPanel.GetNode<Label>("Prompt");
+        _aimBannerLabel.AddThemeFontOverride("font", SpdTypography.Text);
+        _aimBannerLabel.Text = MenuWidgets.Local("瞄准中", "瞄準中", "Aiming");
     }
 
     private void OnCanvasCellClicked(int targetCell)
@@ -1261,23 +1254,22 @@ public partial class DungeonPage : Control
         bool dead = _latestSnapshot is { IsGameOver: true };
         if (HasModalOpen()) return;
         CancelSelection();
-        int height = dead ? 98 : 54;
         var menu = MenuLayer.Open(this, "GameMenu");
-        var panel = MenuWidgets.Box(menu.Surface, "window", 0, 0, 132, height);
+        var panel = menu.PanelView(dead ? "dungeon/finished_menu" : "dungeon/pause");
         void Center() => panel.Position = ((menu.Surface.Size - panel.Size) / 2).Round();
         menu.Resized += Center;
         Center();
         menu.Mount(panel);
 
-        void AddAction(int y, string name, string key, string icon, Action action, Color? color = null, bool enabled = true)
+        void AddAction(string name, string key, string icon, Action action, Color? color = null, bool enabled = true)
         {
             var caption = MenuWidgets.T("windows.wndgame." + key);
-            var button = MenuWidgets.Btn(panel, name, "", 6, y, 120, 20, () =>
+            var button = MenuWidgets.BindButton(panel.GetNode<Button>(name), () =>
             {
                 if (menu.IsQueuedForDeletion()) return;
                 menu.Close();
                 action();
-            }, "red_button");
+            });
             var font = SpdTypography.DialogFont(9);
             float width = Math.Min(100, Mathf.Ceil(font.GetStringSize(caption, fontSize: 9).X) + 2);
             float left = (120 - 18 - width) / 2;
@@ -1290,20 +1282,20 @@ public partial class DungeonPage : Control
                 image.Modulate = label.Modulate = new Color(1, 1, 1, .3f);
             }
         }
-        AddAction(6, "DungeonSettingsButton", "settings", "prefs",
+        AddAction("DungeonSettingsButton", "settings", "prefs",
             () => SettingsMenu.Open(this, _musicPlayer, RefreshHudText, ClearHudMessages));
         if (dead)
         {
-            AddAction(28, "RestartMenuButton", "start", "enter",
+            AddAction("RestartMenuButton", "start", "enter",
                 () => LeaveFinishedRun(SpdSessionNavigation.Destination.Restart), SpdUiAtlas.TitleGold);
-            AddAction(50, "GameRankingsButton", "rankings", "rankings",
+            AddAction("GameRankingsButton", "rankings", "rankings",
                 () => LeaveFinishedRun(SpdSessionNavigation.Destination.Rankings));
-            AddAction(72, "GameOverTitleButton", "menu", "display_land",
+            AddAction("GameOverTitleButton", "menu", "display_land",
                 () => LeaveFinishedRun(SpdSessionNavigation.Destination.Title));
         }
         else
         {
-            AddAction(28, "SaveAndReturnButton", "menu", "display_land",
+            AddAction("SaveAndReturnButton", "menu", "display_land",
                 () => TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false),
                 enabled: _latestSnapshot?.Hero.Tutorial != true);
         }

@@ -41,11 +41,10 @@ public partial class DungeonPage
         if (cue.Kind == DungeonFeedbackKind.BossSlain && snapshot.Hero.IsAlive && _bossVictory == null)
         {
             _bannerElapsed = 0;
-            _bossVictory = Put(_hud, new TextureRect
-            {
-                Name = "BossSlainBanner", MouseFilter = MouseFilterEnum.Ignore,
-                Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.BannersTexture, 0, 157, 127, 68)
-            }, 0, 0, 127, 68);
+            _bossVictory = UiScenes.Add<TextureRect>(_hud, "component/common/sprite");
+            _bossVictory.Name = "BossSlainBanner";
+            _bossVictory.Texture = SpdUiAtlas.CreateAtlas(SpdUiAtlas.BannersTexture, 0, 157, 127, 68);
+            _bossVictory.Size = new(127, 68);
             // 只调整 HUD 内的顺序，暂停窗口及选物层始终在其上方。
             foreach (var badge in _badgeAnimations) badge.Icon.MoveToFront();
         }

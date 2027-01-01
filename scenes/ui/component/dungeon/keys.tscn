@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+
+[node name="Keys" type="Control"]
+mouse_filter = 2
+
+[node name="Key0" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Key1" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Key2" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Key3" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Key4" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Key5" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+expand_mode = 1

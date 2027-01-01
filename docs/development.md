@@ -65,6 +65,7 @@ dotnet build tests/random_kernel_compile/RandomKernelCompile.csproj
 | `tests/godot/asset_preview_smoke.gd` | 角色动画、图集、整数缩放、音频与页面重入 | `ASSET PREVIEW SMOKE PASS` |
 | `tests/godot/title_background_preview_smoke.gd` | 标题淡隐、恢复点击隔离、缩放与退出重入 | `TITLE BACKGROUND PREVIEW SMOKE PASS` |
 | `tests/godot/p5_navigation_smoke.gd` | 局外切页、开发预览、取消新建。紧接着另起进程加 `-- --cold` 验证设置恢复和坏档取消。只用 artifacts/p5/nav-test | `P5-01 RAPID NAVIGATION PASS`、`P5-01 COLD CORRUPT PASS` |
+| `tests/godot/ui_scenes_smoke.gd` | 独立装载、双实例隔离、按钮与文字主题、隐藏滚动条保留滚动 | `UI SCENES PASS` |
 | `tests/godot/menu_layers_smoke.gd` | 局外设置与语言、日志、职业页签、二级弹窗逐层返回 | `MENU LAYERS SMOKE PASS` |
 | `tools/assets/verify_shattered_slice.gd` | 原图、音频和 SpriteFrames 帧序列 | `SLICE PASS` |
 | `tools/assets/verify_actor_frames.gd` | 完整生物 SpriteFrames、每槽位裁片与基础时序 | `ACTOR FRAMES LOAD PASS` |
@@ -138,6 +139,32 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 截图需要图形渲染器。局外截图写入 `artifacts/menu-*.png`，1920×1017 默认 3×，旧[标题视觉专题](research/title-page-visuals.md)采用 2×。标题图形交互测试会移动鼠标，结束时恢复位置。其他截图默认写入 `artifacts/a-002/`、`artifacts/desktop-ui/` 和 `artifacts/title-background-preview/`。
 
+## UI 场景和样式
+
+从 [选角页](../scenes/ui/spd/hero_select_page.tscn) 看场景组合。打开子场景 [HeroControls](../scenes/ui/menu/hero_select/controls.tscn)，可以在检查器里选中 `Selection/StartButton`，查看按钮、图标、标题三个节点。头像按职业列表逐一实例化 [portrait.tscn](../scenes/ui/component/hero/portrait.tscn)。本地化、按钮回调和随窗口尺寸变化的位置在 [HeroSelectPage.cs](../scripts/ui/spd/HeroSelectPage.cs) 绑定。
+
+地牢中的物品选项窗口按以下层级组合。缩进表示父子关系，右侧是可单独打开的场景。
+
+```text
+DungeonPage                           spd/dungeon_page.tscn
+  MenuLayer                           menu/menu_layer.tscn
+    Surface
+      WindowShadow                    component/common/window_shadow.tscn
+      ItemOptions                     panel/dungeon/item_options.tscn
+        ItemTitle
+        Choices (ScrollContainer)
+          Rows (VBoxContainer)
+            Option                    component/dungeon/option_row.tscn
+              Action (Button)
+                Caption (Label)
+```
+
+- [MenuLayer](../scripts/ui/spd/MenuLayer.cs) 处理缩放、顶层返回与窗口外点击。[DungeonPage.Modals](../scripts/ui/spd/DungeonPage.Modals.cs) 决定窗口相对背包还是屏幕居中。
+- [DungeonPage.ItemOptions](../scripts/ui/spd/DungeonPage.ItemOptions.cs) 按快照填充可选项，绑定 `Pressed`，并在执行前核对当前会话和选择状态。更改按钮外观不需要修改物品规则。
+- [UiScenes](../scripts/ui/spd/UiScenes.cs) 缓存 PackedScene。每次实例化都创建新的节点，适用于重复条目和多层弹窗。固定子节点通过场景内路径绑定，改名或重新分组时同步更新这些路径。
+- 在 [theme.tres](../scenes/ui/theme.tres) 调整通用样式。控件通过 `Theme Type Variation` 选择 `red_button`、`window_panel`、`SpdTitle`、`SpdBody` 等样式。按钮的各个状态复用已有九宫格。字体偏好、数字位图、按文本宽度缩小字号及屏幕像素窗口的放大贴图保留运行时处理。
+- 检查静态结构可在编辑器里打开单个场景。空标题、图标、列表和依赖当前局的数据需要从对应页面进入查看。运行 `ui_scenes_smoke.gd` 检查场景能否装载，再用对应交互冒烟验证输入和布局。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。
@@ -152,7 +179,7 @@ dotnet run --project tests/sewer_lab -- tests/sewer_lab/example.json
 
 菜单按逻辑像素编辑。页面运行时接管 UiLayer 的尺寸和整数缩放，行内按钮由容器分配宽度。调整行距时改对应行的上下锚点或偏移。场景里的中文是预览值，运行时由本地化表填充。火焰播放、发光和视差背景在运行时检查。
 
-保留脚本引用的场景唯一名称，允许在同一场景内重新分组。信号随页面绑定和解绑，业务命令与事件订阅留在页面。后续迁移列表时把条目外观做成可预览子场景，由脚本按数据实例化和填充。新闻与日志使用 MenuLayer，改动和关于仍用 SpdChromeWindow。Debug 新闻页可进入素材验收台和工程状态页，Esc 返回标题。正式包不编译这两个入口。
+保留脚本引用的场景唯一名称，允许在同一场景内重新分组。信号随页面绑定和解绑，业务命令与事件订阅留在页面。排行、图鉴和按键列表由脚本按数据实例化并填充条目场景。新闻与日志使用 MenuLayer，改动和关于仍用 SpdChromeWindow。Debug 新闻页可进入素材验收台和工程状态页，Esc 返回标题。正式包不编译这两个入口。
 
 `title_background_preview_smoke.gd` 在加入场景树前检查菜单和按钮实例，再验证运行时缩放、淡隐和输入隔离。
 

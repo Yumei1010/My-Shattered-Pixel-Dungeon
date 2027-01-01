@@ -84,10 +84,6 @@ public sealed partial class SpdTitleBackground : Control
 
     public override void _Ready()
     {
-        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        MouseFilter = MouseFilterEnum.Ignore;
-        ClipContents = true;
-        ZIndex = -10;
         _ready = true;
         Resized += Rebuild;
         Rebuild();
@@ -125,37 +121,20 @@ public sealed partial class SpdTitleBackground : Control
     private void Rebuild()
     {
         if (!_ready || Size.X <= 0 || Size.Y <= 0) return;
-        foreach (var child in GetChildren()) { RemoveChild(child); child.QueueFree(); }
+        var darkness = GetNode<TextureRect>("ArchDarkness");
+        foreach (var child in GetChildren().OfType<TextureRect>())
+        {
+            if (child == darkness) continue;
+            RemoveChild(child);
+            child.QueueFree();
+        }
         ClearLayout();
         _baseScale = Size.Y / 450f;
         _density = (Size.X / (800 * _baseScale) + 0.5f) / 1.5f;
-        var backdrop = new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(backdrop);
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-
         _archDeck = CreateDeck(Sheets.Arches, 333, 100, 6, [5, 5, 2, 2, 2, 2]);
         UpdateArches(0);
 
-        // 原版梯度只暗化拱廊，漂浮物位于梯度上方。
-        var gradient = new Gradient();
-        gradient.SetColor(0, new Color(0, 0, 0, 0));
-        gradient.SetColor(1, new Color(0, 0, 0, 136f / 255));
-        for (var i = 1; i <= 4; i++) gradient.AddPoint(i / 5f, new Color(0, 0, 0, i * 17f / 255));
-        var shading = new GradientTexture2D
-        {
-            Gradient = gradient, Width = 1, Height = 256,
-            FillFrom = new Vector2(0, 0), FillTo = new Vector2(0, 1)
-        };
-        _ownedResources.Add(shading);
-        _ownedResources.Add(gradient);
-        var darkness = new TextureRect
-        {
-            Name = "ArchDarkness", ZIndex = 1, Texture = shading,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        AddChild(darkness);
-        darkness.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MoveChild(darkness, -1);
 
         var clusters = CreateDeck(Sheets.Clusters, 450, 250, 2, [2, 2]);
         var mids = CreateDeck(Sheets.Mids, 273, 242, 24, recentLimit: 19);
@@ -185,14 +164,10 @@ public sealed partial class SpdTitleBackground : Control
 
     private TextureRect CreateSprite(Texture2D texture, float brightness = 1)
     {
-        var sprite = new TextureRect
-        {
-            Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale,
-            TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore,
-            Modulate = new Color(brightness, brightness, brightness)
-        };
-        AddChild(sprite);
+        var sprite = UiScenes.Add<TextureRect>(this, "component/common/sprite");
+        sprite.Texture = texture;
+        sprite.TextureFilter = TextureFilterEnum.Nearest;
+        sprite.Modulate = new Color(brightness, brightness, brightness);
         return sprite;
     }
 

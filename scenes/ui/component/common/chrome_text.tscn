@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Text" type="RichTextLabel"]
+texture_filter = 1
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+theme = ExtResource("theme")

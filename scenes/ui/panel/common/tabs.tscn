@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="TabPanel" type="Panel"]
+offset_right = 224.0
+offset_bottom = 146.0
+theme_type_variation = &"tab_set_panel"
+theme = ExtResource("theme")
+
+[node name="TabBody" type="Control" parent="."]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 218.0
+offset_bottom = 140.0

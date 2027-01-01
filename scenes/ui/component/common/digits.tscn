@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+
+[node name="Digits" type="Label"]
+offset_bottom = 8.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8

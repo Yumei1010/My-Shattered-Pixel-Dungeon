@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Welcome" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+
+[node name="WelcomeText" type="ScrollContainer" parent="."]
+offset_top = 82.0
+offset_right = 300.0
+offset_bottom = 162.0
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+scroll_deadzone = 2
+
+[node name="Message" type="RichTextLabel" parent="WelcomeText"]
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WelcomeContinue" type="Button" parent="."]
+offset_left = 44.0
+offset_top = 166.0
+offset_right = 159.0
+offset_bottom = 186.0
+focus_mode = 0
+theme_type_variation = &"grey_button_tr"
+
+[node name="WelcomeChanges" type="Button" parent="."]
+offset_left = 160.0
+offset_top = 166.0
+offset_right = 275.0
+offset_bottom = 186.0
+focus_mode = 0
+theme_type_variation = &"grey_button_tr"

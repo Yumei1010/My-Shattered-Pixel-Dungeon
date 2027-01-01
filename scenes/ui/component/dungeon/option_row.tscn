@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Option" type="Control"]
+offset_right = 144.0
+offset_bottom = 18.0
+custom_minimum_size = Vector2(0, 18)
+mouse_filter = 1
+theme = ExtResource("theme")
+
+[node name="Action" type="Button" parent="."]
+offset_right = 144.0
+offset_bottom = 18.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+mouse_filter = 1
+
+[node name="Caption" type="Label" parent="Action"]
+offset_left = 2.0
+offset_right = 142.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3

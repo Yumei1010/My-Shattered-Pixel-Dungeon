@@ -22,9 +22,14 @@ internal static class RankingsView
     {
         var profile = SpdSessionNavigation.Progress;
         int count = profile.Rankings.Length;
+        var list = UiScenes.Add<Control>(page.Surface, "menu/rankings/records");
+        var empty = Caption(list, "Empty", T(Scene + "no_games"));
+        empty.AddThemeColorOverride("font_color", SpdUiAtlas.MutedGrey);
+        empty.Visible = count == 0;
+        var total = Caption(list, "Total", $"{T(Scene + "total")} {profile.Wins}/{profile.Games}");
+        total.Visible = count > 0 && profile.Games >= PlayerProgress.TableSize;
         if (count == 0)
         {
-            var empty = Text(page.Surface, T(Scene + "no_games"), 0, 0, 280, 16, 8, SpdUiAtlas.MutedGrey);
             page.Page(T(Scene + "title"), "rankings", s => empty.Position = ((s - empty.Size) / 2).Round());
             return;
         }
@@ -32,7 +37,9 @@ internal static class RankingsView
         var buttons = new List<Button>();
         foreach (var entry in profile.Rankings)
         {
-            var row = Btn(page.Surface, "Record" + buttons.Count, "", 0, 0, 160, 20, () => Open(host, entry), "");
+            var row = UiScenes.Add<Button>(list, "component/rankings/record");
+            row.Name = "Record" + buttons.Count;
+            BindButton(row, () => Open(host, entry));
             buttons.Add(row);
             bool dim = buttons.Count % 2 == 0;
             var color = entry.Won ? new Color(dim ? "b2b25f" : "ffff88") : new Color(dim ? "888888" : "dddddd");
@@ -54,14 +61,12 @@ internal static class RankingsView
             string icon = entry.CustomSeed != null ? "seed" : entry.Won ? "items/amulet" : "items/tomb";
             // 满榜时第十一条保留记录只显示图标，不标名次。
             int? rank = buttons.Count < PlayerProgress.TableSize ? buttons.Count : null;
-            RecordNumber(row, icon, 2, "RankNumber", rank, color);
-            Text(row, Cause(entry), 20, 2, 104, 16, 7, color, Left);
-            if (!entry.Won) RecordNumber(row, "stairs", 124, "DepthNumber", entry.Depth, color);
-            RecordNumber(row, "items/" + HeroPreview.ClassIcon(entry.Hero), 141, "LevelNumber", entry.Level, color);
+            RecordNumber(row, icon, "Rank", rank, color);
+            Caption(row, "Cause", Cause(entry)).AddThemeColorOverride("font_color", color);
+            if (!entry.Won) RecordNumber(row, "stairs", "Depth", entry.Depth, color);
+            RecordNumber(row, "items/" + HeroPreview.ClassIcon(entry.Hero), "Level", entry.Level, color);
         }
 
-        var total = Text(page.Surface, $"{T(Scene + "total")} {profile.Wins}/{profile.Games}", 0, 0, 170, 12, 8);
-        total.Visible = profile.Games >= PlayerProgress.TableSize;
         page.Page(T(Scene + "title"), "rankings", size =>
         {
             int step = Math.Clamp((int)(size.Y - 42) / count, 12, 20);
@@ -78,20 +83,21 @@ internal static class RankingsView
         });
     }
 
-    private static void RecordNumber(Button row, string icon, int x, string name, int? value, Color color)
+    private static void RecordNumber(Button row, string icon, string name, int? value, Color color)
     {
         // 行高会随记录数变化。数字随图标一起移动，中心始终比图标低一个逻辑像素。
-        var image = Art(row, icon, x, 2, 16);
-        if (value is int number) Digits(image, name, number.ToString(), 5, HorizontalAlignment.Center, color);
+        var image = row.GetNode<TextureRect>(name + "Icon");
+        image.Texture = ArtTexture(icon);
+        if (value is int number) Digits(image, name + "Number", number.ToString(), 5, HorizontalAlignment.Center, color);
     }
 
     private static void Digits(Control icon, string name, string text, float y, HorizontalAlignment align, Color? color = null)
     {
         if (text.Length == 0) return;
-        var label = new Label
-        {
-            Name = name, Text = text, HorizontalAlignment = align, MouseFilter = Control.MouseFilterEnum.Ignore
-        };
+        var label = UiScenes.Create<Label>("component/common/digits");
+        label.Name = name;
+        label.Text = text;
+        label.HorizontalAlignment = align;
         SpdTypography.ApplyBitmap(label);
         label.AddThemeColorOverride("font_color", color ?? Colors.White);
         Put(icon, label, 0, y, align == Right ? icon.Size.X - 1 : icon.Size.X, 8);
@@ -143,23 +149,26 @@ internal static class RankingsView
     private static void Statistics(Control host, Control body, RankingEntry entry, RankingDetails details)
     {
         var hero = SpdHeroCatalog.All.First(h => h.Id == entry.Hero);
-        Put(body, new TextureRect { Texture = SpdHeroCatalog.GetHudAvatar(hero) }, 0, 0, 16, 16);
+        var sheet = UiScenes.Add<Control>(body, "panel/rankings/statistics");
+        sheet.GetNode<TextureRect>("Hero").Texture = SpdHeroCatalog.GetHudAvatar(hero);
         string title = T(Stats + "title").Replace("%1$d", entry.Level.ToString())
             .Replace("%2$s", T("actors.hero.heroclass." + entry.Hero));
-        DialogTitle(body, title.ToUpperInvariant(), 20, 0, 95, 16, Left);
-        Text(body, entry.Date.ToString("yyyy-MM-dd"), 0, 15, 72, 9, 7, Colors.LightGray, Left);
-        Text(body, "v4.0.3", 72, 15, 43, 9, 7, Colors.LightGray, Right);
+        FitTitle(sheet.GetNode<Label>("Title"), title.ToUpperInvariant());
+        Caption(sheet, "Date", entry.Date.ToString("yyyy-MM-dd"));
+        Caption(sheet, "Version", "v4.0.3");
         Label Stat(int y, string key, string value)
         {
             var color = key == "custom_seed" ? SpdUiAtlas.TitleGold : Colors.White;
-            Text(body, T(Stats + key).Trim('_'), 0, y, 62, 9, 7, color, Left);
-            var field = Text(body, value, 63, y, 52, 9, 7, color, Left);
+            var row = UiScenes.Add<Control>(sheet, "component/rankings/stat");
+            row.Position = new(0, y);
+            Caption(row, "Name", T(Stats + key).Trim('_')).AddThemeColorOverride("font_color", color);
+            var field = Caption(row, "Value", value);
+            field.AddThemeColorOverride("font_color", color);
             field.Name = "Stat_" + key;
             return field;
         }
         Stat(27, "score", entry.Score.ToString());
-        var info = Btn(body, "ScoreButton", "", 100, 24, 15, 15, () => Score(host, entry), "");
-        Art(info, "info", 1, 1, 13);
+        BindButton(sheet.GetNode<Button>("ScoreButton"), () => Score(host, entry));
         Stat(36, "str", RunDetails.Strength(details.Strength, details.EffectiveStrength));
         Stat(45, "duration", details.Duration.ToString());
         Stat(54, "depth", entry.Depth.ToString());
@@ -192,14 +201,11 @@ internal static class RankingsView
     private static void Score(Control host, RankingEntry entry)
     {
         var layer = MenuLayer.Open(host, "ScoreBreakdown");
-        var panel = Box(layer.Surface, "window", 0, 0, 127, 152);
+        var panel = layer.PanelView("rankings/score");
         layer.Mount(panel);
         panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center, Control.LayoutPresetMode.KeepSize);
-        var rows = Rows(Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
-            6, 22, 115, 111));
-        var header = Put(panel, new Control(), 6, 6, 115, 16);
-        Art(header, "info", 0, 0, 14);
-        Text(header, T(Breakdown + "title"), 16, 0, 96, 16, 8, SpdUiAtlas.TitleGold, Left);
+        var rows = Rows(panel.GetNode<ScrollContainer>("Scores"));
+        Caption(panel, "Header/Title", T(Breakdown + "title"));
         void Line(string key, int value, bool description = true)
         {
             var row = Row(rows, 10);
@@ -226,9 +232,10 @@ internal static class RankingsView
         for (int tier = 1; tier <= tiers; tier++)
         {
             int y = (tier - 1) * 45;
-            DialogTitle(body, HeroPreview.TierTitle(tier), 0, y, 115, 13);
-            Put(body, new ColorRect { Color = Colors.Black }, 0, y + 42, body.Size.X, 1);
-            var line = Put(body, new Control(), 2, y + 14, 111, 26);
+            var block = UiScenes.Add<Control>(body, "component/rankings/tier");
+            block.Position = new(0, y);
+            FitTitle(block.GetNode<Label>("Title"), HeroPreview.TierTitle(tier));
+            var line = block.GetNode<Control>("Talents");
             if (entry.Hero != "warrior")
             {
                 HeroPreview.BindHeroTier(host, line, entry.Hero, tier);
@@ -244,8 +251,7 @@ internal static class RankingsView
                 var button = HeroPreview.AddTalentButton(line, i, slots.Length, tier, id, icon);
                 int rank = state.Ranks.GetValueOrDefault(talent);
                 for (int pip = 0; pip < rank; pip++)
-                    Put(button, new ColorRect { Color = SpdUiAtlas.TitleGold, MouseFilter = Control.MouseFilterEnum.Ignore },
-                        2 + 8 * pip, 20, 7, 4);
+                    Divider(button, 2 + 8 * pip, 20, 7, 4).Color = SpdUiAtlas.TitleGold;
                 string key = "actors.hero.talent." + id;
                 button.TooltipText = T(key + ".title") + (rank == 0 ? "" : $" +{rank}");
                 button.Pressed += () => MenuLayer.Open(host, "RankedTalent").Detail(button.TooltipText, icon, T(key + ".desc"));
@@ -268,19 +274,20 @@ internal static class RankingsView
             string level = item.Level == 0 ? "" : item.Level.ToString("+0;-0");
             string quantity = item.Definition == ItemDefinitionId.Waterskin ? item.Quantity + "/20" :
                 item.Quantity > 1 ? item.Quantity.ToString() : "";
-            var button = Btn(body, equipped ? "Equipped" + offset : "Quick" + item.Slot, "",
-                equipped ? 0 : (item.Slot - 1) * 16, equipped ? offset++ * 20 : 130, equipped ? 115 : 16, equipped ? 20 : 16,
-                () => MenuLayer.Open(host, "RankedItem").Detail(name + level, "backpack",
-                    names.GetValueOrDefault(key + ".desc", definition.DescriptionZh)), "");
+            var button = UiScenes.Add<Button>(body, "component/rankings/item");
+            button.Name = equipped ? "Equipped" + offset : "Quick" + item.Slot;
+            button.Position = equipped ? new(0, offset++ * 20) : new((item.Slot - 1) * 16, 130);
+            BindButton(button, () => MenuLayer.Open(host, "RankedItem").Detail(name + level, "backpack",
+                names.GetValueOrDefault(key + ".desc", definition.DescriptionZh)));
             button.TooltipText = name + level;
-            var bg = Put(button, new ColorRect { Color = new Color("505145"), MouseFilter = Control.MouseFilterEnum.Ignore },
-                0, 0, equipped ? 19 : 16, equipped ? 19 : 16);
-            Put(bg, new TextureRect
+            var bg = button.GetNode<ColorRect>("Background");
+            var image = bg.GetNode<TextureRect>("Icon");
+            image.Texture = SpdUiAtlas.GetItemSprite(definition.SpriteRect);
+            if (!equipped)
             {
-                Texture = SpdUiAtlas.GetItemSprite(definition.SpriteRect),
-                MouseFilter = Control.MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
-            }, equipped ? 2 : 0, equipped ? 2 : 0, 16, 16);
+                button.Size = bg.Size = new(16, 16);
+                image.Position = Vector2.Zero;
+            }
             Digits(bg, "Quantity", quantity, 0, Left);
             Digits(bg, "UpgradeBadge", level, bg.Size.Y - 7, Right,
                 item.Level > 0 ? new Color("44ff44") : new Color("ff4444"));
@@ -291,8 +298,7 @@ internal static class RankingsView
     private static void Badges(Control host, Control body, PlayerBadges badges)
     {
         var table = Table("misc");
-        var rows = Rows(Put(body, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
-            0, 0, 115, 147));
+        var rows = Rows(ListView(body, 0, 0, 115, 147));
         foreach (var (id, flag) in MenuLibrary.BadgeIds)
         {
             if (!badges.HasFlag(flag)) continue;

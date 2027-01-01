@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Caption" type="Label"]
+mouse_filter = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+theme_type_variation = &"SpdLabel"
+theme = ExtResource("theme")

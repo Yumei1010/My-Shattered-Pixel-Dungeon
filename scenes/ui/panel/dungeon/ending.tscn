@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="GameOver" type="Control"]
+offset_right = 128.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="Victory" type="Label" parent="."]
+offset_right = 128.0
+offset_bottom = 35.0
+mouse_filter = 2
+theme_type_variation = &"SpdTitle"
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="GameOverBanner" type="TextureRect" parent="."]
+offset_right = 128.0
+offset_bottom = 35.0
+mouse_filter = 2
+
+[node name="RestartRunButton" type="Button" parent="."]
+offset_left = 24.0
+offset_top = 48.0
+offset_right = 104.0
+offset_bottom = 68.0
+focus_mode = 0
+theme_type_variation = &"grey_button_tr"
+
+[node name="GameOverMenuButton" type="Button" parent="."]
+offset_left = 24.0
+offset_top = 70.0
+offset_right = 104.0
+offset_bottom = 90.0
+focus_mode = 0
+theme_type_variation = &"grey_button_tr"

@@ -135,31 +135,28 @@ public partial class HeroSelectPage : Control
     {
         _splashRect = GetNode<TextureRect>("HeroSplash");
         _shade = GetNode<TextureRect>("HeroShade");
-        _uiLayer = new Control { Name = "HeroControls" };
-        AddChild(_uiLayer);
-        _heading = Text(_uiLayer, T("scenes.heroselectscene.title"), 0, 0, 120, 15, 12, SpdUiAtlas.TitleGold,
-            font: SpdTypography.DialogFont(12));
-        _heading.Name = "HeroSelectTitle";
-        _exit = Btn(_uiLayer, "ExitButton", "", 0, 0, 20, 20, Back, "");
+        _uiLayer = GetNode<Control>("HeroControls");
+        _heading = Caption(_uiLayer, "HeroSelectTitle", T("scenes.heroselectscene.title"), dialog: true);
+        _exit = BindButton(_uiLayer.GetNode<Button>("ExitButton"), Back);
         _exit.Visible = !SpdSessionNavigation.Tutorial;
-        Art(_exit, "exit", 2, 2, 16);
         foreach (var hero in SpdHeroCatalog.All)
         {
-            var b = Btn(_uiLayer, "HeroBtn_" + hero.Id, "", 0, 0, 35, 30, () => OnHeroButtonPressed(hero));
+            var b = UiScenes.Add<Button>(_uiLayer, "component/hero/portrait");
+            b.Name = "HeroBtn_" + hero.Id;
+            BindButton(b, () => OnHeroButtonPressed(hero));
             b.TooltipText = TitleCase(T("actors.hero.heroclass." + hero.Id));
-            var portrait = Put(b, new TextureRect { Texture = SpdHeroCatalog.GetSelectPortrait(hero), MouseFilter = MouseFilterEnum.Ignore }, 12, 8, 12, 15);
+            var portrait = b.GetNode<TextureRect>("Portrait");
+            portrait.Texture = SpdHeroCatalog.GetSelectPortrait(hero);
             portrait.Modulate = PortraitColor(hero);
             _heroButtons.Add((hero, b, portrait));
         }
-        _selection = Put(_uiLayer, new Control { Visible = false, MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 120, 160);
-        var captionFont = SpdTypography.DialogFont(9);
-        _heroNameLabel = Text(_selection, "", 19, 0, 60, 14, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Right, captionFont);
-        _heroNameLabel.Name = "HeroNameLabel";
-        _infoButton = Btn(_selection, "HeroInfoButton", "", 81, 0, 14, 14, OnInfoPressed, "");
-        Art(_infoButton, "info", 0, 0, 14);
-        _heroDescLabel = Rich(_selection, "");
-        _heroDescLabel.Name = "HeroDescription";
-        _heroDescLabel.FitContent = false;
+        _selection = _uiLayer.GetNode<Control>("Selection");
+        _uiLayer.MoveChild(_selection, -1);
+        _selection.Hide();
+        _heroNameLabel = Caption(_selection, "HeroNameLabel", "", dialog: true);
+        _infoButton = BindButton(_selection.GetNode<Button>("HeroInfoButton"), OnInfoPressed);
+        _heroDescLabel = _selection.GetNode<RichTextLabel>("HeroDescription");
+        StyleBody(_heroDescLabel);
         // 英文系统字体的空格比发行版窄，补足词距并让描边留在 80 宽的正文框里。
         if (Language == "eng" && MenuWidgets.SystemFont)
         {
@@ -173,28 +170,24 @@ public partial class HeroSelectPage : Control
             // 80 宽的简介每行容纳 12 个汉字，两侧预留描边和原版逐字排版的间距。
             _heroDescLabel.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 2, ContentMarginRight = 2 });
         }
-        _startButton = Btn(_selection, "StartButton", "", 36, 0, 48, 21, OnStartPressed);
-        Art(_startButton, "enter", 5, 3, 15);
-        Text(_startButton, T("scenes.heroselectscene.start"), 21, 0, 26, 21, 9, SpdUiAtlas.TitleGold, font: captionFont);
-        var hide = Btn(_selection, "HideHeroUi", "", 16, 0, 20, 21, () => SetUiHidden(true), "");
-        var arrow = Art(hide, "chevron", 4, 4, 12);
-        arrow.PivotOffset = new(6, 6);
-        arrow.RotationDegrees = -90;
-        _optionsButton = Btn(_selection, "OptionsButton", "", 84, 0, 20, 21, () => _options.Visible = !_options.Visible, "");
+        _startButton = BindButton(_selection.GetNode<Button>("StartButton"), OnStartPressed);
+        Caption(_startButton, "Caption", T("scenes.heroselectscene.start"), dialog: true);
+        BindButton(_selection.GetNode<Button>("HideHeroUi"), () => SetUiHidden(true));
+        _optionsButton = BindButton(_selection.GetNode<Button>("OptionsButton"), () => _options.Visible = !_options.Visible);
         _optionsButton.Visible = !SpdSessionNavigation.Tutorial;
-        _optionsIcon = Art(_optionsButton, "prefs", 2, 2, 16);
-        _seedHintLabel = Text(_selection, "", 0, 0, 120, 10, 6);
-        _seedHintLabel.Name = "SeedHintLabel";
+        _optionsIcon = _optionsButton.GetNode<TextureRect>("Icon");
+        _seedHintLabel = Caption(_selection, "SeedHintLabel", "");
         var available = SpdHeroCatalog.All.Where(h => SpdSessionNavigation.Unlocked(h.Id)).ToArray();
         bool victory = SpdSessionNavigation.Progress.Has(cqrs.persistence.PlayerBadges.Victory);
-        _options = Box(_selection, "toast_tr_heavy", 106, 0, 58, available.Length > 1 ? 70 : 54);
+        _options = _selection.GetNode<Panel>("Options");
+        _options.Size = new(58, available.Length > 1 ? 70 : 54);
         _options.Hide();
         TextureRect Option(int i, string name, string icon, string label, Action? action)
         {
             var b = Btn(_options, name, "", 3, 3 + i * 16, 52, 15, action, "");
             var image = Art(b, icon, 0, 1, 13);
             Text(b, label, 15, 0, 37, 15, 6, null, HorizontalAlignment.Left);
-            if (i > 0) Put(_options, new ColorRect { Color = Colors.Black }, 3, 2 + i * 16, 52, 1);
+            if (i > 0) Divider(_options, 3, 2 + i * 16, 52, 1).Color = Colors.Black;
             return image;
         }
         _seedIcon = Option(0, "SeedOption", "seed", T("scenes.heroselectscene.custom_seed"), OnOptionsPressed);
@@ -310,29 +303,16 @@ public partial class HeroSelectPage : Control
             return;
         }
         var modal = MenuLayer.Open(this);
-        var box = Box(modal.Surface, "window", 0, 0, 228, 80);
+        var box = modal.PanelView("hero/seed");
         modal.Mount(box);
         const string key = "scenes.heroselectscene.custom_seed_";
-        DialogTitle(box, T(key + "title"), 6, 5, 216, 12);
-        var description = Rich(box, T(key + "desc"));
-        description.Position = new(6, 18);
-        description.Size = new(216, 0);
-        var row = Put(box, new Control(), 6, 36, 216, 34);
-        var input = Put(row, new LineEdit
-        {
-            Name = "CustomSeedEdit",
-            Alignment = HorizontalAlignment.Center,
-            MaxLength = DungeonSeed.MaxTextLength,
-            Text = SpdSessionNavigation.CustomSeedInput,
-        }, 0, 0, 199, 16);
-        var style = new StyleBoxFlat { BgColor = Colors.White, BorderColor = Colors.DimGray };
-        style.SetBorderWidthAll(1);
-        input.AddThemeStyleboxOverride("normal", style);
-        input.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-        input.AddThemeColorOverride("font_color", Colors.Black);
-        input.AddThemeColorOverride("caret_color", Colors.Black);
+        FitTitle(box.GetNode<Label>("Title"), T(key + "title"));
+        var description = BindBody(box.GetNode<RichTextLabel>("Description"), T(key + "desc"));
+        var row = box.GetNode<Control>("Entry");
+        var input = row.GetNode<LineEdit>("CustomSeedEdit");
+        input.MaxLength = DungeonSeed.MaxTextLength;
+        input.Text = SpdSessionNavigation.CustomSeedInput;
         input.AddThemeFontOverride("font", SpdTypography.Text);
-        input.AddThemeFontSizeOverride("font_size", 8);
         input.CaretColumn = input.Text.Length;
 
         void Apply(string text)
@@ -345,18 +325,16 @@ public partial class HeroSelectPage : Control
             modal.Close();
             if (duplicate) MenuLayer.Open(this, "DuplicateSeed").Message(T(key + "duplicate"));
         }
-        Btn(row, "ApplySeedButton", T(key + "set"), 0, 17, 99, 16, () => Apply(input.Text), "red_button");
-        Btn(row, "ClearSeedButton", T(key + "clear"), 100, 17, 99, 16, () => Apply(""), "red_button");
-        var copy = Btn(row, "CopySeedButton", "", 200, 0, 16, 16, () => DisplayServer.ClipboardSet(input.Text), "red_button");
-        Art(copy, "copy", 2, 2, 12);
-        var paste = Btn(row, "PasteSeedButton", "", 200, 17, 16, 16, () =>
+        BindButton(row.GetNode<Button>("ApplySeedButton"), () => Apply(input.Text), T(key + "set"));
+        BindButton(row.GetNode<Button>("ClearSeedButton"), () => Apply(""), T(key + "clear"));
+        var copy = BindButton(row.GetNode<Button>("CopySeedButton"), () => DisplayServer.ClipboardSet(input.Text));
+        BindButton(row.GetNode<Button>("PasteSeedButton"), () =>
         {
             input.GrabFocus();
             input.Text = SeedLine(DisplayServer.ClipboardGet());
             input.CaretColumn = input.Text.Length;
             RefreshCopy();
-        }, "red_button");
-        Art(paste, "paste", 2, 2, 12);
+        });
         void RefreshCopy()
         {
             copy.Disabled = input.Text.Length == 0;
@@ -381,31 +359,30 @@ public partial class HeroSelectPage : Control
     private void ConfirmRandomHero(Action choose)
     {
         var modal = MenuLayer.Open(this, "RandomizeHero");
-        var box = Box(modal.Surface, "window", 0, 0, 132, 69);
+        var box = modal.PanelView("hero/random");
         modal.Mount(box);
         void Center() => box.Position = ((modal.Surface.Size - box.Size) / 2).Round();
         modal.Surface.Resized += Center;
         Center();
         const string key = "scenes.heroselectscene.randomize_";
         bool randomize = true;
-        var hero = Btn(box, "RandomizeClass", "", 6, 6, 120, 16, () => { }, "");
-        Text(hero, T(key + "hero"), 2, 0, 99, 16, 8, null, HorizontalAlignment.Left);
-        var check = Art(hero, "checked", 104, 1, 14);
-        hero.Pressed += () =>
+        var hero = box.GetNode<Button>("RandomizeClass");
+        Caption(hero, "Caption", T(key + "hero"));
+        var check = hero.GetNode<TextureRect>("Icon");
+        BindButton(hero, () =>
         {
             randomize = !randomize;
             check.Texture = GD.Load<Texture2D>("res://resource/art/icons/" + (randomize ? "checked" : "unchecked") + ".tres");
-        };
-        var challenges = Btn(box, "RandomizeChallenges", "", 6, 26, 120, 16, null, "");
-        Text(challenges, T(key + "chals"), 2, 0, 99, 16, 8, null, HorizontalAlignment.Left);
-        Art(challenges, "unchecked", 104, 1, 14);
-        Btn(box, "RandomizeConfirm", T(key + "confirm"), 6, 47, 59, 16, () =>
+        });
+        var challenges = BindButton(box.GetNode<Button>("RandomizeChallenges"), null);
+        Caption(challenges, "Caption", T(key + "chals"));
+        BindButton(box.GetNode<Button>("RandomizeConfirm"), () =>
         {
             if (modal.IsQueuedForDeletion()) return;
             modal.Close();
             if (randomize) choose();
-        }, "red_button");
-        Btn(box, "RandomizeCancel", T(key + "cancel"), 67, 47, 59, 16, modal.Close, "red_button");
+        }, T(key + "confirm"));
+        BindButton(box.GetNode<Button>("RandomizeCancel"), modal.Close, T(key + "cancel"));
     }
 
     private void OnStartPressed()

@@ -23,20 +23,21 @@ public partial class DungeonPage
         }
         bench.Craft = null;
         var size = bench.Layer.Surface.Size;
-        var root = bench.Content = Put(bench.Frame, new Control(), 0, 0, size.X, size.Y);
+        var root = bench.Content = UiScenes.Add<Control>(bench.Frame, "panel/dungeon/workbench");
+        root.Size = size;
         int cx = (int)size.X / 2, cy = (int)size.Y / 2;
         bool split = _splitGuide && CanSplitGuide(size);
         bool paid = bench.Snapshot.Hero.Alchemy.Choice != null;
         int center = cx - (split ? 75 : 0);
-        var exit = Btn(root, "CloseToolkit", "", size.X - 20, 0, 20, 20, bench.Layer.Close, "");
-        Art(exit, "exit", 2, 2, 16);
+        var exit = BindButton(root.GetNode<Button>("CloseToolkit"), bench.Layer.Close);
+        exit.Position = new(size.X - 20, 0);
         string heading = T(AlchKey + "title");
         var titleFont = SpdTypography.DialogFont(9);
         int textWidth = (int)titleFont.GetStringSize(heading, fontSize: 9).X;
-        Art(root, "alchemy", cx - textWidth / 2 - 10, 2, 16);
-        Text(root, heading, cx - 51, 0, 120, 20, 9, SpdUiAtlas.TitleGold, font: titleFont);
-        Text(root, T(AlchKey + "text"), center - 75, cy - 62, 150, 10, 6);
-        Box(root, "toast", center - 69, cy - 50, 36, 96);
+        root.GetNode<TextureRect>("Icon").Position = new(cx - textWidth / 2 - 10, 2);
+        Caption(root, "Title", heading, dialog: true).Position = new(cx - 51, 0);
+        Caption(root, "Help", T(AlchKey + "text")).Position = new(center - 75, cy - 62);
+        root.GetNode<Panel>("Tray").Position = new(center - 69, cy - 50);
 
         for (int i = 0; i < 3; i++)
         {
@@ -44,8 +45,8 @@ public partial class DungeonPage
             var item = bench.At(i);
             bool whole = item != null && (item.Category == ItemCategory.MissileWeapon || item.DefinitionId == ItemDefinitionId.LiquidMetal);
             if (!whole && item != null) item = item with { Quantity = 1 };
-            var input = Put(root, new Button { Name = "Ingredient" + i, FocusMode = FocusModeEnum.None },
-                center - 65, cy - 46 + i * 30, 28, 28);
+            var input = root.GetNode<Button>("Ingredient" + i);
+            input.Position = new(center - 65, cy - 46 + i * 30);
             Skin(input, "red_button");
             if (paid) input.Disabled = true;
             else BindHold(input, () => SelectMaterial(bench, slot),

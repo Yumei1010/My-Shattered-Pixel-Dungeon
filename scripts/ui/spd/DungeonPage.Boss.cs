@@ -17,42 +17,17 @@ public partial class DungeonPage
 
     private void BuildBossHealthBar()
     {
-        _bossBarPanel = new TextureRect
-        {
-            Name = "BossHealthBarPanel", Texture = GD.Load<Texture2D>("res://resource/art/boss_hp/bar_large.tres"),
-            Size = new(128, 30), Visible = false, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore
-        };
-        AddChild(_bossBarPanel);
-        _bossHpFill = MenuWidgets.Put(_bossBarPanel, new TextureRect
-        {
-            Name = "BossHpFill", Texture = GD.Load<Texture2D>("res://resource/art/boss_hp/hp_large.tres"),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = MouseFilterEnum.Ignore
-        }, 30, 2, 96, 9);
-        _bossHpLabel = new Label
-        {
-            Name = "BossHpLabel", HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center, Modulate = new Color(1, 1, 1, .6f),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        // 先应用位图，避免默认字体的最小行高撑出血槽。
+        _bossBarPanel = UiScenes.Create<TextureRect>("panel/dungeon/boss_bar");
+        _bossBarPanel.Hide();
+        _bossHpFill = _bossBarPanel.GetNode<TextureRect>("BossHpFill");
+        _bossHpLabel = _bossBarPanel.GetNode<Label>("BossHpLabel");
         SpdTypography.ApplyBitmap(_bossHpLabel);
-        MenuWidgets.Put(_bossBarPanel, _bossHpLabel, 30, 2, 96, 9);
-        _bossFace = new AnimatedSprite2D
-        {
-            Name = "BossPortrait", Position = new Vector2(15, 15),
-            SpriteFrames = new ActorArt(MobKind.Goo, MobVariant.None, 0, null).Load()
-        };
-        _bossBarPanel.AddChild(_bossFace);
-        _bossBlood = GD.Load<PackedScene>("res://resource/effects/scenes/blood.tscn").Instantiate<Node2D>();
-        _bossBlood.Name = "BossBleeding";
-        _bossBlood.Position = new Vector2(7, 7);
-        _bossBlood.Set("autoplay", false);
+        _bossFace = _bossBarPanel.GetNode<AnimatedSprite2D>("BossPortrait");
+        _bossFace.SpriteFrames = new ActorArt(MobKind.Goo, MobVariant.None, 0, null).Load();
+        _bossBlood = _bossBarPanel.GetNode<Node2D>("BossBleeding");
         _bossBlood.Call("configure_field", "blood", .3f, false, 403);
-        _bossBarPanel.AddChild(_bossBlood);
-        _bossInfo = MenuWidgets.Put(_bossBarPanel, new Button
-        {
-            Name = "BossInfo", Flat = true, FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand
-        }, 0, 0, 128, 30);
+        _bossInfo = _bossBarPanel.GetNode<Button>("BossInfo");
+        AddChild(_bossBarPanel);
         _bossInfo.Pressed += () =>
         {
             if (!CanAcceptMapInput() || _latestSnapshot is not { ActiveBoss: { } boss } snap) return;
@@ -95,7 +70,7 @@ public partial class DungeonPage
         {
             if (BuffIcon.For(buff) is not { } glyph) continue;
             if (count == _bossBuffs.Count)
-                _bossBuffs.Add(MenuWidgets.Put(_bossBarPanel, new TextureRect { MouseFilter = MouseFilterEnum.Ignore },
+                _bossBuffs.Add(MenuWidgets.Put(_bossBarPanel, UiScenes.Create<TextureRect>("component/common/sprite"),
                     31 + 17 * (count % 6), 14 + 17 * (count / 6), 16, 16));
             var icon = _bossBuffs[count++];
             icon.Texture = glyph.Texture;

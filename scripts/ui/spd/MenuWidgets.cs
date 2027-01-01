@@ -79,12 +79,6 @@ internal static class MenuWidgets
         c.Size = new(w, h);
         return c;
     }
-    public static Panel Box(Node host, string style, float x, float y, float w, float h)
-    {
-        var panel = Put(host, new Panel(), x, y, w, h);
-        panel.AddThemeStyleboxOverride("panel", GD.Load<StyleBox>($"res://resource/art/chrome/{style}.tres"));
-        return panel;
-    }
     // 标题、存档和选角页会交替引用同一批图标。保留资源的托管引用，不缓存页面节点。
     private static readonly Dictionary<string, Texture2D> ArtTextures = [];
     internal static Texture2D ArtTexture(string icon)
@@ -98,24 +92,32 @@ internal static class MenuWidgets
     }
     public static TextureRect Art(Node host, string icon, float x, float y, float size)
     {
-        return Put(host, new TextureRect
-        {
-            Texture = ArtTexture(icon),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
-        }, x, y, size, size);
+        var image = UiScenes.Create<TextureRect>("component/common/icon");
+        image.Texture = ArtTexture(icon);
+        return Put(host, image, x, y, size, size);
     }
+
+    public static Label Caption(Node host, string path, string text, bool dialog = false)
+    {
+        var label = host.GetNode<Label>(path);
+        label.Text = text;
+        SpdTypography.StyleLabel(label, dialog);
+        return label;
+    }
+
+    public static Label FitTitle(Label label, string text)
+    {
+        label.Text = text;
+        label.AddThemeFontSizeOverride("font_size", SpdTypography.FitDialogSize(text, label.Size.X));
+        SpdTypography.StyleLabel(label, dialog: true);
+        return label;
+    }
+
     public static Label Text(Node host, string text, float x, float y, float w, float h, int size = 9, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Center, Font? font = null)
     {
-        var label = new Label
-        {
-            Text = text,
-            HorizontalAlignment = align,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
-        };
+        var label = UiScenes.Create<Label>("component/common/label");
+        label.Text = text;
+        label.HorizontalAlignment = align;
         label.AddThemeFontOverride("font", font ?? Font);
         label.AddThemeColorOverride("font_outline_color", Colors.Black);
         label.AddThemeFontSizeOverride("font_size", size);
@@ -135,7 +137,9 @@ internal static class MenuWidgets
     // 物品与日志角标用字形的实际宽度，避免多个数字被正文的省略号截断。
     public static Label ItemDigits(Control host, string text, float x, float y, string name = "Quantity", Color? color = null)
     {
-        var label = new Label { Name = name, Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var label = UiScenes.Create<Label>("component/common/digits");
+        label.Name = name;
+        label.Text = text;
         SpdTypography.ApplyBitmap(label);
         label.AddThemeColorOverride("font_color", color ?? Colors.White);
         return Put(host, label, x, y, SpdTypography.BitmapWidth(label), 8);
@@ -152,8 +156,13 @@ internal static class MenuWidgets
 
     public static void Skin(Button b, string style)
     {
-        StyleBox normal = style == "" ? new StyleBoxEmpty() : GD.Load<StyleBox>($"res://resource/art/chrome/{style}.tres");
-        foreach (var key in new[] { "normal", "hover", "pressed", "disabled", "focus" }) b.AddThemeStyleboxOverride(key, normal);
+        b.Theme ??= GD.Load<Theme>("res://scenes/ui/theme.tres");
+        b.ThemeTypeVariation = style == "" ? "flat" : style;
+        BindGlow(b);
+    }
+
+    private static void BindGlow(Button b)
+    {
         // StyledButton.onPointerDown 只提亮底板，不让文字和图标一起过曝。切换标签会重复换肤。
         if (b.HasMeta("press_glow")) return;
         b.SetMeta("press_glow", true);
@@ -177,7 +186,8 @@ internal static class MenuWidgets
     public static Button Btn(Node host, string name, string caption, float x, float y, float w, float h, Action? action,
         string style = "grey_button_tr", bool highlightOnHover = true)
     {
-        var b = new Button { Name = name, FocusMode = Control.FocusModeEnum.None, Disabled = action == null };
+        var b = UiScenes.Create<Button>("component/common/button");
+        b.Name = name;
         // 滚轮默认可穿过按钮，触摸则需要逐层传给 ScrollContainer。开始滚动时它会取消按钮按下状态。
         for (var node = host; node is Control parent; node = parent.GetParent())
         {
@@ -190,6 +200,14 @@ internal static class MenuWidgets
         }
         Skin(b, style);
         Put(host, b, x, y, w, h);
+        return BindButton(b, action, caption, highlightOnHover);
+    }
+
+    public static Button BindButton(Button b, Action? action, string caption = "", bool highlightOnHover = true)
+    {
+        b.Disabled = action == null;
+        BindGlow(b);
+        float w = b.Size.X, h = b.Size.Y;
         if (caption != "")
         {
             var font = SpdTypography.DialogFont(9);
@@ -210,52 +228,50 @@ internal static class MenuWidgets
         else b.Modulate = new Color(.65f, .65f, .65f);
         return b;
     }
-    public static VBoxContainer Rows(Node host)
+    public static ScrollContainer ListView(Node host, float x, float y, float w, float h)
+        => Put(host, UiScenes.Create<ScrollContainer>("component/common/scroll_list"), x, y, w, h);
+
+    public static VBoxContainer Rows(ScrollContainer sc)
     {
-        var rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
-        rows.AddThemeConstantOverride("separation", 1);
-        if (host is ScrollContainer sc)
+        var bar = sc.GetVScrollBar();
+        // 隐藏滚动条后仍按可滚动范围判断，保留原版每格 10 个逻辑像素。
+        sc.GuiInput += input =>
         {
-            sc.ScrollDeadzone = 2;
-            sc.VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever;
-            var bar = sc.GetVScrollBar();
-            // 隐藏滚动条后仍按可滚动范围判断，保留原版每格 10 个逻辑像素。
-            sc.GuiInput += input =>
-            {
-                if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown or MouseButton.WheelUp } wheel
-                    || bar.MaxValue - bar.MinValue <= bar.Page) return;
-                bar.Value += (wheel.ButtonIndex == MouseButton.WheelDown ? 10 : -10) * wheel.Factor;
-                sc.AcceptEvent();
-            };
-        }
-        host.AddChild(rows);
-        return rows;
+            if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown or MouseButton.WheelUp } wheel
+                || bar.MaxValue - bar.MinValue <= bar.Page) return;
+            bar.Value += (wheel.ButtonIndex == MouseButton.WheelDown ? 10 : -10) * wheel.Factor;
+            sc.AcceptEvent();
+        };
+        return sc.GetNode<VBoxContainer>("Rows");
     }
+
+    public static ColorRect Divider(Node host, float x, float y, float width, float height)
+        => Put(host, UiScenes.Create<ColorRect>("component/common/divider"), x, y, width, height);
+
     public static Control Row(Node host, float height)
     {
-        var row = new Control { CustomMinimumSize = new(0, height), MouseFilter = Control.MouseFilterEnum.Pass };
+        var row = UiScenes.Create<Control>("component/common/row");
+        row.CustomMinimumSize = new(0, height);
         host.AddChild(row);
         return row;
     }
     public static RichTextLabel Rich(Node host, string text, bool dark = false)
     {
-        var label = new RichTextLabel
-        {
-            BbcodeEnabled = true,
-            FitContent = true,
-            ScrollActive = false,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Text = SpdUiAtlas.FormatSpdMarkupToBbcode(text),
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        };
+        var label = UiScenes.Add<RichTextLabel>(host, "component/common/body");
+        return BindBody(label, text, dark);
+    }
+
+    public static RichTextLabel BindBody(RichTextLabel label, string text, bool dark = false)
+    {
+        label.Text = SpdUiAtlas.FormatSpdMarkupToBbcode(text);
         StyleBody(label, dark);
-        host.AddChild(label);
         return label;
     }
 
     public static void StyleBody(RichTextLabel label, bool dark = false)
     {
         label.AddThemeFontOverride("normal_font", Font);
+        if (!dark && label.ThemeTypeVariation == "SpdBody") return;
         label.AddThemeColorOverride("font_outline_color", Colors.Black);
         label.AddThemeFontSizeOverride("normal_font_size", 6);
         label.AddThemeColorOverride("default_color", dark ? Colors.Black : Colors.White);

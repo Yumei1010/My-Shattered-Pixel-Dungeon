@@ -30,16 +30,7 @@ public partial class DungeonPage
 
     private void ShowScreenFlash(Color color)
     {
-        if (_damageFlash == null)
-        {
-            _damageFlash = new ColorRect
-            {
-                Name = "DamageFlash", MouseFilter = MouseFilterEnum.Ignore,
-                Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }
-            };
-            AddChild(_damageFlash);
-            _damageFlash.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        }
+        _damageFlash ??= UiScenes.Add<ColorRect>(this, "component/dungeon/damage_flash");
         _flashColor = color;
         _flashLeft = 1;
         _damageFlash.Color = color;

@@ -56,6 +56,11 @@ expand_mode = 1
 stretch_mode = 0
 texture = SubResource("a0")
 
+[node name="IncomingDamage" type="TextureRect" parent="."]
+mouse_filter = 2
+expand_mode = 1
+self_modulate = Color(0, 0, 0, 0.25)
+
 [node name="HpLabel" parent="." type="Label"]
 anchor_left = 0
 anchor_top = 0

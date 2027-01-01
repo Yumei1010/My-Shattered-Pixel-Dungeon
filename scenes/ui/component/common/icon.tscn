@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+
+[node name="Icon" type="TextureRect"]
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

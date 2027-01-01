@@ -194,12 +194,11 @@ public partial class DungeonPage
     private void FadeEffect(TextureRect glyph)
     {
         // 把退场副本放在滚动区外，放大时不被状态栏裁掉，也不挡住下一次点按。
-        var ghost = new TextureRect
-        {
-            Texture = glyph.Texture, Modulate = new Color(glyph.Modulate, .6f),
-            Size = glyph.Size, PivotOffset = glyph.Size / 2, MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _hud.AddChild(ghost);
+        var ghost = UiScenes.Add<TextureRect>(_hud, "component/common/sprite");
+        ghost.Texture = glyph.Texture;
+        ghost.Modulate = new Color(glyph.Modulate, .6f);
+        ghost.Size = glyph.Size;
+        ghost.PivotOffset = glyph.Size / 2;
         ghost.GlobalPosition = glyph.GlobalPosition;
         var tween = ghost.CreateTween().SetParallel();
         tween.TweenProperty(ghost, "scale", Vector2.One * 6, .6);
@@ -426,8 +425,7 @@ public partial class DungeonPage
                 var id = replacement ?? System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(talent.ToString());
                 var button = HeroPreview.AddTalentButton(line, i, slots.Length, tier, id, "talents/" + id);
                 for (int pip = 0; pip < rank; pip++)
-                    MenuWidgets.Put(button, new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Color = SpdUiAtlas.TitleGold },
-                        2 + 8 * pip, 20, 7, 4);
+                    MenuWidgets.Divider(button, 2 + 8 * pip, 20, 7, 4).Color = SpdUiAtlas.TitleGold;
                 var key = "actors.hero.talent." + id;
                 var title = MenuWidgets.T(key + ".title") + (rank > 0 ? $" +{rank}" : "");
                 button.TooltipText = title;

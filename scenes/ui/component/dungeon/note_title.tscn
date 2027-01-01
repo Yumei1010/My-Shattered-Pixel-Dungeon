@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="NoteInput" type="LineEdit"]
+offset_right = 218.0
+offset_bottom = 20.0
+theme_type_variation = &"NoteLineEdit"
+theme = ExtResource("theme")

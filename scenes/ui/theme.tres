@@ -1,0 +1,124 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Font" path="res://scenes/ui/panel/dungeon/desktop_text.tres" id="font"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/grey_button_tr.tres" id="grey_button_tr"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/red_button.tres" id="red_button"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/scroll.tres" id="scroll"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/tab_selected.tres" id="tab_selected"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/tab_set.tres" id="tab_set"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/tab_unselected.tres" id="tab_unselected"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/toast.tres" id="toast"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/toast_tr.tres" id="toast_tr"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/toast_tr_heavy.tres" id="toast_tr_heavy"]
+[ext_resource type="StyleBox" path="res://resource/art/chrome/window.tres" id="window"]
+
+[sub_resource type="StyleBoxEmpty" id="flat"]
+
+[sub_resource type="StyleBoxFlat" id="field"]
+bg_color = Color(0.929412, 0.929412, 0.921569, 1)
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+content_margin_right = 2.0
+
+[sub_resource type="StyleBoxFlat" id="seed"]
+bg_color = Color(1, 1, 1, 1)
+border_color = Color(0.411765, 0.411765, 0.411765, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+
+[resource]
+SpdLabel/base_type = &"Label"
+SpdLabel/fonts/font = ExtResource("font")
+SpdLabel/colors/font_color = Color(1, 1, 1, 1)
+SpdLabel/colors/font_outline_color = Color(0, 0, 0, 1)
+SpdLabel/constants/outline_size = 3
+SpdLabel/font_sizes/font_size = 9
+SpdTitle/base_type = &"SpdLabel"
+SpdTitle/colors/font_color = Color(1, 1, 0.267, 1)
+SpdBody/base_type = &"RichTextLabel"
+SpdBody/fonts/normal_font = ExtResource("font")
+SpdBody/font_sizes/normal_font_size = 6
+SpdBody/colors/default_color = Color(1, 1, 1, 1)
+SpdBody/colors/font_outline_color = Color(0, 0, 0, 1)
+SpdBody/constants/outline_size = 2
+SpdBody/constants/line_separation = -2
+window_panel/base_type = &"Panel"
+window_panel/styles/panel = ExtResource("window")
+tab_set_panel/base_type = &"Panel"
+tab_set_panel/styles/panel = ExtResource("tab_set")
+toast_panel/base_type = &"Panel"
+toast_panel/styles/panel = ExtResource("toast")
+toast_tr_heavy_panel/base_type = &"Panel"
+toast_tr_heavy_panel/styles/panel = ExtResource("toast_tr_heavy")
+scroll_panel/base_type = &"Panel"
+scroll_panel/styles/panel = ExtResource("scroll")
+red_button/base_type = &"Button"
+red_button/styles/normal = ExtResource("red_button")
+red_button/styles/hover = ExtResource("red_button")
+red_button/styles/pressed = ExtResource("red_button")
+red_button/styles/disabled = ExtResource("red_button")
+red_button/styles/focus = ExtResource("red_button")
+red_button/styles/hover_pressed = ExtResource("red_button")
+grey_button_tr/base_type = &"Button"
+grey_button_tr/styles/normal = ExtResource("grey_button_tr")
+grey_button_tr/styles/hover = ExtResource("grey_button_tr")
+grey_button_tr/styles/pressed = ExtResource("grey_button_tr")
+grey_button_tr/styles/disabled = ExtResource("grey_button_tr")
+grey_button_tr/styles/focus = ExtResource("grey_button_tr")
+grey_button_tr/styles/hover_pressed = ExtResource("grey_button_tr")
+toast/base_type = &"Button"
+toast/styles/normal = ExtResource("toast")
+toast/styles/hover = ExtResource("toast")
+toast/styles/pressed = ExtResource("toast")
+toast/styles/disabled = ExtResource("toast")
+toast/styles/focus = ExtResource("toast")
+toast/styles/hover_pressed = ExtResource("toast")
+toast_tr/base_type = &"Button"
+toast_tr/styles/normal = ExtResource("toast_tr")
+toast_tr/styles/hover = ExtResource("toast_tr")
+toast_tr/styles/pressed = ExtResource("toast_tr")
+toast_tr/styles/disabled = ExtResource("toast_tr")
+toast_tr/styles/focus = ExtResource("toast_tr")
+toast_tr/styles/hover_pressed = ExtResource("toast_tr")
+tab_selected/base_type = &"Button"
+tab_selected/styles/normal = ExtResource("tab_selected")
+tab_selected/styles/hover = ExtResource("tab_selected")
+tab_selected/styles/pressed = ExtResource("tab_selected")
+tab_selected/styles/disabled = ExtResource("tab_selected")
+tab_selected/styles/focus = ExtResource("tab_selected")
+tab_selected/styles/hover_pressed = ExtResource("tab_selected")
+tab_unselected/base_type = &"Button"
+tab_unselected/styles/normal = ExtResource("tab_unselected")
+tab_unselected/styles/hover = ExtResource("tab_unselected")
+tab_unselected/styles/pressed = ExtResource("tab_unselected")
+tab_unselected/styles/disabled = ExtResource("tab_unselected")
+tab_unselected/styles/focus = ExtResource("tab_unselected")
+tab_unselected/styles/hover_pressed = ExtResource("tab_unselected")
+flat/base_type = &"Button"
+flat/styles/normal = SubResource("flat")
+flat/styles/hover = SubResource("flat")
+flat/styles/pressed = SubResource("flat")
+flat/styles/disabled = SubResource("flat")
+flat/styles/focus = SubResource("flat")
+flat/styles/hover_pressed = SubResource("flat")
+NoteTextEdit/base_type = &"TextEdit"
+NoteTextEdit/styles/normal = SubResource("field")
+NoteTextEdit/styles/focus = SubResource("flat")
+NoteTextEdit/colors/font_color = Color(0, 0, 0, 1)
+NoteTextEdit/colors/caret_color = Color(0, 0, 0, 1)
+NoteTextEdit/font_sizes/font_size = 8
+NoteLineEdit/base_type = &"LineEdit"
+NoteLineEdit/styles/normal = SubResource("field")
+NoteLineEdit/styles/focus = SubResource("flat")
+NoteLineEdit/colors/font_color = Color(0, 0, 0, 1)
+NoteLineEdit/colors/caret_color = Color(0, 0, 0, 1)
+NoteLineEdit/font_sizes/font_size = 8
+SeedEdit/base_type = &"LineEdit"
+SeedEdit/styles/normal = SubResource("seed")
+SeedEdit/styles/focus = SubResource("flat")
+SeedEdit/colors/font_color = Color(0, 0, 0, 1)
+SeedEdit/colors/caret_color = Color(0, 0, 0, 1)
+SeedEdit/font_sizes/font_size = 8

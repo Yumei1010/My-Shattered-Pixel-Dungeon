@@ -75,31 +75,28 @@ public partial class TitlePage
     private void ShowWelcome()
     {
         foreach (var child in _uiLayer.GetChildren().OfType<Control>()) child.Visible = child.Name == "Banner";
-        _welcome = new Control { Name = "Welcome" };
-        _uiLayer.AddChild(_welcome);
-        _welcome.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _welcome = UiScenes.Add<Control>(_uiLayer, "menu/title_menu/welcome");
         const string prefix = "scenes.welcomescene.";
         string message = _fresh ? T("journal.document.intros.dungeon.body") :
             DesktopPreferences.LastVersion > DesktopPreferences.CurrentVersion ? T(prefix + "what_msg") :
             T(prefix + "patch_intro") + "\n\n" + T(prefix + "patch_bugfixes") + "\n" + T(prefix + "patch_translations");
         var banner = _uiLayer.GetNode<Control>("Banner");
-        var scroll = Put(_welcome, new ScrollContainer
-        {
-            Name = "WelcomeText",
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
-        }, 0, 0, 300, 80);
-        var text = Rich(scroll, message);
-        text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var scroll = _welcome.GetNode<ScrollContainer>("WelcomeText");
+        var text = BindBody(scroll.GetNode<RichTextLabel>("Message"), message);
         float lineWidth = text.GetParsedText().Split('\n').Max(line => MenuWidgets.Font.GetStringSize(line, fontSize: 6).X);
         float messageWidth = Math.Min(300, Mathf.Ceil(lineWidth) + 2);
-        var enter = Btn(_welcome, "WelcomeContinue", _fresh ? "" : T(prefix + "continue"),
-            0, 0, _fresh ? 232 : 115, 20, () => AcceptWelcome(false));
-        Button? changes = null;
+        var enter = _welcome.GetNode<Button>("WelcomeContinue");
+        var changes = _welcome.GetNode<Button>("WelcomeChanges");
+        BindButton(enter, () => AcceptWelcome(false), _fresh ? "" : T(prefix + "continue"));
+        changes.Visible = !_fresh;
         if (_fresh)
+        {
+            enter.Size = new(232, 20);
             WelcomeCaption(enter, "enter", T("scenes.titlescene.enter"));
+        }
         else
         {
-            changes = Btn(_welcome, "WelcomeChanges", "", 0, 0, 115, 20, () => AcceptWelcome(true));
+            BindButton(changes, () => AcceptWelcome(true));
             WelcomeCaption(changes, "changes", T("scenes.titlescene.changes"));
         }
 
@@ -110,7 +107,7 @@ public partial class TitlePage
             float topRegion = Math.Max(banner.Size.Y - 6, size.Y * .45f);
             float y = Mathf.Round(Math.Min(topRegion + 60, size.Y - 24));
             enter.Position = new(Mathf.Round(size.X / 2) - 116, y);
-            if (changes != null) changes.Position = enter.Position + new Vector2(116, 0);
+            changes.Position = enter.Position + new Vector2(116, 0);
             float width = Math.Min(size.X - 20, messageWidth);
             float top = Mathf.Ceil(banner.Position.Y + banner.Size.Y) + 2;
             float space = Math.Max(1, y - top - 2);

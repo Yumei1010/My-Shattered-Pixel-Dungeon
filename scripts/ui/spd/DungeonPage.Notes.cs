@@ -59,17 +59,17 @@ public partial class DungeonPage
 
     private static void NoteHeading(Control panel, string icon, string title)
     {
-        Art(panel, icon, 6, 3, 16);
-        DialogTitle(panel, title, 24, 3, panel.Size.X - 30, 16, HorizontalAlignment.Left);
+        panel.GetNode<TextureRect>("Icon").Texture = ArtTexture(icon);
+        FitTitle(panel.GetNode<Label>("Title"), title);
     }
 
     private void ShowNoteLimit(bool centered = false)
     {
         var full = MenuLayer.Open(this, "ItemNoteFull");
         int height = Language == "eng" ? 80 : 66;
-        var box = InventoryDialog(full, 160, height, centered);
+        var box = InventoryDialog(full, "note_limit", 160, height, centered);
         NoteHeading(box, "info", T(NoteKey + "limit_title"));
-        var limit = Rich(box, T(NoteKey + "limit_text"));
+        var limit = BindBody(box.GetNode<RichTextLabel>("Description"), T(NoteKey + "limit_text"));
         limit.Position = new(6, 21);
         limit.Size = new(148, height - 44);
         Btn(box, "NoteDismiss", T(EditKey + "confirm"), 6, height - 22, 148, 16, full.Close, "red_button");
@@ -81,12 +81,13 @@ public partial class DungeonPage
         var view = MenuLayer.Open(this, "ItemNote");
         bool centered = drawIcon != null;
         int height = content.Length == 0 ? 72 : 136;
-        var panel = InventoryDialog(view, 160, height, centered);
-        drawIcon?.Invoke(Put(panel, new Control { MouseFilter = MouseFilterEnum.Ignore }, 6, 7, 18, 18));
+        var panel = InventoryDialog(view, "note_detail", 160, height, centered);
+        drawIcon?.Invoke(panel.GetNode<Control>("Icon"));
         int left = centered ? 27 : 6;
-        var heading = Text(panel, headingTitle, left, 5, 154 - left, 22, 9, SpdUiAtlas.TitleGold,
-            centered ? HorizontalAlignment.Left : HorizontalAlignment.Center, SpdTypography.DialogFont(9));
-        heading.Name = "NoteTitle";
+        var heading = Caption(panel, "NoteTitle", headingTitle, dialog: true);
+        heading.Position = new(left, 5);
+        heading.Size = new(154 - left, 22);
+        heading.HorizontalAlignment = centered ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         heading.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
         // 自定义标题最多 50 字，额外的行高同时下移正文和编辑按钮。
@@ -96,12 +97,9 @@ public partial class DungeonPage
         heading.Size = new(154 - left, 22 + extra);
         if (content.Length > 0)
         {
-            var body = Rich(panel, "");
-            body.Name = "NoteBody";
-            body.FitContent = false;
-            body.ScrollActive = true;
-            body.BbcodeEnabled = false;
-            body.MouseFilter = MouseFilterEnum.Stop;
+            var body = panel.GetNode<RichTextLabel>("NoteBody");
+            StyleBody(body);
+            body.Show();
             body.Position = new(6, 29 + extra);
             body.Size = new(148, 64);
             body.Text = content;
@@ -115,14 +113,14 @@ public partial class DungeonPage
         Btn(panel, "NoteDelete", T(EditKey + "delete"), 6, height - 22, 148, 16, () =>
         {
             var confirm = MenuLayer.Open(this, "DeleteItemNote");
-            var box = InventoryDialog(confirm, 154, 51, centered);
-            Text(box, T(EditKey + "delete_warn"), 6, 5, 142, 20, 7);
-            Btn(box, "NoteConfirm", T(EditKey + "confirm"), 6, 29, 70, 16, () =>
+            var box = InventoryDialog(confirm, "note_delete", 154, 51, centered);
+            Caption(box, "Prompt", T(EditKey + "delete_warn"));
+            BindButton(box.GetNode<Button>("NoteConfirm"), () =>
             {
                 confirm.Close();
                 commit(null, "");
-            }, "red_button");
-            Btn(box, "NoteCancel", T(EditKey + "cancel"), 78, 29, 70, 16, confirm.Close, "red_button");
+            }, T(EditKey + "confirm"));
+            BindButton(box.GetNode<Button>("NoteCancel"), confirm.Close, T(EditKey + "cancel"));
         }, "red_button");
         return view;
     }
@@ -133,26 +131,23 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, "ItemNoteInput");
         int y = prompt.Length == 0 ? 20 : prompt.Contains('\n') || prompt.Length > 48 ? 40 : 31;
         int bottom = y + (multiline ? 80 : 18);
-        var box = InventoryDialog(layer, 230, bottom + 24, centered);
-        DialogTitle(box, title, 5, 4, 220, 14);
+        var box = InventoryDialog(layer, "note_edit", 230, bottom + 24, centered);
+        FitTitle(box.GetNode<Label>("Title"), title);
         if (prompt.Length != 0)
         {
-            var intro = Rich(box, prompt);
+            var intro = BindBody(box.GetNode<RichTextLabel>("Intro"), prompt);
+            intro.Show();
             intro.Position = new(6, 19);
             intro.Size = new(218, y - 19);
         }
-        Control edit = multiline
-            ? new TextEdit { Text = initial, WrapMode = TextEdit.LineWrappingMode.Boundary }
-            : new LineEdit { Text = initial, MaxLength = ItemNote.TitleLimit };
-        edit.Name = "NoteInput";
+        Control edit = UiScenes.Create<Control>(multiline ? "component/dungeon/note_body" : "component/dungeon/note_title");
+        if (edit is LineEdit titleEdit)
+        {
+            titleEdit.MaxLength = ItemNote.TitleLimit;
+            titleEdit.Text = initial;
+        }
+        else ((TextEdit)edit).Text = initial;
         edit.AddThemeFontOverride("font", MenuWidgets.Font);
-        edit.AddThemeFontSizeOverride("font_size", 8);
-        var field = new StyleBoxFlat { BgColor = new Color("ededeb") };
-        field.SetContentMarginAll(2);
-        edit.AddThemeStyleboxOverride("normal", field);
-        edit.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-        edit.AddThemeColorOverride("font_color", Colors.Black);
-        edit.AddThemeColorOverride("caret_color", Colors.Black);
         edit.Position = new(6, y);
         edit.Size = new(218, bottom - y);
         box.AddChild(edit);

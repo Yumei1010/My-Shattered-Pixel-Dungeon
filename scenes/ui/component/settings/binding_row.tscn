@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Binding" type="Control"]
+offset_right = 132.0
+offset_bottom = 12.0
+custom_minimum_size = Vector2(0, 12)
+mouse_filter = 1
+theme = ExtResource("theme")
+
+[node name="Action" type="Label" parent="."]
+offset_right = 53.0
+offset_bottom = 12.0
+mouse_filter = 1
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 6
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+autowrap_mode = 3
+clip_text = true
+
+[node name="Key0" type="Button" parent="."]
+offset_left = 54.0
+offset_right = 80.0
+offset_bottom = 12.0
+focus_mode = 0
+theme_type_variation = &"flat"
+mouse_filter = 1
+
+[node name="Value" type="Label" parent="Key0"]
+offset_left = 1.0
+offset_right = 26.0
+offset_bottom = 12.0
+mouse_filter = 2
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 6
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+autowrap_mode = 3
+clip_text = true
+
+[node name="Separator" type="ColorRect" parent="Key0"]
+offset_right = 1.0
+offset_bottom = 12.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Key1" type="Button" parent="."]
+offset_left = 80.0
+offset_right = 106.0
+offset_bottom = 12.0
+focus_mode = 0
+theme_type_variation = &"flat"
+mouse_filter = 1
+
+[node name="Value" type="Label" parent="Key1"]
+offset_left = 1.0
+offset_right = 26.0
+offset_bottom = 12.0
+mouse_filter = 2
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 6
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+autowrap_mode = 3
+clip_text = true
+
+[node name="Separator" type="ColorRect" parent="Key1"]
+offset_right = 1.0
+offset_bottom = 12.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Key2" type="Button" parent="."]
+offset_left = 106.0
+offset_right = 132.0
+offset_bottom = 12.0
+focus_mode = 0
+theme_type_variation = &"flat"
+mouse_filter = 1
+
+[node name="Value" type="Label" parent="Key2"]
+offset_left = 1.0
+offset_right = 26.0
+offset_bottom = 12.0
+mouse_filter = 2
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 6
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+autowrap_mode = 3
+clip_text = true
+
+[node name="Separator" type="ColorRect" parent="Key2"]
+offset_right = 1.0
+offset_bottom = 12.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Rule" type="ColorRect" parent="."]
+offset_right = 132.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)

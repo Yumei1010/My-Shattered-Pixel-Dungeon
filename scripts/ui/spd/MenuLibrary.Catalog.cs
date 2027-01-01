@@ -116,16 +116,16 @@ internal static partial class MenuLibrary
     private static Button CatalogCell(Control line, int column, string id, Texture2D texture, bool seen, Action pressed,
         string? mark = null, bool lore = false)
     {
-        var cell = Btn(line, "Catalog_" + id, "", column * 18, 0, 17, 17, pressed, "");
-        Put(cell, new ColorRect { Color = new Color(seen ? "4b4e45" : lore ? "874e7c" : "7d4e73"),
-            MouseFilter = Control.MouseFilterEnum.Ignore }, 0, 0, 17, 17);
-        Put(cell, new TextureRect
-        {
-            Name = "Sprite", Texture = texture, MouseFilter = Control.MouseFilterEnum.Ignore,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = texture.GetWidth() > 16 || texture.GetHeight() > 16
-                ? TextureRect.StretchModeEnum.KeepAspectCentered : TextureRect.StretchModeEnum.KeepCentered,
-            Modulate = seen ? Colors.White : Colors.Black
-        }, 0, 0, 16, 16);
+        var cell = UiScenes.Add<Button>(line, "component/journal/catalog_cell");
+        cell.Name = "Catalog_" + id;
+        cell.Position = new(column * 18, 0);
+        BindButton(cell, pressed);
+        cell.GetNode<ColorRect>("Background").Color = new Color(seen ? "4b4e45" : lore ? "874e7c" : "7d4e73");
+        var sprite = cell.GetNode<TextureRect>("Sprite");
+        sprite.Texture = texture;
+        sprite.StretchMode = texture.GetWidth() > 16 || texture.GetHeight() > 16
+            ? TextureRect.StretchModeEnum.KeepAspectCentered : TextureRect.StretchModeEnum.KeepCentered;
+        sprite.Modulate = seen ? Colors.White : Colors.Black;
         if (mark != null) Art(cell, "item_icons/" + mark, 10, 0, 7).Name = "TypeIcon";
         return cell;
     }

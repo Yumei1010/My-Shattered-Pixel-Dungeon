@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+
+[node name="Row" type="HBoxContainer"]
+mouse_filter = 1
+theme_override_constants/separation = 0

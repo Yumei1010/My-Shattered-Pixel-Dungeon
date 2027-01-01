@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="MessagePanel" type="Panel"]
+offset_right = 132.0
+offset_bottom = 60.0
+theme_type_variation = &"window_panel"
+theme = ExtResource("theme")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 126.0
+offset_bottom = 54.0
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+scroll_deadzone = 2
+
+[node name="Body" type="RichTextLabel" parent="Scroll"]
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+layout_mode = 2
+size_flags_horizontal = 3

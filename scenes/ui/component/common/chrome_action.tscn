@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="DeleteCorruptSaveButton" type="Button"]
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_filter = 1
+custom_minimum_size = Vector2(0, 46)
+theme_type_variation = &"red_button"
+theme = ExtResource("theme")
+
+[node name="Content" type="HBoxContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Content"]
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 1
+size_flags_vertical = 4
+
+[node name="Caption" type="Label" parent="Content"]
+mouse_filter = 2
+texture_filter = 1
+size_flags_vertical = 4
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 17

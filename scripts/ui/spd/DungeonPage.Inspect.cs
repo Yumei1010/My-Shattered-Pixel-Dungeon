@@ -128,16 +128,9 @@ public partial class DungeonPage
             if (subject.Mob is { } mob)
             {
                 var header = details.GetNode<Control>("Body/Header");
-                var track = MenuWidgets.Put(header.GetNode<Label>("Title"), new ColorRect
-                {
-                    MouseFilter = MouseFilterEnum.Ignore, Color = new Color("aa0000")
-                }, 0, 0, 0, 0);
-                track.AnchorRight = track.AnchorTop = track.AnchorBottom = 1;
-                track.OffsetTop = -2;
-                var hp = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Color = new Color("00ee00") };
-                track.AddChild(hp);
+                var track = UiScenes.Add<ColorRect>(header.GetNode<Label>("Title"), "component/dungeon/mob_health");
+                var hp = track.GetNode<ColorRect>("Health");
                 hp.AnchorRight = Math.Clamp((float)mob.Hp / Math.Max(1, mob.MaxHp), 0, 1);
-                hp.AnchorBottom = 1;
             }
             MountInspectPanel(MenuLayer.Open(this, "CellInfo"), details, null, text);
         }

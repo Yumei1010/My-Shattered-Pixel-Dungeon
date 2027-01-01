@@ -86,14 +86,10 @@ public partial class DungeonPage
 
     private Panel RewardPanel(MenuLayer layer, Texture2D icon, string title, string description, int buttonHeight, out int y)
     {
-        var panel = InventoryDialog(layer, 132, 120, centerOnScreen: true);
-        Art(panel, "backpack", 6, 6, 16).Texture = icon;
-        var label = DialogTitle(panel, title, 25, 6, 101, 16, HorizontalAlignment.Left);
-        label.Name = "RewardTitle";
-        var text = Rich(panel, description);
-        text.Name = "RewardDescription";
-        text.Position = new(6, 24);
-        text.Size = new(120, 10);
+        var panel = InventoryDialog(layer, "reward", 132, 120, centerOnScreen: true);
+        panel.GetNode<TextureRect>("Icon").Texture = icon;
+        FitTitle(panel.GetNode<Label>("RewardTitle"), title);
+        var text = BindBody(panel.GetNode<RichTextLabel>("RewardDescription"), description);
         int height = Math.Min(text.GetContentHeight(), (int)layer.Surface.Size.Y - 44 - buttonHeight);
         text.FitContent = false;
         text.Size = new(120, height);

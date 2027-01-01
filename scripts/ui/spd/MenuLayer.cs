@@ -8,7 +8,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 // Each layer owns one input boundary. Parent controls stay alive while a detail is open.
 public partial class MenuLayer : Control
 {
-    public Control Surface { get; } = new() { MouseFilter = MouseFilterEnum.Ignore };
+    public Control Surface => GetNode<Control>("Surface");
     public Action? Dismissed;
     public bool Busy { get; set; }
     internal bool RequireChoice { get; set; }
@@ -27,11 +27,10 @@ public partial class MenuLayer : Control
         // 确认回调可能在旧窗口排队释放的同帧重开同名窗口。
         if (host.GetNodeOrNull(name) is MenuLayer { Visible: false } old)
             old.Name = $"Closing{old.GetInstanceId()}";
-        var layer = new MenuLayer { Name = name, TextureFilter = TextureFilterEnum.Nearest };
+        var layer = UiScenes.Create<MenuLayer>("menu/menu_layer");
+        layer.Name = name;
         host.GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         host.AddChild(layer);
-        layer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        layer.AddChild(layer.Surface);
         layer.Resized += layer.Reflow;
         layer.Reflow();
         return layer;
@@ -48,17 +47,10 @@ public partial class MenuLayer : Control
 
     // ShadowBox 用一像素边缘放大成 16 个界面像素，跟随窗口实际大小，不遮挡点击。
     internal static NinePatchRect AddWindowShadow(Control host)
-    {
-        var shadow = new NinePatchRect
-        {
-            Name = "WindowShadow", ShowBehindParent = true, MouseFilter = MouseFilterEnum.Ignore,
-            Texture = GD.Load<Texture2D>("res://assets/shattered/interfaces/shadow.png"),
-            TextureFilter = TextureFilterEnum.Linear, SelfModulate = new Color(1, 1, 1, .5f),
-            PatchMarginLeft = 1, PatchMarginTop = 1, PatchMarginRight = 1, PatchMarginBottom = 1
-        };
-        host.AddChild(shadow);
-        return shadow;
-    }
+        => UiScenes.Add<NinePatchRect>(host, "component/common/window_shadow");
+
+    internal Panel PanelView(string path)
+        => UiScenes.Add<Panel>(Surface, "panel/" + path);
 
     internal static void FitShadow(NinePatchRect shadow, Control frame, float scale = 1, float margin = 16)
     {
@@ -193,11 +185,12 @@ public partial class MenuLayer : Control
 
     public void Page(string title, string icon, Action<Vector2> layout)
     {
-        var heading = DialogTitle(Surface, title, 0, 0, 100, 20);
+        var header = UiScenes.Add<Control>(Surface, "component/common/page_header");
+        var heading = FitTitle(header.GetNode<Label>("Title"), title);
         float textWidth = heading.GetThemeFont("font").GetStringSize(title, fontSize: heading.GetThemeFontSize("font_size")).X;
-        var image = Art(Surface, icon, 0, 2, 16);
-        var exit = Btn(Surface, "BackButton", "", 0, 0, 20, 20, Close, "");
-        Art(exit, "exit", 2, 2, 16);
+        var image = header.GetNode<TextureRect>("Icon");
+        image.Texture = ArtTexture(icon);
+        var exit = BindButton(header.GetNode<Button>("BackButton"), Close);
         _layout = () =>
         {
             var size = Surface.Size;
@@ -213,10 +206,12 @@ public partial class MenuLayer : Control
         int initial = 0, bool journal = false, bool right = false)
     {
         bool fullPage = journal && GetParent() is TitlePage;
-        var panel = Box(Surface, fullPage ? "toast" : "tab_set", 0, 0, width, height);
+        var panel = PanelView("common/tabs");
+        panel.Size = new(width, height);
+        if (fullPage) panel.ThemeTypeVariation = "toast_panel";
         if (!fullPage) Mount(panel);
         var tabs = new List<Button>();
-        Control? body = null;
+        var body = panel.GetNode<Control>("TabBody");
         int active = initial;
         void Select(int index)
         {
@@ -246,19 +241,24 @@ public partial class MenuLayer : Control
                 icon.Position = (inset + (area - icon.Size) / 2).Round();
                 icon.Modulate = selected ? Colors.White : Colors.White.Darkened(.45f);
             }
-            if (body != null) { panel.RemoveChild(body); body.QueueFree(); }
+            foreach (var item in body.GetChildren()) { body.RemoveChild(item); item.QueueFree(); }
             int margin = fullPage ? 4 : 6;
-            body = Put(panel, new Control { Name = "TabBody" }, margin, margin, width - 2 * margin, height - 2 * margin);
+            body.Position = new(margin, margin);
+            body.Size = new(width - 2 * margin, height - 2 * margin);
             populate(body, index);
         }
         for (int i = 0; i < icons.Length; i++)
         {
             int index = i;
             float w = width / icons.Length;
-            var b = Btn(panel, $"Tab{i}", "", i * w, height - 6, w, 20, () => Select(index));
-            Art(b, icons[i], (w - 16) / 2, 5, 16);
+            var b = UiScenes.Add<Button>(panel, "component/common/tab");
+            b.Name = $"Tab{i}";
+            b.Position = new Vector2(i * w, height - 6).Round();
+            BindButton(b, () => Select(index));
+            b.GetNode<TextureRect>("Icon").Texture = ArtTexture(icons[i]);
             tabs.Add(b);
         }
+        panel.MoveChild(body, -1);
         _cycle = fullPage ? null : () => Select((active + 1) % icons.Length);
         Select(initial);
         void PositionPanel(Vector2 s)
@@ -279,15 +279,10 @@ public partial class MenuLayer : Control
 
     public void Message(string message)
     {
-        var panel = Box(Surface, "window", 0, 0, 132, 60);
+        var panel = PanelView("common/message");
         Mount(panel);
-        var scroll = Put(panel, new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever, ScrollDeadzone = 2
-        }, 6, 6, 120, 48);
-        var body = Rich(scroll, message);
-        body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var scroll = panel.GetNode<ScrollContainer>("Scroll");
+        var body = BindBody(scroll.GetNode<RichTextLabel>("Body"), message);
         _layout = () =>
         {
             float height = Math.Min(DetailHeight(Surface.Size) - 12, body.GetContentHeight() + 3);
@@ -303,16 +298,29 @@ public partial class MenuLayer : Control
         Action<Control>? footer = null, float width = 132, Action<TextureRect>? configureIcon = null)
     {
         if (story) width = 188;
-        var panel = Box(Surface, story ? "scroll" : "window", 0, 0, width, 60);
+        var panel = PanelView("common/detail");
+        panel.Size = new(width, 60);
+        if (story) panel.ThemeTypeVariation = "scroll_panel";
         Mount(panel);
-        var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, story ? 12 : 6, width - 12, 40);
+        var scroll = panel.GetNode<ScrollContainer>("Scroll");
+        scroll.Position = new(6, story ? 12 : 6);
+        scroll.Size = new(width - 12, 40);
         var rows = Rows(scroll);
-        var heading = Row(rows, 20);
-        var image = Art(heading, icon, 0, 2, 16);
+        var heading = rows.GetNode<Control>("Heading");
+        var image = heading.GetNode<TextureRect>("Icon");
+        image.Texture = ArtTexture(icon);
         configureIcon?.Invoke(image);
-        if (story) Text(heading, title, 18, 0, width - 30, 20, 9, Colors.Black, HorizontalAlignment.Left);
-        else DialogTitle(heading, title, 18, 0, width - 30, 20, HorizontalAlignment.Left);
-        Rich(rows, description, story);
+        var caption = heading.GetNode<Label>("Title");
+        caption.Size = new(width - 30, 20);
+        if (story)
+        {
+            caption.Text = title;
+            caption.AddThemeFontOverride("font", MenuWidgets.Font);
+            caption.AddThemeColorOverride("font_color", Colors.Black);
+            caption.AddThemeConstantOverride("outline_size", 0);
+        }
+        else FitTitle(caption, title);
+        BindBody(rows.GetNode<RichTextLabel>("Description"), description, story);
         footer?.Invoke(rows);
         _layout = () =>
         {

@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Binding" type="Panel"]
+offset_right = 147.0
+offset_bottom = 90.0
+theme_type_variation = &"window_panel"
+theme = ExtResource("theme")
+
+[node name="Prompt" type="RichTextLabel" parent="."]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 141.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="Current" type="RichTextLabel" parent="."]
+offset_left = 6.0
+offset_top = 23.0
+offset_right = 141.0
+offset_bottom = 32.0
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="NextBinding" type="RichTextLabel" parent="."]
+offset_left = 6.0
+offset_top = 32.0
+offset_right = 141.0
+offset_bottom = 41.0
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="BindingWarning" type="RichTextLabel" parent="."]
+offset_left = 6.0
+offset_top = 43.0
+offset_right = 141.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false

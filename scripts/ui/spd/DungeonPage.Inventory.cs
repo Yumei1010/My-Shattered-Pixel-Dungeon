@@ -170,7 +170,7 @@ public partial class DungeonPage
         var snap = state.Snapshot;
         var hero = snap.Hero;
         var pages = BagPages(hero);
-        var panel = Box(layer.Surface, "window", 0, 0, 156, 169);
+        var panel = layer.PanelView("dungeon/inventory_window");
         layer.Mount(panel);
         void Place() => panel.Position = ((layer.Surface.Size - panel.Size - new Vector2(0, 14)) / 2).Round();
         layer.Resized += Place;
@@ -195,9 +195,8 @@ public partial class DungeonPage
             Art(panel, "coin_sml", 143, 5, 7);
             Art(panel, "energy_sml", 142, 12, 8);
         }
-        Text(panel, state.Prompt, 6, 5, left - 8, 14, 8, SpdUiAtlas.TitleGold, HorizontalAlignment.Left, SpdTypography.DialogFont(8));
-        var grid = new Control { Position = new(6, 20), Size = new(144, 144), MouseFilter = MouseFilterEnum.Ignore };
-        panel.AddChild(grid);
+        Caption(panel, "Prompt", state.Prompt, dialog: true).Size = new(left - 8, 14);
+        var grid = panel.GetNode<Control>("Grid");
         var tabs = new List<Button>();
         void Select(int index)
         {
@@ -303,7 +302,8 @@ public partial class DungeonPage
         int rows = (items.Length + cols - 1) / cols;
         int slotHeight = Math.Clamp(((int)layer.Surface.Size.Y - 100) / rows - 1, 16, 20);
         int height = 9 + rows * (slotHeight + 1);
-        var panel = Box(layer.Surface, "window", 0, 0, width + 12, height + 12);
+        var panel = layer.PanelView("dungeon/quick_bag");
+        panel.Size = new(width + 12, height + 12);
         layer.Mount(panel);
         void Place()
         {
@@ -314,7 +314,7 @@ public partial class DungeonPage
         }
         layer.Resized += Place;
         Place();
-        Text(panel, title, 6, 4, width, 10, 8, SpdUiAtlas.TitleGold, font: titleFont);
+        Caption(panel, "Title", title, dialog: true).Size = new(width, 10);
         foreach (var (index, item) in items.Index())
         {
             var slot = WindowSlot(panel, "QuickBagSlot" + index, item, item == null,

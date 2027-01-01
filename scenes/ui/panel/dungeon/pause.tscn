@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="GameMenuPanel" type="Panel"]
+offset_right = 132.0
+offset_bottom = 54.0
+theme_type_variation = &"window_panel"
+theme = ExtResource("theme")
+
+[node name="DungeonSettingsButton" type="Button" parent="."]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 126.0
+offset_bottom = 26.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+
+[node name="SaveAndReturnButton" type="Button" parent="."]
+offset_left = 6.0
+offset_top = 28.0
+offset_right = 126.0
+offset_bottom = 48.0
+focus_mode = 0
+theme_type_variation = &"red_button"

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+
+[node name="Divider" type="ColorRect"]
+offset_right = 1.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0.133333, 0.133333, 0.133333, 1)

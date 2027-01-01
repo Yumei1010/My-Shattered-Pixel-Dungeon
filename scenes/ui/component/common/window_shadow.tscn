@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/shattered/interfaces/shadow.png" id="shadow"]
+
+[node name="WindowShadow" type="NinePatchRect"]
+show_behind_parent = true
+mouse_filter = 2
+texture_filter = 2
+self_modulate = Color(1, 1, 1, 0.5)
+texture = ExtResource("shadow")
+patch_margin_left = 1
+patch_margin_right = 1
+patch_margin_top = 1
+patch_margin_bottom = 1

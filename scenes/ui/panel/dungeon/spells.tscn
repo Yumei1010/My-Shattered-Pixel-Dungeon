@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Spells" type="Panel"]
+offset_right = 132.0
+offset_bottom = 66.0
+theme_type_variation = &"window_panel"
+theme = ExtResource("theme")
+
+[node name="SpellList" type="RichTextLabel" parent="."]
+offset_left = 6.0
+offset_top = 24.0
+offset_right = 126.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="SpellRow" type="Control" parent="."]
+offset_left = 6.0
+offset_top = 40.0
+offset_right = 126.0
+offset_bottom = 60.0

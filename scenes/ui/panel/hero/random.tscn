@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/checked.tres" id="checked"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/unchecked.tres" id="unchecked"]
+
+[node name="RandomHero" type="Panel"]
+offset_right = 132.0
+offset_bottom = 69.0
+theme_type_variation = &"window_panel"
+theme = ExtResource("theme")
+
+[node name="RandomizeClass" type="Button" parent="."]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 126.0
+offset_bottom = 22.0
+focus_mode = 0
+theme_type_variation = &"flat"
+
+[node name="Caption" type="Label" parent="RandomizeClass"]
+offset_left = 2.0
+offset_right = 101.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Icon" type="TextureRect" parent="RandomizeClass"]
+offset_left = 104.0
+offset_top = 1.0
+offset_right = 118.0
+offset_bottom = 15.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("checked")
+
+[node name="RandomizeChallenges" type="Button" parent="."]
+offset_left = 6.0
+offset_top = 26.0
+offset_right = 126.0
+offset_bottom = 42.0
+focus_mode = 0
+theme_type_variation = &"flat"
+
+[node name="Caption" type="Label" parent="RandomizeChallenges"]
+offset_left = 2.0
+offset_right = 101.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Icon" type="TextureRect" parent="RandomizeChallenges"]
+offset_left = 104.0
+offset_top = 1.0
+offset_right = 118.0
+offset_bottom = 15.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("unchecked")
+
+[node name="RandomizeConfirm" type="Button" parent="."]
+offset_left = 6.0
+offset_top = 47.0
+offset_right = 65.0
+offset_bottom = 63.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+
+[node name="RandomizeCancel" type="Button" parent="."]
+offset_left = 67.0
+offset_top = 47.0
+offset_right = 126.0
+offset_bottom = 63.0
+focus_mode = 0
+theme_type_variation = &"red_button"

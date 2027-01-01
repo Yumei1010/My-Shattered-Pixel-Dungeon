@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Badges" type="Control"]
+offset_right = 216.0
+offset_bottom = 130.0
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="BadgeArea" type="Control" parent="."]
+offset_top = 20.0
+offset_right = 216.0
+offset_bottom = 130.0
+
+[node name="Title" type="Label" parent="."]
+offset_right = 216.0
+offset_bottom = 12.0
+mouse_filter = 2
+theme_type_variation = &"SpdTitle"
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="RunBadges" type="Button" parent="."]
+offset_right = 108.0
+offset_bottom = 18.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+
+[node name="OverallBadges" type="Button" parent="."]
+offset_left = 108.0
+offset_right = 216.0
+offset_bottom = 18.0
+focus_mode = 0
+theme_type_variation = &"red_button"

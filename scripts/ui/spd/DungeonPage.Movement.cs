@@ -115,11 +115,11 @@ public partial class DungeonPage
         _resumeTag.Show();
         const string key = "levels.features.chasm.";
         var layer = MenuLayer.Open(this, "JumpConfirm");
-        var panel = InventoryDialog(layer, 152, 86, centerOnScreen: true);
-        Art(panel, "backpack", 6, 6, 16).Texture = SpdUiAtlas.CreateAtlas(
+        var panel = InventoryDialog(layer, "jump", 152, 86, centerOnScreen: true);
+        panel.GetNode<TextureRect>("Icon").Texture = SpdUiAtlas.CreateAtlas(
             GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png"), 176, 16, 16, 16);
-        DialogTitle(panel, T(key + "chasm"), 25, 6, 121, 16, HorizontalAlignment.Left);
-        var body = Rich(panel, T(key + "jump"));
+        FitTitle(panel.GetNode<Label>("Title"), T(key + "chasm"));
+        var body = BindBody(panel.GetNode<RichTextLabel>("Description"), T(key + "jump"));
         body.Position = new(6, 24);
         body.Size = new(140, 10);
         int y = 27 + body.GetContentHeight();

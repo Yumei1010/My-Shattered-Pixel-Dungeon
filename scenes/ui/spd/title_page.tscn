@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/spd/TitlePage.cs" id="page"]
-[ext_resource type="Script" path="res://scripts/ui/spd/SpdTitleBackground.cs" id="background"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/title_menu/background.tscn" id="background"]
 [ext_resource type="AudioStream" path="res://assets/shattered/music/theme_1.ogg" id="music"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/title_menu/title_menu.tscn" id="menu"]
 
@@ -16,15 +16,7 @@ mouse_filter = 2
 texture_filter = 1
 script = ExtResource("page")
 
-[node name="TitleBackground" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("background")
+[node name="TitleBackground" parent="." instance=ExtResource("background")]
 
 [node name="TitleMusicPlayer" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("music")

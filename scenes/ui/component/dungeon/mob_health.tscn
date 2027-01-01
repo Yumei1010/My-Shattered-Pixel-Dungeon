@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+
+[node name="Track" type="ColorRect"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+anchor_right = 1.0
+offset_top = -2.0
+mouse_filter = 2
+color = Color(0.666667, 0, 0, 1)
+
+[node name="Health" type="ColorRect" parent="."]
+anchor_bottom = 1.0
+anchor_right = 1.0
+mouse_filter = 2
+color = Color(0, 0.93333, 0, 1)

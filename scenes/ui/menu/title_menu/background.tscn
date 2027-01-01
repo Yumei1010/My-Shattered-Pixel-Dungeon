@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/spd/SpdTitleBackground.cs" id="background"]
+
+[sub_resource type="Gradient" id="gradient"]
+resource_local_to_scene = true
+offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.06666667, 0, 0, 0, 0.13333334, 0, 0, 0, 0.2, 0, 0, 0, 0.26666668, 0, 0, 0, 0.53333336)
+
+[sub_resource type="GradientTexture2D" id="shade"]
+resource_local_to_scene = true
+gradient = SubResource("gradient")
+width = 1
+height = 256
+fill_to = Vector2(0, 1)
+
+[node name="TitleBackground" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+clip_contents = true
+mouse_filter = 2
+z_index = -10
+script = ExtResource("background")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="ArchDarkness" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+z_index = 1
+mouse_filter = 2
+expand_mode = 1
+texture = SubResource("shade")

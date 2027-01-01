@@ -239,149 +239,26 @@ public static class SpdUiAtlas
         return tex;
     }
 
-    public static Button CreateStyledButton(
-        string text,
-        SpdIconType? icon = null,
-        SpdChromeType chrome = SpdChromeType.GreyButtonTr,
-        Color? textColor = null,
-        int fontSize = 20,
-        int iconScale = 2,
-        int chromeScale = 3)
+    // 原生屏幕像素窗口使用放大后的图集，避免直接拉伸九宫格边角。
+    internal static void StyleChromeButton(Button button, SpdChromeType chrome, int scale, bool compact = false)
     {
-        var btn = new Button
-        {
-            FocusMode = Control.FocusModeEnum.None,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-            ClipText = false
-        };
-
-        var normal = CreateChromeStyle(chrome, chromeScale, Colors.White, 10f, 6f);
-        var hover = CreateChromeStyle(chrome, chromeScale, new Color(1.16f, 1.16f, 1.16f, 1f), 10f, 6f);
-        var pressed = CreateChromeStyle(chrome, chromeScale, new Color(0.86f, 0.86f, 0.86f, 1f), 10f, 7f);
-        var disabled = CreateChromeStyle(chrome, chromeScale, new Color(0.55f, 0.55f, 0.55f, 0.7f), 10f, 6f);
-
-        btn.AddThemeStyleboxOverride("normal", normal);
-        btn.AddThemeStyleboxOverride("hover", hover);
-        btn.AddThemeStyleboxOverride("pressed", pressed);
-        btn.AddThemeStyleboxOverride("disabled", disabled);
-        btn.AddThemeStyleboxOverride("focus", hover);
-
-        var hbox = new HBoxContainer
-        {
-            Alignment = BoxContainer.AlignmentMode.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        hbox.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        hbox.AddThemeConstantOverride("separation", 8);
-
-        if (icon is { } iconType)
-        {
-            var iconAtlas = GetIcon(iconType);
-            var texRect = new TextureRect
-            {
-                Texture = iconAtlas,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                CustomMinimumSize = new Vector2(iconAtlas.Region.Size.X * iconScale, iconAtlas.Region.Size.Y * iconScale),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            hbox.AddChild(texRect);
-        }
-
-        if (!string.IsNullOrEmpty(text))
-        {
-            var label = CreatePixelLabel(text, fontSize, textColor ?? BodyWhite);
-            label.MouseFilter = Control.MouseFilterEnum.Ignore;
-            label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            hbox.AddChild(label);
-        }
-
-        btn.AddChild(hbox);
-        return btn;
-    }
-
-    public static Button CreateIconOnlyButton(
-        SpdIconType icon,
-        string tooltip,
-        int iconScale = 3,
-        SpdChromeType? chrome = null)
-    {
-        var btn = new Button
-        {
-            FocusMode = Control.FocusModeEnum.None,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-            TooltipText = tooltip
-        };
-
-        if (chrome is { } chromeType)
-        {
-            var normal = CreateChromeStyle(chromeType, 2, Colors.White, 4f, 4f);
-            var hover = CreateChromeStyle(chromeType, 2, new Color(1.2f, 1.2f, 1.2f, 1f), 4f, 4f);
-            var pressed = CreateChromeStyle(chromeType, 2, new Color(0.85f, 0.85f, 0.85f, 1f), 4f, 4f);
-            btn.AddThemeStyleboxOverride("normal", normal);
-            btn.AddThemeStyleboxOverride("hover", hover);
-            btn.AddThemeStyleboxOverride("pressed", pressed);
-            btn.AddThemeStyleboxOverride("focus", hover);
-        }
-        else
-        {
-            var empty = new StyleBoxEmpty();
-            btn.AddThemeStyleboxOverride("normal", empty);
-            btn.AddThemeStyleboxOverride("hover", empty);
-            btn.AddThemeStyleboxOverride("pressed", empty);
-            btn.AddThemeStyleboxOverride("focus", empty);
-        }
-
-        var atlas = GetIcon(icon);
-        var rect = new TextureRect
-        {
-            Texture = atlas,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        rect.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        btn.AddChild(rect);
-        btn.CustomMinimumSize = new Vector2(atlas.Region.Size.X * iconScale + 12, atlas.Region.Size.Y * iconScale + 12);
-        return btn;
-    }
-
-    public static Label CreatePixelLabel(
-        string text,
-        int fontSize,
-        Color? color = null,
-        HorizontalAlignment align = HorizontalAlignment.Left)
-    {
-        var label = new Label
-        {
-            Text = text,
-            HorizontalAlignment = align,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest
-        };
-        label.AddThemeFontOverride("font", SpdTypography.Text);
-        label.AddThemeFontSizeOverride("font_size", fontSize);
-        label.AddThemeColorOverride("font_color", color ?? BodyWhite);
-        label.AddThemeColorOverride("font_outline_color", Colors.Black);
-        label.AddThemeConstantOverride("outline_size", SpdTypography.ScreenOutline(fontSize));
-        return label;
+        float x = compact ? 4 : 10, y = compact ? 4 : 6;
+        float bright = compact ? 1.2f : 1.16f;
+        var hover = CreateChromeStyle(chrome, scale, new Color(bright, bright, bright), x, y);
+        float pressed = compact ? .85f : .86f;
+        button.AddThemeStyleboxOverride("normal", CreateChromeStyle(chrome, scale, Colors.White, x, y));
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("focus", hover);
+        button.AddThemeStyleboxOverride("pressed", CreateChromeStyle(chrome, scale,
+            new Color(pressed, pressed, pressed), x, compact ? y : y + 1));
+        if (!compact) button.AddThemeStyleboxOverride("disabled",
+            CreateChromeStyle(chrome, scale, new Color(.55f, .55f, .55f, .7f), x, y));
     }
 
     public static RichTextLabel CreatePixelRichText(string spdMarkup, int fontSize, Color? baseColor = null)
     {
-        var rtl = new RichTextLabel
-        {
-            BbcodeEnabled = true,
-            FitContent = true,
-            ScrollActive = false,
-            SelectionEnabled = false,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-            Text = FormatSpdMarkupToBbcode(spdMarkup)
-        };
+        var rtl = UiScenes.Create<RichTextLabel>("component/common/chrome_text");
+        rtl.Text = FormatSpdMarkupToBbcode(spdMarkup);
         rtl.AddThemeFontOverride("normal_font", SpdTypography.Text);
         rtl.AddThemeFontSizeOverride("normal_font_size", fontSize);
         rtl.AddThemeColorOverride("default_color", baseColor ?? BodyWhite);

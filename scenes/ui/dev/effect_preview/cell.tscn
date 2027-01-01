@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="cell"]
+bg_color = Color(0.14902, 0.19216, 0.25098, 1)
+border_color = Color(0.32157, 0.4, 0.48235, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+
+[node name="Cell" type="Panel"]
+custom_minimum_size = Vector2(181, 140)
+clip_contents = true
+theme_override_styles/panel = SubResource("cell")
+
+[node name="Caption" type="Label" parent="."]
+offset_left = 6.0
+offset_top = 4.0
+theme_override_font_sizes/font_size = 12

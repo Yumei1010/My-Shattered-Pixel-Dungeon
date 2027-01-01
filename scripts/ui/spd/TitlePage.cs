@@ -171,9 +171,15 @@ public partial class TitlePage : Control
                 "Could not safely load this save. Your file is unchanged.") + $"\n\n_{errorCode}_\n{diagnostic}",
             15));
 
-        var clearBtn = SpdUiAtlas.CreateStyledButton(Local("删除此异常存档", "刪除此異常存檔", "Delete this save"), SpdIconType.Exit, SpdChromeType.RedButton, SpdUiAtlas.BodyWhite, fontSize: 17);
-        clearBtn.Name = "DeleteCorruptSaveButton";
-        clearBtn.CustomMinimumSize = new Vector2(0f, 46f);
+        var clearBtn = UiScenes.Create<Button>("component/common/chrome_action");
+        SpdUiAtlas.StyleChromeButton(clearBtn, SpdChromeType.RedButton, 3);
+        var icon = clearBtn.GetNode<TextureRect>("Content/Icon");
+        var atlas = SpdUiAtlas.GetIcon(SpdIconType.Exit);
+        icon.Texture = atlas;
+        icon.CustomMinimumSize = atlas.Region.Size * 2;
+        var caption = clearBtn.GetNode<Label>("Content/Caption");
+        caption.Text = Local("删除此异常存档", "刪除此異常存檔", "Delete this save");
+        caption.AddThemeFontOverride("font", SpdTypography.Text);
         clearBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
@@ -259,16 +265,12 @@ public partial class TitlePage : Control
         _uiLayer.Hide();
         var page = MenuLayer.Open(this, "NewsPage");
         page.Dismissed = _uiLayer.Show;
-        var body = new VBoxContainer { CustomMinimumSize = new(200, 0) };
-        page.Surface.AddChild(body);
-        body.AddThemeConstantOverride("separation", 6);
+        var body = UiScenes.Add<VBoxContainer>(page.Surface, "menu/title_menu/news");
         void Article(string id, string icon, string title, string description)
         {
-            var button = MenuWidgets.Btn(body, id, "", 0, 0, 200, 24,
-                () => MenuLayer.Open(this, "NewsDetail").Detail(title, icon, description));
-            button.CustomMinimumSize = new(200, 24);
-            MenuWidgets.Art(button, icon, 5, 4, 16);
-            MenuWidgets.Text(button, title, 26, 0, 165, 24, 8, SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+            var button = body.GetNode<Button>(id);
+            MenuWidgets.BindButton(button, () => MenuLayer.Open(this, "NewsDetail").Detail(title, icon, description));
+            MenuWidgets.Caption(button, "Headline", title);
         }
 
         var (sewers, journey, slots, resume) = MenuWidgets.Language switch

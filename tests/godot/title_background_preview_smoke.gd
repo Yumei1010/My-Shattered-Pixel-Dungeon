@@ -158,11 +158,15 @@ func _run() -> void:
 	if not _check(reopened_ui.visible and is_equal_approx(reopened_ui.modulate.a, 1.0), "Reopened title inherited a hidden UI or stale fade."):
 		return
 	var reopened := current_scene.get_node("TitleBackground") as Control
+	# 这一对渐变由背景场景持有，缩放只更新尺寸。每轮重建的图集帧仍须回收。
+	var shared := _shade_refs(reopened)
 	for i in 3:
 		var previous := _layout_refs(reopened)
 		reopened.offset_right += 1
 		if not await _check_release(previous, "resize %d" % i): return
+		if not _check(_same_shade(reopened, shared), "Title scene gradient replaced during resize %d" % i): return
 	var last := _layout_refs(reopened)
+	last.append_array(shared)
 	current_scene.queue_free()
 	current_scene = null
 	if not await _check_release(last, "exit"): return
@@ -173,10 +177,19 @@ func _run() -> void:
 	quit(0)
 
 
+func _shade_refs(background: Control) -> Array[WeakRef]:
+	var shade := background.get_node("ArchDarkness").texture as GradientTexture2D
+	return [weakref(shade), weakref(shade.gradient)]
+
+
+func _same_shade(background: Control, refs: Array[WeakRef]) -> bool:
+	var shade := background.get_node("ArchDarkness").texture as GradientTexture2D
+	return shade != null and shade == refs[0].get_ref() and shade.gradient != null and shade.gradient == refs[1].get_ref()
+
+
 # 只保存弱引用。QueueFree 当帧子节点仍可持有纹理，到第三个 process_frame 再判定。
 func _layout_refs(background: Control) -> Array[WeakRef]:
-	var shading := background.get_node("ArchDarkness").texture as GradientTexture2D
-	var refs: Array[WeakRef] = [weakref(shading), weakref(shading.gradient)]
+	var refs: Array[WeakRef] = []
 	for child in background.get_children():
 		if child is TextureRect and child.texture is AtlasTexture:
 			refs.append(weakref(child.texture))

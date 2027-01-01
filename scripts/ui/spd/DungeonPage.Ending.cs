@@ -35,27 +35,28 @@ public partial class DungeonPage
 
     private void ShowEnding(DungeonViewSnapshot snap)
     {
-        var group = _ending = Put(_hud, new Control { Name = "GameOver", MouseFilter = MouseFilterEnum.Ignore },
-            0, 0, 128, 100);
-        if (snap.Hero.Quests?.Amulet == AmuletStage.Won)
-            Text(group, MenuWidgets.Local("冒险胜利", "冒險勝利", "Victory"), 0, 0, 128, 35, 12, SpdUiAtlas.TitleGold);
-        else
-            Put(group, new TextureRect { Name = "GameOverBanner", Texture = SpdUiAtlas.GetBannerGameOver(),
-                MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 128, 35);
+        var group = _ending = UiScenes.Add<Control>(_hud, "panel/dungeon/ending");
+        bool won = snap.Hero.Quests?.Amulet == AmuletStage.Won;
+        Caption(group, "Victory", MenuWidgets.Local("冒险胜利", "冒險勝利", "Victory")).Visible = won;
+        var banner = group.GetNode<TextureRect>("GameOverBanner");
+        banner.Visible = !won;
+        if (!won) banner.Texture = SpdUiAtlas.GetBannerGameOver();
 
-        void Add(string name, string key, string icon, int y, Action action)
+        void Add(string name, string key, string icon, Action action)
         {
             string text = T(key);
             var font = SpdTypography.DialogFont(9);
             int w = Math.Min(104, 2 + Mathf.CeilToInt(font.GetStringSize(text, fontSize: 9).X));
             int width = Math.Max(80, w + 24);
-            var button = Btn(group, name, "", (128 - width) / 2, y, width, 20, action);
+            var button = BindButton(group.GetNode<Button>(name), action);
+            button.Size = new(width, 20);
+            button.Position = new((128 - width) / 2, button.Position.Y);
             int left = (width - w - 18) / 2;
             Art(button, icon, left, 2, 16);
             Text(button, text, left + 18, 0, w, 20, font: font);
         }
-        Add("RestartRunButton", "scenes.startscene.new", "enter", 48, () => LeaveFinishedRun(Destination.Restart));
-        Add("GameOverMenuButton", "windows.wndkeybindings.menu", "prefs", 70, OpenPauseMenu);
+        Add("RestartRunButton", "scenes.startscene.new", "enter", () => LeaveFinishedRun(Destination.Restart));
+        Add("GameOverMenuButton", "windows.wndkeybindings.menu", "prefs", OpenPauseMenu);
         AnimateEnding(0);
     }
 

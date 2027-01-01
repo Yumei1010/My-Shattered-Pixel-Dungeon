@@ -72,8 +72,9 @@ internal static class HeroPreview
             string[] keys = ["", "talents", "subclasses", "abilities"];
             string key = prefix + keys[index];
             var title = index == 0 ? T("actors.hero.heroclass." + id) : T(key);
-            Text(body, TitleCase(title), 0, 0, 120, 12, 9, SpdUiAtlas.TitleGold, font: SpdTypography.DialogFont(9));
-            var rows = Rows(Put(body, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 0, 18, 120, body.Size.Y - 18));
+            var preview = UiScenes.Add<Control>(body, "panel/hero/preview");
+            Caption(preview, "Title", TitleCase(title), dialog: true);
+            var rows = Rows(preview.GetNode<ScrollContainer>("Content"));
             if (index != 1) rows.AddThemeConstantOverride("separation", 8);
             if (index == 0)
             {
@@ -139,37 +140,24 @@ internal static class HeroPreview
     }
 
     private static HBoxContainer Line(Control rows)
-    {
-        var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
-        line.AddThemeConstantOverride("separation", 0);
-        rows.AddChild(line);
-        return line;
-    }
+        => UiScenes.Add<HBoxContainer>(rows, "component/hero/preview_row");
 
     private static void Talents(Control host, Control rows, string list, int tier, string? hero = null)
     {
         Text(Row(rows, 12), tier >= 3 ? T("windows.wndheroinfo.talents") : TierTitle(tier), 0, 0, 118, 12, 9,
             SpdUiAtlas.TitleGold, font: SpdTypography.DialogFont(9));
         BindTalentLine(host, Row(rows, 28), list, tier, hero);
-        Put(rows, new ColorRect { Color = Colors.Black, CustomMinimumSize = new(0, 1) }, 0, 0, 118, 1);
+        var rule = Divider(rows, 0, 0, 118, 1);
+        rule.Color = Colors.Black;
+        rule.CustomMinimumSize = new(0, 1);
     }
 
     internal static string TierTitle(int tier) => TitleCase(T("ui.talentspane.tier").Replace("%d", tier.ToString()));
 
     internal static ColorRect TierLock(string hint)
     {
-        var block = new ColorRect
-        {
-            Name = "TierLock",
-            Color = new Color(0x222222ff),
-            CustomMinimumSize = new(0, 20),
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        var locked = Text(block, T("ui.talentspane." + hint), 0, 0, 0, 0, 6);
-        locked.Name = "TierUnlockHint";
-        locked.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        locked.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var block = UiScenes.Create<ColorRect>("component/talent/tier_lock");
+        Caption(block, "TierUnlockHint", T("ui.talentspane." + hint));
         return block;
     }
 

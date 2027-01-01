@@ -12,12 +12,12 @@ public partial class SettingsMenu
         var layer = MenuLayer.Open(_host, "KeyHelp");
         var original = DesktopBindings.Copy();
         var draft = DesktopBindings.Copy();
-        var panel = Box(layer.Surface, "window", 0, 0, 147, 180);
+        var panel = layer.PanelView("settings/key_bindings");
         layer.Mount(panel);
-        Text(panel, T(prefix + "ttl_action"), 6, 6, 54, 16, 9, font: SpdTypography.DialogFont(9));
+        Caption(panel, "Action", T(prefix + "ttl_action"), dialog: true);
         for (int i = 0; i < 3; i++)
             Text(panel, T(prefix + "ttl_key" + (i + 1)), 60 + 26 * i, 6, 26, 16, 6);
-        var scroll = Put(panel, new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, 6, 22, 135, 120);
+        var scroll = panel.GetNode<ScrollContainer>("Bindings");
         var rows = Rows(scroll);
         var labels = new Dictionary<string, Label[]>();
         void RefreshRows()
@@ -39,25 +39,18 @@ public partial class SettingsMenu
         }
         foreach (var action in DesktopBindings.Actions)
         {
-            var row = Row(rows, 12);
-            var name = Text(row, action.Caption, 0, 0, 53, 12, 6, null, HorizontalAlignment.Left);
-            name.ClipText = true;
-            name.MouseFilter = MouseFilterEnum.Pass;
+            var row = UiScenes.Add<Control>(rows, "component/settings/binding_row");
+            var name = Caption(row, "Action", action.Caption);
             name.TooltipText = action.Caption;
-            name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             labels[action.Id] = new Label[3];
             for (int i = 0; i < 3; i++)
             {
                 int n = i;
-                var button = Btn(row, $"Bind_{action.Id}_{i}", "", 54 + i * 26, 0, 26, 12,
-                    () => EditBinding(action, draft, n, RefreshRows), "");
-                var value = Text(button, "", 1, 0, 25, 12, 6, null, HorizontalAlignment.Left);
-                value.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                value.ClipText = true;
-                labels[action.Id][i] = value;
-                Put(button, new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 1, 12);
+                var button = row.GetNode<Button>($"Key{i}");
+                button.Name = $"Bind_{action.Id}_{i}";
+                BindButton(button, () => EditBinding(action, draft, n, RefreshRows));
+                labels[action.Id][i] = Caption(button, "Value", "");
             }
-            Put(row, new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 132, 1);
         }
         RefreshRows();
         var reset = Btn(panel, "DefaultBindings", T(prefix + "default"), 6, 0, 135, 16, () =>
@@ -90,24 +83,15 @@ public partial class SettingsMenu
     {
         const string prefix = "windows.wndkeybindings$wndchangebinding.";
         var layer = MenuLayer.Open(_host, "ChangeBinding");
-        var panel = Box(layer.Surface, "window", 0, 0, 147, 90);
+        var panel = layer.PanelView("settings/change_binding");
         layer.Mount(panel);
         string[] names = ["desc_first", "desc_second", "desc_third"];
         string Format(string key, string label) => T(prefix + key).Replace("%s", label);
-        var prompt = Rich(panel, Format(names[slot], action.Caption));
-        prompt.Position = new(6, 6);
-        prompt.Size = new(135, 18);
-        var current = Rich(panel, "[center]" + Format("desc_current", DesktopBindings.Label(draft[action.Id].ElementAtOrDefault(slot))) + "[/center]");
-        current.Position = new(6, 23);
-        current.Size = new(135, 9);
-        var next = Rich(panel, "");
-        next.Name = "NextBinding";
-        next.Position = new(6, 32);
-        next.Size = new(135, 9);
-        var warning = Rich(panel, "");
-        warning.Name = "BindingWarning";
-        warning.Position = new(6, 43);
-        warning.Size = new(135, 17);
+        var prompt = BindBody(panel.GetNode<RichTextLabel>("Prompt"), Format(names[slot], action.Caption));
+        var current = BindBody(panel.GetNode<RichTextLabel>("Current"),
+            "[center]" + Format("desc_current", DesktopBindings.Label(draft[action.Id].ElementAtOrDefault(slot))) + "[/center]");
+        var next = BindBody(panel.GetNode<RichTextLabel>("NextBinding"), "");
+        var warning = BindBody(panel.GetNode<RichTextLabel>("BindingWarning"), "");
         Key candidate = Key.None;
         var ok = Btn(panel, "ConfirmBinding", T(prefix + "confirm"), 6, 77, 67, 16, () =>
         {

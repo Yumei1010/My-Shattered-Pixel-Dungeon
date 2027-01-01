@@ -1,0 +1,170 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/exit.tres" id="exit"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/info.tres" id="info"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/enter.tres" id="enter"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/chevron.tres" id="chevron"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/prefs.tres" id="prefs"]
+
+[node name="HeroControls" type="Control"]
+offset_right = 320.0
+offset_bottom = 200.0
+theme = ExtResource("theme")
+
+[node name="HeroSelectTitle" type="Label" parent="."]
+offset_top = 7.0
+offset_right = 120.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_type_variation = &"SpdTitle"
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="ExitButton" type="Button" parent="."]
+offset_left = 300.0
+offset_right = 320.0
+offset_bottom = 20.0
+focus_mode = 0
+theme_type_variation = &"flat"
+
+[node name="Icon" type="TextureRect" parent="ExitButton"]
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 18.0
+offset_bottom = 18.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("exit")
+
+[node name="Selection" type="Control" parent="."]
+offset_top = 95.0
+offset_right = 120.0
+offset_bottom = 255.0
+mouse_filter = 2
+
+[node name="HeroNameLabel" type="Label" parent="Selection"]
+offset_left = 19.0
+offset_right = 79.0
+offset_bottom = 14.0
+mouse_filter = 2
+theme_type_variation = &"SpdTitle"
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="HeroInfoButton" type="Button" parent="Selection"]
+offset_left = 81.0
+offset_right = 95.0
+offset_bottom = 14.0
+focus_mode = 0
+theme_type_variation = &"flat"
+
+[node name="Icon" type="TextureRect" parent="Selection/HeroInfoButton"]
+offset_right = 14.0
+offset_bottom = 14.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("info")
+
+[node name="HeroDescription" type="RichTextLabel" parent="Selection"]
+offset_left = 19.0
+offset_top = 15.0
+offset_right = 99.0
+offset_bottom = 65.0
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = false
+scroll_active = false
+
+[node name="StartButton" type="Button" parent="Selection"]
+offset_left = 36.0
+offset_top = 74.0
+offset_right = 84.0
+offset_bottom = 95.0
+focus_mode = 0
+theme_type_variation = &"grey_button_tr"
+
+[node name="Icon" type="TextureRect" parent="Selection/StartButton"]
+offset_left = 5.0
+offset_top = 3.0
+offset_right = 20.0
+offset_bottom = 18.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("enter")
+
+[node name="Caption" type="Label" parent="Selection/StartButton"]
+offset_left = 21.0
+offset_right = 47.0
+offset_bottom = 21.0
+mouse_filter = 2
+theme_type_variation = &"SpdTitle"
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="HideHeroUi" type="Button" parent="Selection"]
+offset_left = 16.0
+offset_top = 74.0
+offset_right = 36.0
+offset_bottom = 95.0
+focus_mode = 0
+theme_type_variation = &"flat"
+
+[node name="Icon" type="TextureRect" parent="Selection/HideHeroUi"]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("chevron")
+pivot_offset = Vector2(6, 6)
+rotation = -1.5707963
+
+[node name="OptionsButton" type="Button" parent="Selection"]
+offset_left = 84.0
+offset_top = 74.0
+offset_right = 104.0
+offset_bottom = 95.0
+focus_mode = 0
+theme_type_variation = &"flat"
+
+[node name="Icon" type="TextureRect" parent="Selection/OptionsButton"]
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 18.0
+offset_bottom = 18.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("prefs")
+
+[node name="SeedHintLabel" type="Label" parent="Selection"]
+offset_top = 63.0
+offset_right = 120.0
+offset_bottom = 73.0
+mouse_filter = 2
+theme_type_variation = &"SpdLabel"
+theme_override_font_sizes/font_size = 6
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Options" type="Panel" parent="Selection"]
+offset_left = 106.0
+offset_top = 25.0
+offset_right = 164.0
+offset_bottom = 95.0
+theme_type_variation = &"toast_tr_heavy_panel"
+visible = false

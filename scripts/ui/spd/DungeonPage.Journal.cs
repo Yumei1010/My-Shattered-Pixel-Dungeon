@@ -40,18 +40,12 @@ public partial class DungeonPage
         _journalButton.Pressed += OpenHudJournal;
         _journalGlyph = _journalButton.GetNode<Control>("Journal");
         _journalBackground = _journalButton.GetNode<TextureRect>("Glyph");
-        _keyDisplay = new Control { Name = "Keys", MouseFilter = MouseFilterEnum.Ignore };
-        _journalButton.AddChild(_keyDisplay);
+        _keyDisplay = UiScenes.Add<Control>(_journalButton, "component/dungeon/keys");
         var atlas = ((AtlasTexture)_journalBackground.Texture).Atlas;
         for (int i = 0; i < _keySprites.Length; i++)
         {
-            var sprite = new TextureRect
-            {
-                Name = $"Key{i}", MouseFilter = MouseFilterEnum.Ignore, Visible = false,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                Texture = new AtlasTexture { Atlas = atlas, FilterClip = true }
-            };
-            _keyDisplay.AddChild(sprite);
+            var sprite = _keyDisplay.GetNode<TextureRect>($"Key{i}");
+            sprite.Texture = new AtlasTexture { Atlas = atlas, FilterClip = true };
             _keySprites[i] = sprite;
         }
     }

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="BagPanel" type="Panel"]
+offset_right = 156.0
+offset_bottom = 169.0
+theme_type_variation = &"window_panel"
+theme = ExtResource("theme")
+
+[node name="Prompt" type="Label" parent="."]
+offset_left = 6.0
+offset_top = 5.0
+offset_right = 110.0
+offset_bottom = 19.0
+mouse_filter = 2
+theme_type_variation = &"SpdTitle"
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Grid" type="Control" parent="."]
+offset_left = 6.0
+offset_top = 20.0
+offset_right = 150.0
+offset_bottom = 164.0
+mouse_filter = 2

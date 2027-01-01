@@ -16,18 +16,13 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         var layer = MenuLayer.Open(this, "ResurrectionChoice");
         layer.RequireChoice = true;
-        var panel = Box(layer.Surface, "window", 0, 0, 132, 150);
+        var panel = layer.PanelView("dungeon/resurrection");
         layer.Mount(panel);
-        var icon = Art(panel, "info", 6, 6, 16);
+        var icon = panel.GetNode<TextureRect>("Icon");
         icon.Texture = SpdUiAtlas.GetItemSprite(ItemCatalog.Get(ItemDefinitionId.Ankh).SpriteRect);
-        DialogTitle(panel, ReviveText("title"), 25, 6, 101, 16, HorizontalAlignment.Left);
-        var scroll = Put(panel, new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever, ScrollDeadzone = 2
-        }, 6, 24, 120, 48);
-        var body = Rich(scroll, ReviveText("message"));
-        body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        FitTitle(panel.GetNode<Label>("Title"), ReviveText("title"));
+        var scroll = panel.GetNode<ScrollContainer>("Scroll");
+        var body = BindBody(scroll.GetNode<RichTextLabel>("Body"), ReviveText("message"));
         int[] keep = [hero.EquippedWeapon?.ItemId ?? 0, hero.EquippedArmor?.ItemId ?? 0];
         var slots = new Button[2];
         var empty = new Label[2];
@@ -94,13 +89,10 @@ public partial class DungeonPage
     private void WarnMissingItems(Action confirm)
     {
         var layer = MenuLayer.Open(this, "MissingItems");
-        var panel = Box(layer.Surface, "window", 0, 0, 152, 94);
+        var panel = layer.PanelView("dungeon/missing_items");
         layer.Mount(panel);
-        Art(panel, "warning", 6, 5, 16);
-        DialogTitle(panel, ReviveText("warn_title"), 25, 5, 120, 16, HorizontalAlignment.Left);
-        var text = Rich(panel, ReviveText("warn_body"));
-        text.Size = new(140, 16);
-        text.Position = new(6, 23);
+        FitTitle(panel.GetNode<Label>("Title"), ReviveText("warn_title"));
+        var text = BindBody(panel.GetNode<RichTextLabel>("Description"), ReviveText("warn_body"));
         var yes = Btn(panel, "ConfirmMissing", ReviveText("warn_yes"), 6, 46, 140, 18, () =>
         {
             layer.Close();

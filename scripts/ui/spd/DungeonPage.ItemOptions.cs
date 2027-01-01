@@ -20,21 +20,18 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, name);
         layer.RequireChoice = requireChoice;
         if (layer.Surface.Size.X < layer.Surface.Size.Y) bodyWidth = Math.Min(bodyWidth, 120);
-        var panel = InventoryDialog(layer, bodyWidth + 12, 56, centerOnScreen);
+        var panel = InventoryDialog(layer, "item_options", bodyWidth + 12, 56, centerOnScreen);
         var titleX = icon.HasValue || infoIcon || titleIcon != null ? 25 : 6;
         if (titleIcon != null) Art(panel, titleIcon, 6, 6, 16);
         else if (infoIcon) Art(panel, "info", 7, 7, 14);
         else if (icon is { } image) InventoryIcon(panel, image, 6, 6);
-        var heading = Text(panel, title, titleX, 6, bodyWidth + 6 - titleX, 16, 9, SpdUiAtlas.TitleGold, HorizontalAlignment.Left, SpdTypography.DialogFont(9));
-        heading.Name = "ItemTitle";
+        var heading = Caption(panel, "ItemTitle", title, dialog: true);
+        heading.Position = new(titleX, 6);
+        heading.Size = new(bodyWidth + 6 - titleX, 16);
         heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         heading.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
-        var scroll = Put(panel, new ScrollContainer
-        {
-            Name = "Choices",
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever
-        }, 6, 24, bodyWidth, 26);
+        var scroll = panel.GetNode<ScrollContainer>("Choices");
+        scroll.Size = new(bodyWidth, 26);
         var rows = Rows(scroll);
         rows.AddThemeConstantOverride("separation", 2);
         if (!string.IsNullOrWhiteSpace(message))
@@ -57,19 +54,25 @@ public partial class DungeonPage
 
         foreach (var option in options)
         {
-            var row = Row(rows, 18);
+            var row = UiScenes.Add<Control>(rows, "component/dungeon/option_row");
             bool info = !string.IsNullOrWhiteSpace(option.Info);
             int width = info ? bodyWidth - 18 : bodyWidth;
             int inset = option.Icon != null ? 19 : 2;
-            var button = Btn(row, option.Name, "", 0, 0, width, 18,
-                option.Enabled ? () => { if (option.Hold == null) Choose(option.Choose); } : null, "red_button");
+            var button = row.GetNode<Button>("Action");
+            button.Name = option.Name;
+            BindButton(button, option.Enabled ? () => { if (option.Hold == null) Choose(option.Choose); } : null);
             if (option.Icon is { } symbol) InventoryIcon(button, symbol, 2, 1);
             if (option.Enabled && option.Hold != null)
                 BindHold(button, () => Choose(option.Choose), () => Choose(option.Hold), owner: layer);
             int size = 9;
             int available = width - inset - 2;
             while (size > 7 && SpdTypography.DialogFont(size).GetStringSize(option.Text, fontSize: size).X > available) size--;
-            var label = Text(button, option.Text, inset, 0, available, 18, size, font: SpdTypography.DialogFont(size));
+            var label = button.GetNode<Label>("Caption");
+            label.AddThemeFontSizeOverride("font_size", size);
+            label.Text = option.Text;
+            SpdTypography.StyleLabel(label, dialog: true);
+            label.Position = new(inset, 0);
+            label.Size = new(available, 18);
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
             float height = Math.Max(18, label.GetMinimumSize().Y + 4);

@@ -7,8 +7,8 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 /// </summary>
 public sealed partial class SpdChromeWindow : Control
 {
-    private readonly VBoxContainer _bodyContainer = new();
-    private readonly PanelContainer _panel = new();
+    private VBoxContainer _bodyContainer = null!;
+    private PanelContainer _panel = null!;
     private bool _pressedOutside;
 
     public VBoxContainer Body => _bodyContainer;
@@ -20,19 +20,21 @@ public sealed partial class SpdChromeWindow : Control
         float width = 560f,
         float maxHeight = 460f)
     {
-        var modal = new SpdChromeWindow();
+        var modal = UiScenes.Create<SpdChromeWindow>("panel/common/chrome_window");
         modal.Build(title, titleIcon, width, maxHeight);
         return modal;
     }
 
     private void Build(string title, SpdIconType? titleIcon, float width, float maxHeight)
     {
-        Name = "SpdChromeWindow";
-        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        MouseFilter = MouseFilterEnum.Stop;
-
-        var dimmer = new Control { MouseFilter = MouseFilterEnum.Stop };
-        dimmer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var dimmer = GetNode<Control>("Dismiss");
+        var center = GetNode<CenterContainer>("Center");
+        _panel = center.GetNode<PanelContainer>("Window");
+        var rootVBox = _panel.GetNode<VBoxContainer>("Content");
+        var header = rootVBox.GetNode<HBoxContainer>("Header");
+        var divider = rootVBox.GetNode<ColorRect>("Divider");
+        var scroll = rootVBox.GetNode<ScrollContainer>("Scroll");
+        _bodyContainer = scroll.GetNode<VBoxContainer>("Body");
         dimmer.GuiInput += ev =>
         {
             if (ev is not InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse) return;
@@ -41,76 +43,35 @@ public sealed partial class SpdChromeWindow : Control
                 Close();
             _pressedOutside = mouse.Pressed && outside && !mouse.Canceled;
         };
-        AddChild(dimmer);
-
-        var center = new CenterContainer
-        {
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        AddChild(center);
 
         _panel.CustomMinimumSize = new Vector2(width, 0f);
-        _panel.TextureFilter = TextureFilterEnum.Nearest;
-        _panel.MouseFilter = MouseFilterEnum.Stop;
         _panel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(SpdChromeType.Window, pixelScale: 3, contentMarginX: 18f, contentMarginY: 18f));
-        center.AddChild(_panel);
         var shadow = MenuLayer.AddWindowShadow(this);
         void UpdateShadow() => MenuLayer.FitShadow(shadow, _panel, center.Scale.X, 32);
         _panel.ItemRectChanged += UpdateShadow;
 
-        var rootVBox = new VBoxContainer();
-        rootVBox.AddThemeConstantOverride("separation", 8);
-        _panel.AddChild(rootVBox);
-
-        // 标题栏（左图标 + 金色标题 + 右关闭按钮）
-        var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 10);
-        rootVBox.AddChild(header);
-
+        var image = header.GetNode<TextureRect>("Icon");
+        image.Visible = titleIcon.HasValue;
         if (titleIcon is { } icon)
         {
             var atlas = SpdUiAtlas.GetIcon(icon);
-            header.AddChild(new TextureRect
-            {
-                Texture = atlas,
-                TextureFilter = TextureFilterEnum.Nearest,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                CustomMinimumSize = new Vector2(atlas.Region.Size.X * 2, atlas.Region.Size.Y * 2),
-                SizeFlagsVertical = SizeFlags.ShrinkCenter
-            });
+            image.Texture = atlas;
+            image.CustomMinimumSize = atlas.Region.Size * 2;
         }
-
-        var titleLabel = SpdUiAtlas.CreatePixelLabel(title, 22, SpdUiAtlas.TitleGold);
-        titleLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        titleLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        titleLabel.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        header.AddChild(titleLabel);
-
-        var closeBtn = SpdUiAtlas.CreateIconOnlyButton(SpdIconType.Close, MenuWidgets.Local("关闭 (Esc)", "關閉 (Esc)", "Close (Esc)"), iconScale: 2, chrome: SpdChromeType.GreyButtonTr);
-        closeBtn.Name = "ModalCloseButton";
+        var label = header.GetNode<Label>("Title");
+        label.Text = title;
+        label.AddThemeFontOverride("font", SpdTypography.Text);
+        var closeBtn = header.GetNode<Button>("ModalCloseButton");
+        closeBtn.TooltipText = MenuWidgets.Local("关闭 (Esc)", "關閉 (Esc)", "Close (Esc)");
+        var closeIcon = SpdUiAtlas.GetIcon(SpdIconType.Close);
+        closeBtn.GetNode<TextureRect>("Icon").Texture = closeIcon;
+        closeBtn.CustomMinimumSize = closeIcon.Region.Size * 2 + Vector2.One * 12;
+        SpdUiAtlas.StyleChromeButton(closeBtn, SpdChromeType.GreyButtonTr, 2, compact: true);
         closeBtn.Pressed += () =>
         {
             SpdUiAudio.PlayClick(this);
             Close();
         };
-        header.AddChild(closeBtn);
-
-        var divider = new ColorRect
-        {
-            Color = new Color(0.14f, 0.14f, 0.16f, 0.9f),
-            CustomMinimumSize = new Vector2(0f, 3f)
-        };
-        rootVBox.AddChild(divider);
-
-        var scroll = new ScrollContainer
-        {
-            FollowFocus = true,
-            ScrollDeadzone = 2,
-            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
-        };
-        rootVBox.AddChild(scroll);
 
         // 允许从选项或正文开始滑动。滚动容器接管手势后会取消按钮的按下状态。
         _bodyContainer.MouseFilter = MouseFilterEnum.Pass;
@@ -119,9 +80,6 @@ public sealed partial class SpdChromeWindow : Control
             if (child is BaseButton or RichTextLabel { ScrollActive: false, SelectionEnabled: false })
                 ((Control)child).MouseFilter = MouseFilterEnum.Pass;
         };
-        _bodyContainer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _bodyContainer.AddThemeConstantOverride("separation", 8);
-        scroll.AddChild(_bodyContainer);
 
         // 旧弹窗按 2 倍界面尺寸排版，只缩放居中层，窗口外区域与触控范围始终覆盖视口。
         void FitBody()

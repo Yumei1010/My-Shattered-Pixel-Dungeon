@@ -10,3 +10,43 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_preview")
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07451, 0.10588, 0.15294, 1)
+
+[node name="Layout" type="VBoxContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="Toolbar" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/Toolbar"]
+size_flags_horizontal = 3
+text = "SPD 4.0.3 | Effects and materials | 60 Hz cosmetic preview"
+
+[node name="Pause" type="Button" parent="Layout/Toolbar"]
+text = "Pause / Resume"
+
+[node name="Replay" type="Button" parent="Layout/Toolbar"]
+text = "Replay"
+
+[node name="Scroll" type="ScrollContainer" parent="Layout"]
+size_flags_vertical = 3
+
+[node name="Grid" type="GridContainer" parent="Layout/Scroll"]
+columns = 5
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[connection signal="pressed" from="Layout/Toolbar/Pause" to="." method="_toggle_pause"]
+[connection signal="pressed" from="Layout/Toolbar/Replay" to="." method="_restart"]

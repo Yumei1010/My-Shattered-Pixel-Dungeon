@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="AlchemyGuidePanel" type="Panel"]
+offset_right = 134.0
+offset_bottom = 160.0
+theme_type_variation = &"toast_panel"
+theme = ExtResource("theme")
+
+[node name="Recipes" type="ScrollContainer" parent="."]
+offset_left = 5.0
+offset_top = 42.0
+offset_right = 129.0
+offset_bottom = 155.0
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+scroll_deadzone = 2
+
+[node name="Rows" type="VBoxContainer" parent="Recipes"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 1

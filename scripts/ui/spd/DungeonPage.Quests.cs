@@ -77,10 +77,10 @@ public partial class DungeonPage
         bool mask = source.DefinitionId == TengusMask;
         string key = mask ? "windows.wndchoosesubclass." : "windows.wndchooseability.";
         var layer = MenuLayer.Open(this, "QuestChoice");
-        var panel = InventoryDialog(layer, 142, 100);
+        var panel = InventoryDialog(layer, "quest_choice", 142, 100);
         InventoryIcon(panel, source.SpriteRect, 6, 6);
-        Text(panel, TitleCase(ItemTitle(source, includeLevel: false)), 25, 6, 94, 16, 9,
-            SpdUiAtlas.TitleGold, HorizontalAlignment.Left);
+        var titleLabel = Caption(panel, "ItemTitle", TitleCase(ItemTitle(source, includeLevel: false)));
+        titleLabel.Size = new(94, 16);
 
         void Confirm(string title, string icon, HeroIntent intent, bool shuffle = false)
         {
@@ -104,11 +104,7 @@ public partial class DungeonPage
             shuffle.TooltipText = title;
             Art(shuffle, "shuffle", 1, 1, 14);
         }
-        var scroll = Put(panel, new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            VerticalScrollMode = ScrollContainer.ScrollMode.ShowNever
-        }, 6, 24, 130, 50);
+        var scroll = panel.GetNode<ScrollContainer>("Choices");
         var rows = Rows(scroll);
         rows.AddThemeConstantOverride("separation", 2);
         Rich(rows, T(key + (random == null ? "message_no_crown" : "message")));

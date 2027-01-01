@@ -41,11 +41,7 @@ public partial class DungeonPage
 
     private static void JournalIcon(Control button, Texture2D texture)
     {
-        Put(button, new TextureRect
-        {
-            Texture = texture, MouseFilter = MouseFilterEnum.Ignore,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
-        }, 1, 1, 16, 16);
+        Put(button, UiScenes.Create<TextureRect>("component/common/icon"), 1, 1, 16, 16).Texture = texture;
     }
 
     private static void JournalNumber(Control cell, int value)
@@ -72,7 +68,7 @@ public partial class DungeonPage
     private static Button JournalCell(Control row, string id, int x, string title, Action open)
     {
         var button = Btn(row, id, "", x, 9, 17, 17, open, "");
-        Put(button, new ColorRect { Color = new Color("53564d99"), MouseFilter = MouseFilterEnum.Ignore }, 0, 0, 17, 17);
+        UiScenes.Add<ColorRect>(button, "component/journal/note_background");
         button.TooltipText = title;
         return button;
     }
@@ -127,7 +123,7 @@ public partial class DungeonPage
                 x = 0;
             }
             if (x > 0)
-                Put(row, new ColorRect { Color = new Color("222222"), MouseFilter = MouseFilterEnum.Ignore }, x - 1, 0, 1, 26);
+                Divider(row, x - 1, 0, 1, 26);
             Text(row, T(NotesTab + "floor_header").Replace("%d", depth.ToString()), x, 0, width, 8, 7,
                 depth == snap.Depth ? SpdUiAtlas.TitleGold : Colors.White, HorizontalAlignment.Left).Name = "JournalFloor" + depth;
             int left = x;
@@ -210,9 +206,9 @@ public partial class DungeonPage
 
         var picker = MenuLayer.Open(this, "AddJournalNote");
         int height = Language == "eng" ? 146 : 138;
-        var box = InventoryDialog(picker, 162, height, true);
+        var box = InventoryDialog(picker, "note_new", 162, height, true);
         NoteHeading(box, "scroll_color", T(NoteKey + "title"));
-        var description = Rich(box, T(NoteKey + "desc"));
+        var description = BindBody(box.GetNode<RichTextLabel>("Description"), T(NoteKey + "desc"));
         description.Position = new(6, 20);
         description.Size = new(150, height - 106);
         void Save(HeroIntent intent, MenuLayer? selector = null)
@@ -243,9 +239,9 @@ public partial class DungeonPage
     private Panel NoteChoices(MenuLayer selector, string key, int rowsHeight, out int top)
     {
         top = Language == "eng" ? 39 : 31;
-        var panel = InventoryDialog(selector, 132, top + rowsHeight + 5, true);
+        var panel = InventoryDialog(selector, "note_choices", 132, top + rowsHeight + 5, true);
         NoteHeading(panel, key == "new_floor" ? "stairs" : "scroll_color", T(NoteKey + key));
-        var prompt = Rich(panel, T(NoteKey + key + "_prompt"));
+        var prompt = BindBody(panel.GetNode<RichTextLabel>("Description"), T(NoteKey + key + "_prompt"));
         prompt.Position = new(6, 19);
         prompt.Size = new(120, top - 19);
         return panel;

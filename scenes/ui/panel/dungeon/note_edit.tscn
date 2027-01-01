@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="NoteEditor" type="Panel"]
+offset_right = 230.0
+offset_bottom = 100.0
+theme_type_variation = &"window_panel"
+theme = ExtResource("theme")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 5.0
+offset_top = 4.0
+offset_right = 225.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_type_variation = &"SpdTitle"
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Intro" type="RichTextLabel" parent="."]
+offset_left = 6.0
+offset_top = 19.0
+offset_right = 224.0
+offset_bottom = 29.0
+mouse_filter = 2
+theme_type_variation = &"SpdBody"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+visible = false

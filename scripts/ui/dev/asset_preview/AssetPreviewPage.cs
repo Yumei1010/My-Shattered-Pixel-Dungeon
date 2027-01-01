@@ -14,6 +14,7 @@ public partial class AssetPreviewPage : Control
         RegisteredAtlas
     }
 
+    private static readonly PackedScene Entry = GD.Load<PackedScene>("res://scenes/ui/dev/asset_preview/entry.tscn");
     private AssetPreviewCatalog? _catalog;
     private readonly Dictionary<string, SpriteFrames> _loadedSpriteFrames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Texture2D> _loadedTextures = new(StringComparer.Ordinal);
@@ -82,14 +83,9 @@ public partial class AssetPreviewPage : Control
         {
             var index = i;
             var entry = _catalog.MappedAnimations[i];
-            var button = new Button
-            {
-                Name = $"ActorBtn_{SanitizeNodeName(entry.Id)}",
-                Text = FormatActorButtonText(entry),
-                ToggleMode = true,
-                Alignment = HorizontalAlignment.Left,
-                SizeFlagsHorizontal = SizeFlags.ExpandFill
-            };
+            var button = Entry.Instantiate<Button>();
+            button.Name = $"ActorBtn_{SanitizeNodeName(entry.Id)}";
+            button.Text = FormatActorButtonText(entry);
             Action handler = () => SelectActor(index);
             button.Pressed += handler;
             _actorButtonsContainer!.AddChild(button);
@@ -106,14 +102,9 @@ public partial class AssetPreviewPage : Control
             var captured = new StringName(animName);
             var fps = spriteFrames.GetAnimationSpeed(captured);
             var frameCount = spriteFrames.GetFrameCount(captured);
-            var button = new Button
-            {
-                Name = $"AnimBtn_{SanitizeNodeName(animName)}",
-                Text = $"{animName} ({frameCount}f / {fps:0.#}fps)",
-                ToggleMode = true,
-                Alignment = HorizontalAlignment.Left,
-                SizeFlagsHorizontal = SizeFlags.ExpandFill
-            };
+            var button = Entry.Instantiate<Button>();
+            button.Name = $"AnimBtn_{SanitizeNodeName(animName)}";
+            button.Text = $"{animName} ({frameCount}f / {fps:0.#}fps)";
             Action handler = () => SelectAnimation(captured);
             button.Pressed += handler;
             _animationButtonsContainer!.AddChild(button);
@@ -130,14 +121,9 @@ public partial class AssetPreviewPage : Control
             var index = i;
             var entry = _catalog.RegisteredTextures[i];
             var sizeSuffix = entry.PixelSize is { } s ? $" ({s.X}x{s.Y})" : string.Empty;
-            var button = new Button
-            {
-                Name = $"AtlasBtn_{SanitizeNodeName(entry.Id)}",
-                Text = $"{entry.Id}{sizeSuffix}",
-                ToggleMode = true,
-                Alignment = HorizontalAlignment.Left,
-                SizeFlagsHorizontal = SizeFlags.ExpandFill
-            };
+            var button = Entry.Instantiate<Button>();
+            button.Name = $"AtlasBtn_{SanitizeNodeName(entry.Id)}";
+            button.Text = $"{entry.Id}{sizeSuffix}";
             Action handler = () => SelectAtlas(index);
             button.Pressed += handler;
             _atlasButtonsContainer!.AddChild(button);

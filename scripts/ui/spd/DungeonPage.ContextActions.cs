@@ -30,13 +30,8 @@ public partial class DungeonPage
         var status = _hud.GetNode<Control>("StatusPane");
         _shieldBar = status.GetNode<TextureRect>("ShieldBar");
         status.MoveChild(_shieldBar, _hpBar.GetIndex());
-        _incomingDamageBar = new TextureRect
-        {
-            Name = "IncomingDamage", Texture = _hpBar.Texture, SelfModulate = new Color(0, 0, 0, .25f),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = MouseFilterEnum.Ignore
-        };
-        status.AddChild(_incomingDamageBar);
-        status.MoveChild(_incomingDamageBar, _hpBar.GetIndex() + 1);
+        _incomingDamageBar = status.GetNode<TextureRect>("IncomingDamage");
+        _incomingDamageBar.Texture = _hpBar.Texture;
         foreach (var button in new[] { status.GetNode<Button>("HeroStatusButton"), _hud.GetNode<Button>("HeroBarsButton") })
         {
             button.Pressed += OpenHudHero;

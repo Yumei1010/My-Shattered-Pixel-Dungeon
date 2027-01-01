@@ -8,37 +8,7 @@ var _paused := false
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color.html("131b27")
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
-	var layout := VBoxContainer.new()
-	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layout.add_theme_constant_override("separation", 8)
-	add_child(layout)
-	var bar := HBoxContainer.new()
-	layout.add_child(bar)
-	var title := Label.new()
-	title.text = "SPD 4.0.3 | Effects and materials | 60 Hz cosmetic preview"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(title)
-	var pause := Button.new()
-	pause.text = "Pause / Resume"
-	pause.pressed.connect(_toggle_pause)
-	bar.add_child(pause)
-	var replay := Button.new()
-	replay.text = "Replay"
-	replay.pressed.connect(_restart)
-	bar.add_child(replay)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	layout.add_child(scroll)
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	scroll.add_child(grid)
+	var grid: GridContainer = $Layout/Scroll/Grid
 	var catalog = JSON.parse_string(FileAccess.get_file_as_string("res://resource/catalog/shattered_effects.json"))
 	for entry in catalog.effects:
 		var cell := _cell(grid, entry.id, entry.kind)
@@ -58,20 +28,9 @@ func _ready() -> void:
 
 
 func _cell(grid: GridContainer, text: String, kind: String) -> Control:
-	var cell := Panel.new()
-	cell.custom_minimum_size = Vector2(181, 140)
-	cell.clip_contents = true
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color.html("263140")
-	style.border_color = Color.html("52667b")
-	style.set_border_width_all(1)
-	cell.add_theme_stylebox_override("panel", style)
+	var cell := preload("res://scenes/ui/dev/effect_preview/cell.tscn").instantiate() as Panel
+	cell.get_node("Caption").text = text + "\n" + kind
 	grid.add_child(cell)
-	var label := Label.new()
-	label.position = Vector2(6, 4)
-	label.text = text + "\n" + kind
-	label.add_theme_font_size_override("font_size", 12)
-	cell.add_child(label)
 	return cell
 
 
