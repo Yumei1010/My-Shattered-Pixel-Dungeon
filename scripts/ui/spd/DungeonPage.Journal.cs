@@ -24,7 +24,7 @@ public partial class DungeonPage
     private void BindJournalHud()
     {
         _depthButton = _hud.GetNode<Button>("MenuPane/DepthButton");
-        _depthButton.Pressed += () =>
+        _hud.Menu.DepthRequested += () =>
         {
             if (_latestSnapshot is not { } snap || HasModalOpen() || HasPendingIntentRequest) return;
             if (snap.Feeling == SewerFeeling.Normal)
@@ -37,7 +37,7 @@ public partial class DungeonPage
             ShowFloorFeeling(snap.Feeling);
         };
         _journalButton = _hud.GetNode<Button>("MenuPane/HudJournalButton");
-        _journalButton.Pressed += OpenHudJournal;
+        _hud.Menu.JournalRequested += OpenHudJournal;
         _journalGlyph = _journalButton.GetNode<Control>("Journal");
         _journalBackground = _journalButton.GetNode<TextureRect>("Glyph");
         _keyDisplay = UiScenes.Add<Control>(_journalButton, "component/dungeon/keys");

@@ -11,7 +11,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private sealed record Effect(string Name, BuffIcon Icon, string Description, string Value, string? Id = null, Color? CounterTint = null);
+    internal sealed record Effect(string Name, BuffIcon Icon, string Description, string Value, string? Id = null, Color? CounterTint = null);
 
     private static Effect Status(string key, BuffIcon icon, string value = "", params int[] args)
     {
@@ -126,67 +126,19 @@ public partial class DungeonPage
         var template = _effectTemplate ??= GD.Load<PackedScene>("res://scenes/ui/component/dungeon/effect.tscn");
         foreach (var effect in effects)
         {
-            var button = template.Instantiate<Button>();
+            var button = template.Instantiate<EffectView>();
             if (effect.Id != null) button.Name = effect.Id;
-            if (compact) button.SetMeta("effect_key", effect.Id ?? effect.Name);
-            var icon = button.GetNode<TextureRect>("Glyph");
-            icon.Texture = effect.Icon.Texture;
-            icon.Modulate = effect.Icon.Tint;
-            if (!compact)
-            {
-                button.MouseFilter = MouseFilterEnum.Pass;
-                var name = button.GetNode<Label>("Name");
-                SpdTypography.StyleLabel(name);
-                name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-                name.Text = effect.Name;
-            }
             parent.AddChild(button);
-            if (compact && effect.Value.Length > 0)
+            button.Bind(effect, compact, gap);
+            button.InspectRequested += () =>
             {
-                // 加入树并设置位图字体后再测量，避免默认字体把多位数字挤出滚动区。
-                var value = button.GetNode<Label>("Value");
-                SpdTypography.ApplyBitmap(value);
-                value.Text = effect.Value;
-                var color = effect.CounterTint ?? (effect.Id is "WarriorShield" or "Barrier" ? Colors.Green : Colors.White);
-                value.Modulate = new Color(color, .7f);
-                float width = value.GetThemeFont("font").GetStringSize(effect.Value, fontSize: 8).X;
-                float right = 16 + Math.Min(0, gap);
-                float scale = width > right ? .5f : 1;
-                value.Scale = Vector2.One * scale;
-                value.Size = new(width, 8);
-                value.Position = new(right - width * scale, 16 - 8 * scale);
-            }
-            button.TooltipText = effect.Name;
-            button.Pressed += () =>
-            {
+                if (!button.IsVisibleInTree() || button.IsQueuedForDeletion()) return;
                 CancelAutoWalk();
                 SpdUiAudio.PlayClick(this);
-                var detail = GD.Load<PackedScene>("res://scenes/ui/panel/hero/effect_detail.tscn").Instantiate<Control>();
-                var glyph = detail.GetNode<TextureRect>("Body/Header/Glyph");
-                glyph.Texture = icon.Texture;
-                glyph.Modulate = effect.Icon.Tint;
-                var title = detail.GetNode<Label>("Body/Header/Title");
-                SpdTypography.StyleDialogTitle(title);
-                title.Text = effect.Name;
-                var scroll = detail.GetNode<ScrollContainer>("Body/Scroll");
-                var description = scroll.GetNode<Label>("Description");
-                SpdTypography.StyleLabel(description);
-                description.Text = effect.Description;
-                // WndInfoBuff 的正文宽度为 120，沿用场景含边框的首选尺寸，窄屏再随可用空间收缩。
-                float preferredWidth = detail.Size.X;
+                var detail = UiScenes.Create<EffectDetailView>("panel/hero/effect_detail");
                 var layer = MenuLayer.Open(this, "EffectDetail");
                 layer.Mount(detail);
-                void Resize()
-                {
-                    float maximum = Math.Max(28, MenuWidgets.DetailHeight(layer.Surface.Size) - 32);
-                    scroll.CustomMinimumSize = new(0, Math.Min(maximum, description.GetMinimumSize().Y));
-                    detail.Size = new(Math.Min(preferredWidth, layer.Surface.Size.X - 8), detail.GetCombinedMinimumSize().Y);
-                    detail.Position = ((layer.Surface.Size - detail.Size) / 2).Round();
-                }
-                detail.MinimumSizeChanged += Resize;
-                description.MinimumSizeChanged += Resize;
-                layer.Surface.Resized += Resize;
-                Resize();
+                detail.Bind(effect);
             };
         }
     }
@@ -219,10 +171,7 @@ public partial class DungeonPage
 
     private void DrawExperience(int max)
     {
-        var ratio = Math.Clamp(_displayedExp / (float)Math.Max(1, max), 0f, 1f);
-        _expBar.Size = new(StatusBarFullWidth * ratio, 7f);
-        _expLabel.Text = $"{_displayedExp}/{max}";
-        _levelBadge.Text = $"lv. {_displayedLevel}";
+        _hud.Status.ShowExperience(_displayedExp, max, _displayedLevel);
     }
 
     // 多个怪物先后死亡时在各自飘字时刻刷新，结束或跳过演出时用完整快照校准。
@@ -292,172 +241,63 @@ public partial class DungeonPage
         SpdUiAudio.PlayClick(this);
         var hero = snapshot.Hero;
         var definition = SpdHeroCatalog.All.First(h => h.Id == hero.HeroClassId);
-        var menu = GD.Load<PackedScene>("res://scenes/ui/menu/hero_menu/hero_menu.tscn").Instantiate<Control>();
-        var stats = menu.GetNode<Control>("Stats");
-        var talents = menu.GetNode<Control>("Talents");
-        var effects = menu.GetNode<Control>("Effects");
-        Control[] pages = [stats, talents, effects];
-        int current = _lastHeroPage;
-        void Select(int index)
-        {
-            _lastHeroPage = current = index;
-            if (index == 1)
-            {
-                _talentBlink = 0;
-                _avatarRect.SelfModulate = Colors.White;
-            }
-            for (int i = 0; i < pages.Length; i++)
-            {
-                bool selected = index == i;
-                pages[i].Visible = selected;
-                var tab = menu.GetNode<Button>(pages[i].Name + "Tab");
-                MenuWidgets.Skin(tab, selected ? "tab_selected" : "tab_unselected");
-                tab.Size = new(44, selected ? 25 : 23);
-                var icon = tab.GetNode<TextureRect>("Glyph");
-                // 三枚图标的原始尺寸各异，统一压成 14×14 会使柱条和箭头变形。
-                icon.Size = icon.Texture.GetSize();
-                icon.Position = ((tab.Size - icon.Size) / 2).Round();
-                icon.Modulate = selected ? Colors.White : Colors.White.Darkened(.4f);
-            }
-        }
+        var menu = UiScenes.Create<HeroMenuView>("menu/hero_menu/hero_menu");
+        var stats = menu.Stats;
+        var talents = menu.Talents;
         var layer = MenuLayer.Open(this, "HeroMenuLayer");
-        layer.Mount(menu, () => Select((current + 1) % pages.Length));
+        menu.PageSelected += index =>
+        {
+            _lastHeroPage = index;
+            if (index != 1) return;
+            _talentBlink = 0;
+            _avatarRect.SelfModulate = Colors.White;
+        };
+        menu.Bind(_lastHeroPage);
+        layer.Mount(menu, menu.Cycle);
         layer.HandleKey = key =>
         {
             if (key != Key.H) return false;
             layer.Close();
             return true;
         };
-        for (int i = 0; i < pages.Length; i++)
-        {
-            int index = i;
-            menu.GetNode<Button>(pages[i].Name + "Tab").Pressed += () => Select(index);
-        }
-        stats.GetNode<TextureRect>("Avatar").Texture = _avatarRect.Texture;
-        string StatText(string key) => MenuWidgets.T("windows.wndhero$statstab." + key).Trim('_');
-        var level = StatText("title").Replace("%1$d", hero.Level.ToString())
-            .Replace("%2$s", MenuWidgets.T("actors.hero.heroclass." + definition.Id));
-        var title = stats.GetNode<Label>("Name");
-        SpdTypography.StyleDialogTitle(title);
-        title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        title.Text = (hero.NameZh == definition.TitleZh ? level : $"{hero.NameZh}\n{level}").ToUpperInvariant();
-        void Stat(string id, string key, string value)
-        {
-            stats.GetNode<Label>(id + "Title").Text = StatText(key);
-            stats.GetNode<Label>(id).Text = value;
-        }
-        Stat("Strength", "str", RunDetails.Strength(hero.Strength, hero.EffectiveStrength));
-        Stat("Health", "health", RunDetails.Health(hero.Hp, hero.MaxHp, hero.Vitals.Shield));
-        Stat("Experience", "exp", _expLabel.Text);
-        Stat("Gold", "gold", RunDetails.Collected(hero.GoldCollected, hero.IncompleteGoldHistory));
-        Stat("Depth", "depth", _deepest.ToString());
-        stats.GetNode<Label>("SeedTitle").Text = StatText(hero.CustomSeed == null ? "dungeon_seed" : "custom_seed");
-        RunDetails.Seed(stats.GetNode<Label>("Seed"), _seed, hero.CustomSeed, stats.GetNode<Label>("SeedTitle"));
-        // 长种子会改用小字号，先确定字号和字体，再计算各行标题的字距。
-        foreach (var field in stats.GetChildren().OfType<Label>())
-        {
-            if (field == title) continue;
-            SpdTypography.StyleLabel(field);
-            if (field.Name.ToString().EndsWith("Title", StringComparison.Ordinal))
-                field.Size = new(SpdTypography.CaptionWidth(field), field.Size.Y);
-        }
-        stats.GetNode<Button>("Info").Pressed += () => HeroPreview.Open(this, definition.Id);
-        stats.GetNode<Button>("Scroll").Pressed += () => MenuLayer.Open(this).Detail(
+        stats.Bind(hero, definition, _avatarRect.Texture, _hud.Status.ExperienceText, _deepest, _seed);
+        stats.InfoRequested += () => HeroPreview.Open(this, definition.Id);
+        stats.LogRequested += () => MenuLayer.Open(this).Detail(
             MenuWidgets.Local("冒险记录", "冒險記錄", "Adventure log"), "icons/scroll_grey",
             string.Join("\n", AdventureText.Read(snapshot).Select(line => line.Text)), story: true);
+        talents.ShuffleRequested += (tier, points) =>
+        {
+            if (_talentSnapshot is { } snap && CanTrain(snap, talents) && CanUseModal(layer))
+                OpenRandomTalents(snap, talents, tier, points);
+        };
+        talents.TalentRequested += (talent, rank, points, title, id, description) =>
+        {
+            if (_talentSnapshot is not { } snap || !CanTrain(snap, talents) || !CanUseModal(layer)) return;
+            HeroIntent? train = rank < 2 && points > 0 ? HeroIntent.Train((WarriorTalent)talent, rank) : null;
+            OpenTalentDetail(snap, talents, title, id, description, train);
+        };
         SpdTypography.StyleDialogTitle(talents.GetNode<Label>("Tier1/TierName"));
         SpdTypography.StyleDialogTitle(talents.GetNode<Label>("Tier2/TierName"));
         SpdTypography.StyleLabel(talents.GetNode<Label>("Lock/Hint"));
         _openTalents = talents;
         talents.TreeExiting += () =>
         {
-            if (_openTalents == talents) _openTalents = null;
+            if (_openTalents != talents) return;
+            _openTalents = null;
+            _talentSnapshot = null;
         };
         RefreshOpenTalents(snapshot);
-        PopulateEffects(effects.GetNode<Control>("Rows"), snapshot, false);
-        Select(_lastHeroPage);
+        menu.Effects.Bind(rows => PopulateEffects(rows, snapshot, false));
     }
 
-    private Control? _openTalents;
+    private TalentsView? _openTalents;
+    private DungeonViewSnapshot? _talentSnapshot;
 
     private void RefreshOpenTalents(DungeonViewSnapshot snapshot)
     {
         if (_openTalents is not { } panel) return;
-        var hero = snapshot.Hero;
-        bool second = hero.Level >= 6;
-        panel.GetNode<Control>("Tier2").Visible = panel.GetNode<Control>("Line2").Visible = second;
-        panel.GetNode<Label>("Lock/Hint").Text = MenuWidgets.T(second ? "ui.talentspane.unlock_tier3" : "ui.talentspane.unlock_tier2");
-        for (int tier = 1; tier <= (second ? 2 : 1); tier++)
-        {
-            panel.GetNode<Label>($"Tier{tier}/TierName").Text = HeroPreview.TierTitle(tier);
-            var line = panel.GetNode<Control>($"Line{tier}");
-            foreach (var old in line.GetChildren().OfType<BaseButton>())
-            {
-                line.RemoveChild(old);
-                old.QueueFree();
-            }
-            if (hero.HeroClassId != "warrior" || hero.Warrior is not { } state)
-            {
-                HeroPreview.BindHeroTier(this, line, hero.HeroClassId, tier);
-                continue;
-            }
-
-            int points = state.Available(hero.Level, tier);
-            var slots = Enum.GetValues<WarriorTalent>().Where(t => WarriorState.Tier(t) == tier).ToArray();
-            int used = slots.Sum(t => state.Ranks.GetValueOrDefault(t));
-            var stars = panel.GetNode<Control>($"Tier{tier}/Stars");
-            ShowPoints(stars, tier == 1 ? 5 : 6, !state.CanInspire(tier), points, used);
-            if (points > 0)
-            {
-                int selected = tier;
-                var shuffle = MenuWidgets.Btn(line, "Shuffle" + tier, "", 104, -15, 16, 14, () =>
-                {
-                    if (CanTrain(snapshot, panel)) OpenRandomTalents(snapshot, panel, selected, points);
-                }, "");
-                MenuWidgets.Art(shuffle, "shuffle", 0, 0, 15);
-                shuffle.TooltipText = MenuWidgets.T("ui.talentspane.random_title");
-            }
-            for (int i = 0; i < slots.Length; i++)
-            {
-                var talent = slots[i];
-                int rank = state.Ranks.GetValueOrDefault(talent);
-                string? replacement = state.Replacements?.GetValueOrDefault(talent);
-                var id = replacement ?? System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(talent.ToString());
-                var button = HeroPreview.AddTalentButton(line, i, slots.Length, tier, id, "talents/" + id);
-                for (int pip = 0; pip < rank; pip++)
-                    MenuWidgets.Divider(button, 2 + 8 * pip, 20, 7, 4).Color = SpdUiAtlas.TitleGold;
-                var key = "actors.hero.talent." + id;
-                var title = MenuWidgets.T(key + ".title") + (rank > 0 ? $" +{rank}" : "");
-                button.TooltipText = title;
-                button.Pressed += () =>
-                {
-                    if (!CanTrain(snapshot, panel)) return;
-                    SpdUiAudio.PlayClick(button);
-                    var description = MenuWidgets.T(key + ".desc");
-                    if (replacement != null && MenuWidgets.Table("actors").TryGetValue(key + ".meta_desc", out var extra))
-                        description += "\n\n" + extra;
-                    HeroIntent? train = rank < 2 && points > 0 ? HeroIntent.Train(talent, rank) : null;
-                    OpenTalentDetail(snapshot, panel, title, id, description, train);
-                };
-            }
-        }
-    }
-
-    private static void ShowPoints(Control stars, int regular, bool inspired, int available, int used)
-    {
-        foreach (var old in stars.GetChildren())
-        {
-            stars.RemoveChild(old);
-            old.QueueFree();
-        }
-        stars.CustomMinimumSize = new(regular * 6, inspired ? 12 : 6);
-        for (int i = 0; i < regular + (inspired ? 2 : 0); i++)
-        {
-            var star = MenuWidgets.Art(stars, "specks/star", i % regular * 6, i / regular * 6, 7);
-            star.Name = "Point" + i;
-            if (i >= available)
-                star.Modulate = i < available + used ? new Color(.75f, .75f, .75f) : new Color(.10f, .10f, .10f);
-        }
+        _talentSnapshot = snapshot;
+        panel.Refresh(this, snapshot);
     }
 
     private bool CanTrain(DungeonViewSnapshot snapshot, Control panel) =>

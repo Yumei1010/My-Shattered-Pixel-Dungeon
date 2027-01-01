@@ -50,7 +50,7 @@ public partial class DungeonPage
         _delay = 0;
         AdvancePresentation(0);
         // 原版单次等待也会短暂显示一帧，不延长输入锁。
-        _instantTurn = !IsPresenting && !_busyIndicator.Visible && before.SimulationNow != after.SimulationNow;
+        _instantTurn = !IsPresenting && !_hud.Status.Busy && before.SimulationNow != after.SimulationNow;
         if (IsPresenting)
         {
             SetDockDimmed(true);

@@ -23,6 +23,7 @@ public partial class ComponentTestRunner : Node
             [
                 new ItemSlotViewTest(), new InventoryViewTest(), new QuickViewsTest(), new ItemPopupTest(), new ItemOptionsTest(),
                 new ItemDialogTest(), new ChoiceDialogTest(), new NoteAndCellTest(), new JournalNotesTest(),
+                new PageViewsTest(),
                 new QueueHostTest(), new BehaviorSceneNativeTest(),
                 new TweenPlaybackNativeTest(), new TweenLifecycleRegressionTest()
             ];

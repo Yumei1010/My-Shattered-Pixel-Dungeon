@@ -32,7 +32,6 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public partial class DungeonPage : Control
 {
     private readonly string _slotId = SpdSessionNavigation.SlotId;
-    private const int StatusBarFullWidth = 128;
     private const float AutoWalkStepInterval = 0.085f;
 
     private readonly SpdHeroDefinition _hero = SpdSessionNavigation.SelectedHero;
@@ -45,17 +44,12 @@ public partial class DungeonPage : Control
     private DesktopExit _exit = null!;
 
     // 实时 HUD 控件引用
-    private TextureRect _hpBar = null!;
-    private Label _hpLabel = null!;
-    private TextureRect _expBar = null!;
-    private Label _expLabel = null!;
     private TextureRect _avatarRect = null!;
-    private Label _levelBadge = null!;
     private Label _depthLabel = null!;
     private RichTextLabel _gameLogLabel = null!;
     private QuickSlotBarView _quickSlotBar = null!;
     private HBoxContainer _buffBar = null!;
-    private PanelContainer _aimBannerPanel = null!;
+    private AimBannerView _aimBannerPanel = null!;
     private Label _aimBannerLabel = null!;
     private string _currentMusicTrack = "sewers_1.ogg";
 
@@ -553,19 +547,10 @@ public partial class DungeonPage : Control
 
     private void BuildAimBanner()
     {
-        _aimBannerPanel = UiScenes.Create<PanelContainer>("panel/dungeon/aim_banner");
-        _aimBannerPanel.Hide();
-        _aimBannerPanel.AddThemeStyleboxOverride("panel", SpdUiAtlas.CreateChromeStyle(
-            SpdChromeType.ToastTrHeavy,
-            pixelScale: 2,
-            modulate: new Color(0.95f, 0.78f, 0.42f, 0.92f),
-            contentMarginX: 12f,
-            contentMarginY: 4f));
+        _aimBannerPanel = UiScenes.Create<AimBannerView>("panel/dungeon/aim_banner");
         AddChild(_aimBannerPanel);
-
-        _aimBannerLabel = _aimBannerPanel.GetNode<Label>("Prompt");
-        _aimBannerLabel.AddThemeFontOverride("font", SpdTypography.Text);
-        _aimBannerLabel.Text = MenuWidgets.Local("瞄准中", "瞄準中", "Aiming");
+        _aimBannerPanel.Bind();
+        _aimBannerLabel = _aimBannerPanel.Prompt;
     }
 
     private void OnCanvasCellClicked(int targetCell)
@@ -729,21 +714,16 @@ public partial class DungeonPage : Control
             ShowAimTarget(item);
     }
 
-    private Control _throwPrompt = null!;
+    private MapPromptView _throwPrompt = null!;
     private ItemSlotView? _sourceMarker;
     private MobSnapshot? _aimEnemy;
     private int? _aimSlot;
 
     private void BindThrowPrompt()
     {
-        _throwPrompt = _hud.GetNode<Control>("ThrowPrompt");
-        // Toast 只有关闭图标消费点击。文字下的地图仍是合法的投掷方向。
-        _throwPrompt.TopLevel = true;
-        _throwPrompt.SetAnchorsPreset(LayoutPreset.TopLeft);
-        _throwPrompt.MouseFilter = MouseFilterEnum.Ignore;
-        var cancel = _throwPrompt.GetNode<Button>("CancelThrow");
-        MenuWidgets.Skin(cancel, "");
-        cancel.Pressed += CancelAimingMode;
+        _throwPrompt = _hud.GetNode<MapPromptView>("ThrowPrompt");
+        _throwPrompt.Bind(true);
+        _throwPrompt.CancelRequested += CancelAimingMode;
     }
 
     private void RefreshAimPrompt()
@@ -1206,50 +1186,20 @@ public partial class DungeonPage : Control
         if (HasModalOpen()) return;
         CancelSelection();
         var menu = MenuLayer.Open(this, "GameMenu");
-        var panel = menu.PanelView(dead ? "dungeon/finished_menu" : "dungeon/pause");
-        void Center() => panel.Position = ((menu.Surface.Size - panel.Size) / 2).Round();
-        menu.Resized += Center;
-        Center();
+        var panel = UiScenes.Create<PauseMenuView>(dead ? "panel/dungeon/finished_menu" : "panel/dungeon/pause");
         menu.Mount(panel);
-
-        void AddAction(string name, string key, string icon, Action action, Color? color = null, bool enabled = true)
+        panel.Bind(dead, _latestSnapshot?.Hero.Tutorial != true);
+        void Run(Action action)
         {
-            var caption = MenuWidgets.T("windows.wndgame." + key);
-            var button = MenuWidgets.BindButton(panel.GetNode<Button>(name), () =>
-            {
-                if (menu.IsQueuedForDeletion()) return;
-                menu.Close();
-                action();
-            });
-            var font = SpdTypography.DialogFont(9);
-            float width = Math.Min(100, Mathf.Ceil(font.GetStringSize(caption, fontSize: 9).X) + 2);
-            float left = (120 - 18 - width) / 2;
-            var image = MenuWidgets.Art(button, icon, left, 2, 16);
-            var label = MenuWidgets.Text(button, caption, left + 18, 0, width, 20, color: color, font: font);
-            if (!enabled)
-            {
-                // 原版 StyledButton.enable 只淡化图标和文字，红色底板保持不变。
-                button.Disabled = true;
-                image.Modulate = label.Modulate = new Color(1, 1, 1, .3f);
-            }
+            if (!CanUseModal(menu)) return;
+            menu.Close();
+            action();
         }
-        AddAction("DungeonSettingsButton", "settings", "prefs",
-            () => SettingsMenu.Open(this, _musicPlayer, RefreshHudText, ClearHudMessages));
-        if (dead)
-        {
-            AddAction("RestartMenuButton", "start", "enter",
-                () => LeaveFinishedRun(SpdSessionNavigation.Destination.Restart), SpdUiAtlas.TitleGold);
-            AddAction("GameRankingsButton", "rankings", "rankings",
-                () => LeaveFinishedRun(SpdSessionNavigation.Destination.Rankings));
-            AddAction("GameOverTitleButton", "menu", "display_land",
-                () => LeaveFinishedRun(SpdSessionNavigation.Destination.Title));
-        }
-        else
-        {
-            AddAction("SaveAndReturnButton", "menu", "display_land",
-                () => TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false),
-                enabled: _latestSnapshot?.Hero.Tutorial != true);
-        }
+        panel.SettingsRequested += () => Run(() => SettingsMenu.Open(this, _musicPlayer, RefreshHudText, ClearHudMessages));
+        panel.RestartRequested += () => Run(() => LeaveFinishedRun(SpdSessionNavigation.Destination.Restart));
+        panel.RankingsRequested += () => Run(() => LeaveFinishedRun(SpdSessionNavigation.Destination.Rankings));
+        panel.TitleRequested += () => Run(() => LeaveFinishedRun(SpdSessionNavigation.Destination.Title));
+        panel.SaveRequested += () => Run(() => TriggerSaveProgress(suspendToTitleAfterSave: true, silent: false));
     }
 
     private void TriggerSaveProgress(bool suspendToTitleAfterSave, bool silent)

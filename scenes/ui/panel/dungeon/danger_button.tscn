@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/spd/DangerButtonView.cs" id="view_script"]
+[ext_resource type="StyleBoxTexture" path="res://resource/art/chrome/tag.tres" id="tag"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/skull.tres" id="skull"]
+
+[node name="DangerButton" type="Button"]
+script = ExtResource("view_script")
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = 22.0
+offset_bottom = 38.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+self_modulate = Color(0.752941, 0.219608, 0.219608, 1)
+theme_override_styles/normal = ExtResource("tag")
+theme_override_styles/hover = ExtResource("tag")
+theme_override_styles/pressed = ExtResource("tag")
+
+[node name="Count" type="Label" parent="."]
+offset_right = 13.0
+offset_bottom = 16.0
+mouse_filter = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Skull" type="TextureRect" parent="."]
+offset_left = 14.0
+offset_top = 4.0
+offset_right = 22.0
+offset_bottom = 12.0
+mouse_filter = 2
+texture = ExtResource("skull")

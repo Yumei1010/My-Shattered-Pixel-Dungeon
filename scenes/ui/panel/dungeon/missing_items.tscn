@@ -1,9 +1,11 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/MissingItemsView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://resource/art/icons/warning.tres" id="warning"]
 
 [node name="MissingItems" type="Panel"]
+script = ExtResource("view_script")
 offset_right = 152.0
 offset_bottom = 94.0
 theme_type_variation = &"window_panel"

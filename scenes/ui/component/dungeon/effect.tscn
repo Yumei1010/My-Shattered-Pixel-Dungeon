@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/EffectView.cs" id="view_script"]
 [node name="Effect" type="Button"]
+script = ExtResource("view_script")
 anchor_left = 0
 anchor_top = 0
 anchor_right = 0

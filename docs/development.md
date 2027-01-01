@@ -244,6 +244,17 @@ DungeonPage                           spd/dungeon_page.tscn
 
 [组件测试](../tests/godot/components/JournalNotesTest.cs)检查网格、跨行定位和失效信号。P5-09 的三种语言日志用例覆盖真实选择、保存、重启读档、五条上限及删除确认。
 
+### 页面、日志与地牢 HUD
+
+用 Godot 编辑器打开下列场景调整节点位置和样式。运行时由页面传入当前数据，视图负责绘制和发出局部信号。测试时从页面的实际入口打开窗口，才能检查返回路径、快捷键和跨窗口交互。
+
+- [通用标签窗口](../scenes/ui/panel/common/tabs.tscn)发出 `TabSelected`，每次切换先卸下原内容。[指南](../scenes/ui/panel/journal/guide.tscn)继承通用滚动列表，正文仍直接放在 `Rows` 下。[图鉴](../scenes/ui/panel/journal/catalog.tscn)和徽章按当前分类创建条目。标题页和地牢共用 [MenuLibrary](../scripts/ui/spd/MenuLibrary.cs)，各自处理阅读进度。
+- [HUD](../scenes/ui/panel/dungeon/dungeon_hud.tscn)装配状态栏、日志、工具栏、情境按钮和地图提示。状态栏将生命、护盾和预估伤害按同一比例显示。地牢页面保留手势识别、按下时的快照、目标校验和指令发送。暂停、复活、换层和结算由各自的场景显示。
+- [炼金](../scripts/ui/spd/AlchemyView.cs)按可用空间重建工作台，配方行只上报选择。页面持有材料预留和操作序号。[英雄菜单](../scenes/ui/menu/hero_menu/hero_menu.tscn)切换属性、天赋和状态效果，页面保留升级与作用目标的判断。
+- [标题菜单](../scenes/ui/menu/title_menu/title_menu.tscn)向页面上报入口。[存档列表](../scenes/ui/menu/start_menu/start_menu.tscn)传递存档 ID，排序、读档和删除请求仍由标题页处理。存档和[排行行项](../scenes/ui/component/rankings/record.tscn)的楼层和等级使用位图数字。选人、种子、设置与改键按窗口分开，改键只改草稿，确认后才保存。
+
+[组件用例](../tests/godot/components/PageViewsTest.cs)覆盖两个窗口的标签隔离、退场后的按钮回调和状态栏刷新。另用 `p509.py` 的 `intro-zhs` 检查教程与指南滚动，用 `sorting`、`delete`、`points` 和 `bindings-zhs` 检查存档、排行和改键。炼金工作台与配方指南使用 P5-08 的 `workbench` 和 `guide`。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。

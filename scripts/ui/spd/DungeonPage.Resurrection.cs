@@ -16,99 +16,58 @@ public partial class DungeonPage
         var hero = snapshot.Hero;
         var layer = MenuLayer.Open(this, "ResurrectionChoice");
         layer.RequireChoice = true;
-        var panel = layer.PanelView("dungeon/resurrection");
+        var panel = UiScenes.Create<ResurrectionView>("panel/dungeon/resurrection");
         layer.Mount(panel);
-        var icon = panel.GetNode<TextureRect>("Icon");
-        icon.Texture = SpdUiAtlas.GetItemSprite(ItemCatalog.Get(ItemDefinitionId.Ankh).SpriteRect);
-        FitTitle(panel.GetNode<Label>("Title"), ReviveText("title"));
-        var scroll = panel.GetNode<ScrollContainer>("Scroll");
-        var body = BindBody(scroll.GetNode<RichTextLabel>("Body"), ReviveText("message"));
+        panel.Bind(i => WindowSlot(panel, $"KeepSlot{i + 1}", null, false, Vector2.Zero, new(36, 36)));
         int[] keep = [hero.EquippedWeapon?.ItemId ?? 0, hero.EquippedArmor?.ItemId ?? 0];
-        var slots = new ItemSlotView[2];
-        var empty = new Label[2];
-        for (int i = 0; i < slots.Length; i++)
+        bool Current() => CanUseModal(layer) && ReferenceEquals(_latestSnapshot, snapshot) && !HasPendingIntentRequest;
+        panel.SlotRequested += index =>
         {
-            int index = i;
-            var slot = slots[i] = WindowSlot(panel, $"KeepSlot{i + 1}", null, false, new(25 + 46 * i, 70), new(36, 36));
-            slot.Flat = false;
-            Skin(slot, "red_button");
-            slot.UseButtonFrame();
-            empty[i] = Text(slot, "?", 0, 0, 36, 36, 16);
-            slot.Pressed += () => PickItem(snapshot, ReviveText("prompt"),
+            if (!Current() || (uint)index >= keep.Length) return;
+            PickItem(snapshot, ReviveText("prompt"),
                 item => item == null ? !hero.WaterskinLost : ConsumableRules.CanKeep(ItemCatalog.Get(item.DefinitionId)),
                 selected =>
                 {
-                    if (!layer.Visible) return;
+                    if (!Current()) return;
                     int id = selected?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId;
                     if (keep[1 - index] == id) keep[1 - index] = 0;
                     keep[index] = id;
                     Refresh();
                 }, mainBag: true, itemPrefix: "Keep");
-        }
-
+        };
         void Refresh()
         {
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (keep[i] == HeroIntent.WaterskinQuickSlotItemId)
-                    SetSlot(slots[i], null, water: true);
-                else SetSlot(slots[i], keep[i] == 0 ? null : OwnedItem(hero, keep[i]));
-                slots[i].Disabled = false;
-                empty[i].Visible = keep[i] == 0;
-            }
+            foreach (var (index, id) in keep.Index())
+                panel.Refresh(index, id == 0, slot => SetSlot(slot, id > 0 ? OwnedItem(hero, id) : null,
+                    water: id == HeroIntent.WaterskinQuickSlotItemId));
         }
-
         void Submit()
         {
-            if (!layer.Visible || !ReferenceEquals(_latestSnapshot, snapshot) || HasPendingIntentRequest) return;
+            if (!Current()) return;
             layer.Close();
             DispatchHeroIntent(HeroIntent.Resurrect(keep[0], keep[1]));
         }
-
-        var confirm = Btn(panel, "ConfirmResurrection", ReviveText("confirm"), 6, 120, 120, 20, () =>
+        panel.ConfirmRequested += () =>
         {
-            if (!layer.Visible || !MenuLayer.IsTop(layer)) return;
-            if (keep[0] == 0 || keep[1] == 0) WarnMissingItems(Submit);
+            if (!Current()) return;
+            if (keep.Contains(0)) WarnMissingItems(Submit);
             else Submit();
-        }, "red_button");
-        void Layout()
-        {
-            float h = Mathf.Clamp(body.GetContentHeight(), 18, Math.Max(18, layer.Surface.Size.Y - 110));
-            scroll.Size = new(120, h);
-            for (int i = 0; i < slots.Length; i++) slots[i].Position = new(25 + 46 * i, 34 + h);
-            confirm.Position = new(6, 80 + h);
-            panel.Size = new(132, 106 + h);
-            panel.Position = ((layer.Surface.Size - panel.Size) / 2).Round();
-        }
-        layer.Resized += Layout;
-        body.MinimumSizeChanged += Layout;
+        };
         Refresh();
-        Layout();
     }
 
     private void WarnMissingItems(Action confirm)
     {
         var layer = MenuLayer.Open(this, "MissingItems");
-        var panel = layer.PanelView("dungeon/missing_items");
+        var panel = UiScenes.Create<MissingItemsView>("panel/dungeon/missing_items");
         layer.Mount(panel);
-        FitTitle(panel.GetNode<Label>("Title"), ReviveText("warn_title"));
-        var text = BindBody(panel.GetNode<RichTextLabel>("Description"), ReviveText("warn_body"));
-        var yes = Btn(panel, "ConfirmMissing", ReviveText("warn_yes"), 6, 46, 140, 18, () =>
+        panel.Bind(ReviveText);
+        panel.CancelRequested += () => { if (CanUseModal(layer)) layer.Close(); };
+        panel.ConfirmRequested += () =>
         {
+            if (!CanUseModal(layer)) return;
             layer.Close();
             confirm();
-        }, "red_button");
-        var no = Btn(panel, "Reconsider", ReviveText("warn_no"), 6, 66, 140, 18, layer.Close, "red_button");
-        void Place()
-        {
-            int y = 26 + text.GetContentHeight();
-            yes.Position = new(6, y);
-            no.Position = new(6, y + 20);
-            panel.Size = new(152, y + 44);
-            panel.Position = ((layer.Surface.Size - panel.Size) / 2).Round();
-        }
-        layer.Resized += Place;
-        text.MinimumSizeChanged += Place;
-        Place();
+        };
     }
 }

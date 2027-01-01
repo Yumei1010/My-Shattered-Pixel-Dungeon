@@ -1,11 +1,13 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/BossBarView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://resource/art/boss_hp/bar_large.tres" id="bar"]
 [ext_resource type="Texture2D" path="res://resource/art/boss_hp/hp_large.tres" id="hp"]
 [ext_resource type="PackedScene" path="res://resource/effects/scenes/blood.tscn" id="blood"]
 
 [node name="BossHealthBarPanel" type="TextureRect"]
+script = ExtResource("view_script")
 offset_right = 128.0
 offset_bottom = 30.0
 mouse_filter = 2

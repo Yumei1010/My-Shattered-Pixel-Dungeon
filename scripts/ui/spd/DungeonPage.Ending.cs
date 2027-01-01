@@ -17,8 +17,7 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private Control? _ending;
-    private float _endTime;
+    private EndingView? _ending;
     private (RequestId Request, RunId Run)? _endingDeletion;
     private bool _slotCleared;
     private Destination? _endingRoute;
@@ -27,7 +26,6 @@ public partial class DungeonPage
     {
         if (IsInstanceValid(_ending)) _ending!.QueueFree();
         _ending = null;
-        _endTime = 0;
         _gameOverDialogShown = _slotCleared = false;
         _endingDeletion = null;
         _endingRoute = null;
@@ -35,46 +33,14 @@ public partial class DungeonPage
 
     private void ShowEnding(DungeonViewSnapshot snap)
     {
-        var group = _ending = UiScenes.Add<Control>(_hud, "panel/dungeon/ending");
-        bool won = snap.Hero.Quests?.Amulet == AmuletStage.Won;
-        Caption(group, "Victory", MenuWidgets.Local("冒险胜利", "冒險勝利", "Victory")).Visible = won;
-        var banner = group.GetNode<TextureRect>("GameOverBanner");
-        banner.Visible = !won;
-        if (!won) banner.Texture = SpdUiAtlas.GetBannerGameOver();
-
-        void Add(string name, string key, string icon, Action action)
-        {
-            string text = T(key);
-            var font = SpdTypography.DialogFont(9);
-            int w = Math.Min(104, 2 + Mathf.CeilToInt(font.GetStringSize(text, fontSize: 9).X));
-            int width = Math.Max(80, w + 24);
-            var button = BindButton(group.GetNode<Button>(name), action);
-            button.Size = new(width, 20);
-            button.Position = new((128 - width) / 2, button.Position.Y);
-            int left = (width - w - 18) / 2;
-            Art(button, icon, left, 2, 16);
-            Text(button, text, left + 18, 0, w, 20, font: font);
-        }
-        Add("RestartRunButton", "scenes.startscene.new", "enter", () => LeaveFinishedRun(Destination.Restart));
-        Add("GameOverMenuButton", "windows.wndkeybindings.menu", "prefs", OpenPauseMenu);
+        var group = _ending = UiScenes.Add<EndingView>(_hud, "panel/dungeon/ending");
+        group.RestartRequested += () => { if (_ending == group) LeaveFinishedRun(Destination.Restart); };
+        group.MenuRequested += () => { if (_ending == group) OpenPauseMenu(); };
+        group.Bind(snap.Hero.Quests?.Amulet == AmuletStage.Won);
         AnimateEnding(0);
     }
 
-    private void AnimateEnding(float delta)
-    {
-        if (_ending == null) return;
-        _endTime += delta;
-        var size = _hud.Size;
-        float lift = BannerOffset();
-        _ending.Position = new Vector2(size.X / 2 - 64, size.Y / 2 - 50 - lift).Round();
-        if (_endTime - delta >= 2) return;
-        float alpha = Math.Min(1, _endTime / 2);
-        foreach (var child in _ending.GetChildren().OfType<Control>())
-        {
-            child.Modulate = new Color(Colors.White, child is Button ? alpha * alpha : alpha);
-            if (child is Button button) button.Disabled = alpha < .25f;
-        }
-    }
+    private void AnimateEnding(float delta) => _ending?.Animate(delta, _hud.Size, BannerOffset());
 
     // 结算即清档，成功后才能切新局。删除失败时保留本页，允许玩家再次操作。
     private void DeleteFinishedSlot()

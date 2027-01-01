@@ -16,8 +16,7 @@ public partial class DungeonPage
         ("city", 275, 485), ("halls", 145, 400)
     ];
     private TextureRect _entryArt = null!;
-    private AtlasTexture? _entryCrop;
-    private float _entryFocus, _entrySeconds, _entryDuration;
+    private float _entrySeconds, _entryDuration;
     private bool _changingFloor, _falling;
     private string _entryCaption = "";
     private int _shownDots;
@@ -36,11 +35,8 @@ public partial class DungeonPage
         int region = Math.Clamp((depth - 1) / 5, 0, Regions.Length - 1);
         var (art, left, right) = Regions[region];
         // 取景只使用局部随机流，读档和上下楼不推进任何物品或楼层抽样。
-        _entryFocus = new JavaRandomStream(unchecked((_seed ?? 0) + region + 1)).NextInt(2) == 0 ? left : right;
-        var image = GD.Load<Texture2D>($"res://assets/shattered/splashes/{art}.jpg");
-        _entryCrop = new AtlasTexture { Atlas = image };
-        _entryArt.Texture = _entryCrop;
-        _entryArt.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+        var focus = new JavaRandomStream(unchecked((_seed ?? 0) + region + 1)).NextInt(2) == 0 ? left : right;
+        _entry.SetRegion(art, focus);
         _entrySeconds = 0;
         _entryDuration = 1.34f;
         _falling = mode == "fall";
@@ -53,19 +49,7 @@ public partial class DungeonPage
         _entryLoading.OffsetTop = -18;
         _shownDots = 1;
         _entryStory!.GetNode<Label>("StoryText").Text = MenuWidgets.T($"journal.document.intros.{art}.body");
-        LayoutEntryArt();
-    }
-
-    private void LayoutEntryArt()
-    {
-        if (_entryCrop == null || Size.Y <= 0 || Size.X <= 0) return;
-        var image = _entryCrop.Atlas.GetSize();
-        float width = Math.Min(image.X, image.Y * Size.Aspect());
-        float left = Mathf.Clamp(_entryFocus - width / 2, 0, image.X - width);
-        _entryCrop.Region = new Rect2(left, 0, width, image.Y);
-        float half = Size.X >= Size.Y ? 90 : 62.5f;
-        _entryStory!.OffsetLeft = -half;
-        _entryStory.OffsetRight = half;
+        _entry.LayoutEntryArt();
     }
 
     private void PresentEntry(int depth)

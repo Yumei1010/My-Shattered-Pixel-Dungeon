@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/HeroMenuView.cs" id="view_script"]
 [ext_resource type="Theme" path="res://scenes/ui/panel/dungeon/hud_theme.tres" id="1"]
 
 [ext_resource type="StyleBox" path="res://resource/art/chrome/tab_set.tres" id="2"]
@@ -17,6 +18,7 @@
 [ext_resource type="Texture2D" path="res://resource/art/icons/buffs.tres" id="8"]
 
 [node name="HeroMenu" type="Panel"]
+script = ExtResource("view_script")
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/spd/GameLogView.cs" id="view_script"]
+
+
+[node name="GameLogPanel" type="Control"]
+script = ExtResource("view_script")
+anchor_left = 0
+anchor_top = 1
+anchor_right = 0
+anchor_bottom = 1
+offset_left = 0
+offset_top = -89
+offset_right = 160
+offset_bottom = -38
+mouse_filter = 2
+
+[node name="GameLogLabel" parent="." type="RichTextLabel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+bbcode_enabled = true
+scroll_active = false
+theme_override_constants/line_separation = 0
+scroll_following = true
+vertical_alignment = 2

@@ -13,7 +13,7 @@ public partial class DungeonPage
     private Key? _heldKey;
     private ActorId? _walkEnemy;
     private bool _resting;
-    private Control _examinePrompt = null!;
+    private MapPromptView _examinePrompt = null!;
     private Button _searchButton = null!;
     private Button _pauseButton = null!;
     private Button _backpackButton = null!;

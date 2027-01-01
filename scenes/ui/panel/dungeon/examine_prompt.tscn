@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/spd/MapPromptView.cs" id="view_script"]
+[ext_resource type="StyleBoxTexture" path="res://resource/art/chrome/toast_tr_heavy.tres" id="toast"]
+[ext_resource type="Texture2D" path="res://resource/art/icons/close.tres" id="close"]
+
+[node name="ExaminePrompt" type="Panel"]
+script = ExtResource("view_script")
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -93
+offset_right = 43
+offset_top = -60
+offset_bottom = -34
+theme_override_styles/panel = ExtResource("toast")
+
+[node name="Prompt" type="Label" parent="."]
+offset_left = 5
+offset_right = 116
+offset_bottom = 26
+mouse_filter = 2
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 8
+vertical_alignment = 1
+text = "再按一遍此按钮以搜索周边；\n点选一个地格以获得其信息。"
+
+[node name="CancelExamine" type="Button" parent="."]
+offset_left = 116
+offset_top = 4
+offset_right = 133
+offset_bottom = 22
+focus_mode = 0
+flat = true
+icon = ExtResource("close")
+icon_alignment = 1
+mouse_default_cursor_shape = 2

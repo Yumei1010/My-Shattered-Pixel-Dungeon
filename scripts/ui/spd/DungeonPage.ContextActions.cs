@@ -13,13 +13,11 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 public partial class DungeonPage
 {
     private Button _actionTag = null!;
-    private Button _attackTag = null!, _lootTag = null!, _dangerTag = null!;
-    private TextureRect _shieldBar = null!;
-    private TextureRect _incomingDamageBar = null!;
+    private Button _attackTag = null!, _lootTag = null!;
+    private DangerButtonView _dangerTag = null!;
     private float _portraitHealth = 1f;
     private MobSnapshot? _attackTarget;
-    private Color _attackBase;
-    private float _attackFlash;
+    private ContextActionsView _actionsView = null!;
     private bool _tagsBusy;
     private ActorId? _lastAimTarget;
     private int _enemyIndex;
@@ -27,24 +25,15 @@ public partial class DungeonPage
 
     private void BindContextActions()
     {
-        var status = _hud.GetNode<Control>("StatusPane");
-        _shieldBar = status.GetNode<TextureRect>("ShieldBar");
-        status.MoveChild(_shieldBar, _hpBar.GetIndex());
-        _incomingDamageBar = status.GetNode<TextureRect>("IncomingDamage");
-        _incomingDamageBar.Texture = _hpBar.Texture;
-        foreach (var button in new[] { status.GetNode<Button>("HeroStatusButton"), _hud.GetNode<Button>("HeroBarsButton") })
-        {
-            button.Pressed += OpenHudHero;
-        }
+        _hud.HeroRequested += OpenHudHero;
         BindJournalHud();
 
         _attackTag = BindTag("Dock/ContextActions/AttackButton", () => TryContextAction(true));
-        _attackBase = _attackTag.SelfModulate;
+        _actionsView = _hud.GetNode<ContextActionsView>("Dock/ContextActions");
         _lootTag = BindTag("Dock/ContextActions/LootButton", () => TryContextAction(false));
         _resumeTag = BindTag("Dock/ContextActions/ResumeButton", ResumeTravel);
-        MenuWidgets.Art(_resumeTag, "icons/arrow", 7, 6, 11);
         _actionTag = BindTag("Dock/ContextActions/ActionButton", TryQuickAction);
-        _dangerTag = BindTag("DangerButton", CycleVisibleEnemy);
+        _dangerTag = (DangerButtonView)BindTag("DangerButton", CycleVisibleEnemy);
     }
 
     private Button BindTag(string path, Func<bool> activate)
@@ -55,7 +44,7 @@ public partial class DungeonPage
         {
             _pressedProjection = CanUseTag(button) ? _latestSnapshot : null;
             if (_pressedProjection == null) return;
-            if (button == _attackTag) _attackFlash = 0;
+            if (button == _attackTag) _actionsView.StopFlash();
             button.SelfModulate = new Color(color.R * 1.5f, color.G * 1.5f, color.B * 1.5f);
         };
         button.ButtonUp += () => button.SelfModulate = color;
@@ -75,18 +64,13 @@ public partial class DungeonPage
         if (_tagsBusy == busy) return;
         _tagsBusy = busy;
         if (busy) _pressedProjection = null;
-        var tint = new Color(1, 1, 1, busy ? .3f : 1f);
-        _attackTag.GetNode<TextureRect>("Glyph").SelfModulate = tint;
-        _lootTag.GetNode<TextureRect>("Glyph").SelfModulate = tint;
-        _lootTag.GetNode<Label>("Quantity").SelfModulate = tint;
+        _actionsView.Dim(busy);
     }
 
     private void TickAttackTag(float dt)
     {
         DimContextTags(IsPresenting || HasPendingIntentRequest);
-        if (_attackFlash <= 0) return;
-        _attackFlash = Math.Max(0, _attackFlash - dt);
-        _attackTag.SelfModulate = _attackBase.Lerp(Colors.White, 2f * _attackFlash);
+        _actionsView.Tick(dt);
     }
 
     private void OpenHudHero()
@@ -128,7 +112,7 @@ public partial class DungeonPage
     private void ResetContextActions()
     {
         _attackTarget = null;
-        _attackFlash = 0;
+        _actionsView?.StopFlash();
         _lastAimTarget = null;
         _pressedProjection = null;
         _enemyIndex = 0;
@@ -172,8 +156,7 @@ public partial class DungeonPage
         }
 
         int count = snap.VisibleMobs.Count(IsContextEnemy);
-        _dangerTag.Visible = count > 0;
-        _dangerTag.GetNode<Label>("Count").Text = count.ToString();
+        _dangerTag.ShowCount(count);
         if (count == 0) _enemyIndex = 0;
         SetAttackTarget(FindAttackTarget(snap));
         _dungeonCanvas.HealthTarget = count > 0 ? _lastAimTarget ?? FindProjectileTarget(snap)?.ActorId : null;
@@ -215,8 +198,7 @@ public partial class DungeonPage
         if (_attackTarget?.ActorId != target?.ActorId)
         {
             _pressedProjection = null;
-            _attackFlash = target == null ? 0 : .5f;
-            _attackTag.SelfModulate = target == null ? _attackBase : Colors.White;
+            _actionsView.FlashTarget(target != null);
         }
         _attackTag.Visible = target != null;
         if (target != null && (_attackTarget?.Kind != target.Kind || _attackTarget.Variant != target.Variant))
@@ -243,11 +225,6 @@ public partial class DungeonPage
 
     private void RefreshHealth(HeroVitals hero)
     {
-        long shield = hero.Shield;
-        _shieldBar.Visible = shield > 0;
-        float unit = StatusBarFullWidth / (float)Math.Max(1, Math.Max(hero.MaxHp, hero.Hp + shield));
-        _shieldBar.Size = new((hero.Hp + shield) * unit, 9);
-        _hpBar.Size = new(hero.Hp * unit, 9);
         _portraitHealth = hero.Hp / (float)Math.Max(1, hero.MaxHp);
         // 预估损失从护盾最右端向左覆盖，最大值与血条共用同一比例。
         long incoming = 0;
@@ -256,11 +233,7 @@ public partial class DungeonPage
             incoming = actor.DeferredDamage;
             foreach (var buff in actor.Buffs.AsSpan()) incoming += buff.EstimatedDamage;
         }
-        var width = Math.Min(hero.Hp + shield, incoming) * unit;
-        _incomingDamageBar.Visible = width > 0;
-        _incomingDamageBar.Position = _hpBar.Position + new Vector2(_shieldBar.Size.X - width, 0);
-        _incomingDamageBar.Size = new(width, 9);
-        _hpLabel.Text = shield > 0 ? $"{hero.Hp}+{shield}/{hero.MaxHp}" : $"{hero.Hp}/{hero.MaxHp}";
+        _hud.Status.ShowHealth(hero, incoming);
     }
 
     private static bool IsContextEnemy(MobSnapshot mob) =>
