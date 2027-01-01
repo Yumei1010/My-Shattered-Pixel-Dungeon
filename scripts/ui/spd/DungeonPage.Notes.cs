@@ -57,12 +57,6 @@ public partial class DungeonPage
         view = NoteEditor(note.Title, note.Body, Commit);
     }
 
-    private static void NoteHeading(Control panel, string icon, string title)
-    {
-        panel.GetNode<TextureRect>("Icon").Texture = ArtTexture(icon);
-        FitTitle(panel.GetNode<Label>("Title"), title);
-    }
-
     private void ShowNoteLimit(bool centered = false)
     {
         var full = MenuLayer.Open(this, "ItemNoteFull");

@@ -757,6 +757,20 @@ func _notes(reloaded: bool) -> bool:
 		await _shot("where")
 		await _sewer_key(KEY_ESCAPE)
 		if not await _until("JournalKey", false) or not _control("JournalCrystalKey1"): return false
+		if not await _tap("JournalAdd") or not await _until("NewNoteFloor"): return false
+		await _shot("source")
+		if not await _tap("NewNoteFloor") or not await _tap("NoteFloor1"): return false
+		if not await _tap("NoteCancel") or not await _until("NoteInput", false): return false
+		if not _control("NoteFloor1"):
+			_fail("Cancelling a floor note must return to floor selection")
+			return false
+		await _sewer_key(KEY_ESCAPE)
+		if not await _until("NoteFloors", false) or not _control("NewNoteFloor"): return false
+		await _sewer_key(KEY_ESCAPE)
+		if not await _until("AddJournalNote", false): return false
+		if int(game.get("SnapshotApplyCount")) != before:
+			_fail("Cancelling a new journal note changed the run")
+			return false
 		if not await _new_note("Text", "", text): return false
 		if not await _new_note("Floor", "NoteFloor1", "one"): return false
 		if not await _new_note("Type", "NoteType0", "red"): return false

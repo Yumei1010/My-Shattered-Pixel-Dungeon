@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/NoteChoicesView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="NoteChoices" type="Panel"]
@@ -7,6 +8,7 @@ offset_right = 132.0
 offset_bottom = 90.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="Icon" type="TextureRect" parent="."]
 offset_left = 6.0
@@ -39,3 +41,12 @@ theme_type_variation = &"SpdBody"
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
+
+[node name="Choices" type="GridContainer" parent="."]
+offset_left = 6.0
+offset_top = 31.0
+offset_right = 125.0
+offset_bottom = 47.0
+theme_override_constants/h_separation = 1
+theme_override_constants/v_separation = 1
+columns = 5

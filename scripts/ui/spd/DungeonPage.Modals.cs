@@ -7,13 +7,6 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private Panel InventoryDialog(MenuLayer layer, string view, int width, int height, bool centerOnScreen = false)
-    {
-        var panel = layer.PanelView("dungeon/" + view);
-        panel.Size = new(width, height);
-        return MountInventoryDialog(layer, panel, centerOnScreen);
-    }
-
     private T InventoryDialog<T>(MenuLayer layer, string view, bool centerOnScreen = false) where T : ItemDialogView =>
         MountInventoryDialog(layer, UiScenes.Create<T>("panel/dungeon/" + view), centerOnScreen);
 

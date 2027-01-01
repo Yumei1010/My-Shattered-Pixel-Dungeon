@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/spd/JournalEntryView.cs" id="script"]
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/component/journal/note_background.tscn" id="bg"]
+
+[node name="JournalEntry" type="Button"]
+offset_right = 17.0
+offset_bottom = 17.0
+focus_mode = 0
+mouse_filter = 1
+theme = ExtResource("theme")
+theme_type_variation = &"flat"
+script = ExtResource("script")
+
+[node name="NoteBackground" parent="." instance=ExtResource("bg")]

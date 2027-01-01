@@ -22,7 +22,8 @@ public partial class ComponentTestRunner : Node
             INativeTest[] tests =
             [
                 new ItemSlotViewTest(), new InventoryViewTest(), new QuickViewsTest(), new ItemPopupTest(), new ItemOptionsTest(),
-                new ItemDialogTest(), new ChoiceDialogTest(), new NoteAndCellTest(), new QueueHostTest(), new BehaviorSceneNativeTest(),
+                new ItemDialogTest(), new ChoiceDialogTest(), new NoteAndCellTest(), new JournalNotesTest(),
+                new QueueHostTest(), new BehaviorSceneNativeTest(),
                 new TweenPlaybackNativeTest(), new TweenLifecycleRegressionTest()
             ];
             foreach (var test in tests)

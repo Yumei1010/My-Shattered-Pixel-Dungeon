@@ -39,100 +39,52 @@ public partial class DungeonPage
         return entries;
     }
 
-    private static void JournalIcon(Control button, Texture2D texture)
+    private static JournalEntryView.Entry NoteCell(JournalEntry entry, DungeonViewSnapshot snap)
     {
-        Put(button, UiScenes.Create<TextureRect>("component/common/icon"), 1, 1, 16, 16).Texture = texture;
-    }
-
-    private static void JournalNumber(Control cell, int value)
-    {
-        var digits = ItemDigits(cell, value.ToString(), 0, 0);
-        digits.Position = new(cell.Size.X - digits.Size.X, 0);
-    }
-
-    private static void NoteGlyph(Control b, JournalEntry entry, DungeonViewSnapshot snap)
-    {
+        string name = (entry.Item == null ? "JournalNote" : "JournalItemNote") + entry.Index;
         if (entry.Definition is { } id)
         {
             var type = snap.IdentificationCatalog.FirstOrDefault(t => t.DefinitionId == id);
-            JournalIcon(b, type == null ? SpdUiAtlas.GetItemSprite(id) : SpdUiAtlas.GetItemSprite(type.SpriteRect));
+            return new(name, entry.Title, type == null ? SpdUiAtlas.GetItemSprite(id) : SpdUiAtlas.GetItemSprite(type.SpriteRect));
         }
-        else if (entry.Note is { Depth: > 0 } floor)
-        {
-            Art(b, "stairs", 1, 1, 16);
-            JournalNumber(b, floor.Depth);
-        }
-        else Art(b, "scroll_color", 1, 1, 16);
+        return entry.Note is { Depth: > 0 } floor
+            ? new(name, entry.Title, ArtTexture("stairs"), floor.Depth)
+            : new(name, entry.Title, ArtTexture("scroll_color"));
     }
 
-    private static Button JournalCell(Control row, string id, int x, string title, Action open)
-    {
-        var button = Btn(row, id, "", x, 9, 17, 17, open, "");
-        UiScenes.Add<ColorRect>(button, "component/journal/note_background");
-        button.TooltipText = title;
-        return button;
-    }
-
-    private static Button FloorRecord(Control row, string id, int x, string icon, string title, Action open)
-    {
-        var button = JournalCell(row, id, x, title, open);
-        Art(button, icon, 1, 1, 16);
-        return button;
-    }
+    private bool CanUseJournal(MenuLayer layer, DungeonViewSnapshot snap, long session) =>
+        IsSessionCallbackValid(session) && ReferenceEquals(_latestSnapshot, snap) &&
+        !HasPendingIntentRequest && CanUseModal(layer);
 
     private void JournalNotes(MenuLayer window, Control rows, DungeonViewSnapshot snap)
     {
-        var top = Row(rows, 9);
-        DialogTitle(top, T(NotesTab + "title"), 0, 0, 216, 12);
-        var add = Btn(top, "JournalAdd", "", 199, 0, 12, 12, () => AddJournalNote(window, snap), "red_button");
-        Art(add, "plus", 1, 1, 10);
-        add.TooltipText = T(NoteKey + "title");
-        var desc = Rich(rows, T(NotesTab + "desc"));
-        desc.HorizontalAlignment = HorizontalAlignment.Center;
+        long session = ViewSessionToken;
+        var view = UiScenes.Add<JournalNotesView>(rows, "panel/journal/journal_notes");
+        var groups = new List<JournalNotesView.Group>();
+        var actions = new List<Action>();
         var entries = OrderedNotes(snap.Hero);
-        int x = 0;
-        var row = Row(rows, 31);
         if (entries.Length != 0)
         {
             string caption = $"{T(NotesTab + "custom_notes")} ({entries.Length}/{ItemNote.Limit})";
-            int columns = Mathf.CeilToInt((MenuWidgets.Font.GetStringSize(caption, fontSize: 7).X + 2) / 18);
-            int width = Math.Max(3, Math.Max(columns, entries.Length)) * 18;
-            Text(row, caption, 0, 0, width, 8, 7, SpdUiAtlas.TitleGold, HorizontalAlignment.Left).Name = "JournalNoteCount";
-            for (int i = 0; i < entries.Length; i++)
-            {
-                int position = i;
-                var entry = entries[i];
-                string name = entry.Item == null ? "JournalNote" : "JournalItemNote";
-                var b = JournalCell(row, name + entry.Index, x, entry.Title, () => ShowJournalRecord(window, snap, position));
-                NoteGlyph(b, entry, snap);
-                x += 18;
-            }
-            x = width;
+            groups.Add(new("JournalNoteCount", caption, true, entries.Select(entry => NoteCell(entry, snap)).ToArray()));
+            foreach (var (position, _) in entries.Index())
+                actions.Add(() => ShowJournalRecord(window, snap, position));
         }
 
         var keys = snap.Hero.JournalKeys;
         for (int depth = _deepest; depth > 0; depth--)
         {
-            var floorKeys = keys.IsDefaultOrEmpty ? [] : keys.Where(k => k.Depth == depth).ToArray();
+            var cells = new List<JournalEntryView.Entry>();
+            void Record(string name, string title, string icon, Action open, int? number = null)
+            {
+                cells.Add(new(name, title, ArtTexture(icon), number));
+                actions.Add(open);
+            }
             var feeling = snap.FeelingAt(depth);
-            var landmarks = snap.RoomLandmarks.IsDefaultOrEmpty ? [] : snap.RoomLandmarks.Where(l => l.Depth == depth).ToArray();
-            int width = Math.Max(54, (floorKeys.Length + landmarks.Length + (feeling == SewerFeeling.Normal ? 0 : 1)) * 18);
-            if (x + width > 210)
-            {
-                row = Row(rows, 31);
-                x = 0;
-            }
-            if (x > 0)
-                Divider(row, x - 1, 0, 1, 26);
-            Text(row, T(NotesTab + "floor_header").Replace("%d", depth.ToString()), x, 0, width, 8, 7,
-                depth == snap.Depth ? SpdUiAtlas.TitleGold : Colors.White, HorizontalAlignment.Left).Name = "JournalFloor" + depth;
-            int left = x;
             if (feeling != SewerFeeling.Normal)
-            {
-                FloorRecord(row, $"JournalFeeling{depth}", left, FloorIcon(feeling), FloorTitle(feeling),
-                    () => ShowFloorFeeling(feeling));
-                left += 18;
-            }
+                Record($"JournalFeeling{depth}", FloorTitle(feeling), FloorIcon(feeling), () => ShowFloorFeeling(feeling));
+
+            var landmarks = snap.RoomLandmarks.IsDefaultOrEmpty ? [] : snap.RoomLandmarks.Where(l => l.Depth == depth).ToArray();
             foreach (var (_, kind) in landmarks)
             {
                 var (key, icon, description) = kind switch
@@ -147,28 +99,35 @@ public partial class DungeonPage
                     _ => throw new ArgumentOutOfRangeException(nameof(kind))
                 };
                 string title = TitleCase(T("journal.notes$landmark." + key));
-                FloorRecord(row, $"Journal{kind}{depth}", left, icon, title,
+                Record($"Journal{kind}{depth}", title, icon,
                     () => MenuLayer.Open(this, "Journal" + kind).Detail(title, icon, T(description)));
-                left += 18;
             }
+            var floorKeys = keys.IsDefaultOrEmpty ? [] : keys.Where(k => k.Depth == depth).ToArray();
             foreach (var key in floorKeys)
             {
                 string prefix = "items.keys." + key.Kind.ToString().ToLowerInvariant() + "key.";
                 string icon = "items/" + HeroKeyRingState.ToDefinitionId(key.Kind);
                 string title = TitleCase(T(prefix + "name")) + (key.Count > 1 ? $" x{key.Count}" : "");
-                var b = FloorRecord(row, $"Journal{key.Kind}Key{depth}", left, icon, title,
-                    () => MenuLayer.Open(this, "JournalKey").Detail(title, icon, T(prefix + "desc")));
-                if (key.Count > 1) JournalNumber(b, key.Count);
-                left += 18;
+                Record($"Journal{key.Kind}Key{depth}", title, icon,
+                    () => MenuLayer.Open(this, "JournalKey").Detail(title, icon, T(prefix + "desc")), key.Count > 1 ? key.Count : null);
             }
-            x += width;
+            groups.Add(new("JournalFloor" + depth, T(NotesTab + "floor_header").Replace("%d", depth.ToString()),
+                depth == snap.Depth, cells));
         }
+        string? footer = null;
         if (snap.Hero.Quests?.Subclass is { } subclass)
         {
             var path = QuestProgress.Choices.Single(c => c.Id == subclass);
             var talents = path.Talents.Select(id => T($"actors.hero.talent.{id}.title"));
-            Rich(rows, path.NameZh + " · " + string.Join(" / ", talents));
+            footer = path.NameZh + " · " + string.Join(" / ", talents);
         }
+        view.Bind(T(NotesTab + "title"), T(NoteKey + "title"), T(NotesTab + "desc"), groups, footer);
+        bool Current() => view.IsVisibleInTree() && !view.IsQueuedForDeletion() && CanUseJournal(window, snap, session);
+        view.AddRequested += () => { if (Current()) AddJournalNote(window, snap); };
+        view.EntryRequested += index =>
+        {
+            if (Current() && (uint)index < (uint)actions.Count) actions[index]();
+        };
     }
 
     private void SubmitJournalRecord(MenuLayer window, DungeonViewSnapshot snap, HeroIntent intent, int position)
@@ -192,7 +151,7 @@ public partial class DungeonPage
                 : HeroIntent.WriteJournalNote(title == null ? null : entry.Note! with { Title = title, Body = body },
                     entry.Index, entry.Note);
             SubmitJournalRecord(window, snap, intent, title == null ? -1 : position);
-        }, icon => NoteGlyph(icon, entry, snap));
+        }, icon => JournalEntryView.DrawIcon(icon, NoteCell(entry, snap)));
     }
 
     private void AddJournalNote(MenuLayer journal, DungeonViewSnapshot snap)
@@ -204,80 +163,78 @@ public partial class DungeonPage
             return;
         }
 
+        long session = ViewSessionToken;
         var picker = MenuLayer.Open(this, "AddJournalNote");
-        int height = Language == "eng" ? 146 : 138;
-        var box = InventoryDialog(picker, "note_new", 162, height, true);
-        NoteHeading(box, "scroll_color", T(NoteKey + "title"));
-        var description = BindBody(box.GetNode<RichTextLabel>("Description"), T(NoteKey + "desc"));
-        description.Position = new(6, 20);
-        description.Size = new(150, height - 106);
+        var box = InventoryDialog<NoteSourceView>(picker, "note_new", centerOnScreen: true);
+        string Message(string key) => T(NoteKey + key);
+        box.Bind(Message("title"), Message("desc"), Message("new_text"), Message("new_floor"),
+            Message("new_inv"), Message("new_type"));
+        bool Current() => CanUseJournal(picker, snap, session);
         void Save(HeroIntent intent, MenuLayer? selector = null)
         {
+            if (!CanUseJournal(selector ?? picker, snap, session)) return;
             selector?.Close();
+            if (!Current()) return;
             picker.Close();
-            SubmitJournalRecord(journal, snap, intent, snap.Hero.NoteCount);
+            if (CanUseJournal(journal, snap, session)) SubmitJournalRecord(journal, snap, intent, snap.Hero.NoteCount);
         }
-        void Option(string id, string key, int i, Action select) =>
-            Btn(box, "NewNote" + id, T(NoteKey + "new_" + key), 6, height - 84 + i * 20, 150, 18, select, "red_button");
 
-        Option("Text", "text", 0, () =>
-            NoteInput(T(NoteKey + "new_text"), T(NoteKey + "new_text_title"), "", false,
-                title => Save(HeroIntent.WriteJournalNote(new(0, null, title, "")))));
-        Option("Floor", "floor", 1, () => SelectNoteFloor((selector, depth) =>
-            NoteInput(T(NoteKey + "new_floor"), T(NoteKey + "new_floor_title").Replace("%d", depth.ToString()), "", false,
-                title => Save(HeroIntent.WriteJournalNote(new(depth, null, title, "")), selector))));
-        Option("Inventory", "inv", 2, () =>
-            PickItem(snap, T(NoteKey + "new_inv_prompt"), item => snap.Hero.NoteFor(item) == null, item =>
-                NoteInput(T(NoteKey + "new_inv"), T(NoteKey + "new_item_title").Replace("%s", ItemTitle(item)), "", false,
-                    title => Save(HeroIntent.WriteNote(item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId, title))),
-                mainBag: true));
-        Option("Type", "type", 3, () => SelectNoteType(snap, (selector, type, label) =>
-            NoteInput(T(NoteKey + "new_type"), T(NoteKey + "new_item_title").Replace("%s", TitleCase(label)), "", false,
-                title => Save(HeroIntent.WriteJournalNote(new(0, type.DefinitionId, title, "")), selector))));
-    }
-
-    private Panel NoteChoices(MenuLayer selector, string key, int rowsHeight, out int top)
-    {
-        top = Language == "eng" ? 39 : 31;
-        var panel = InventoryDialog(selector, "note_choices", 132, top + rowsHeight + 5, true);
-        NoteHeading(panel, key == "new_floor" ? "stairs" : "scroll_color", T(NoteKey + key));
-        var prompt = BindBody(panel.GetNode<RichTextLabel>("Description"), T(NoteKey + key + "_prompt"));
-        prompt.Position = new(6, 19);
-        prompt.Size = new(120, top - 19);
-        return panel;
-    }
-
-    private void SelectNoteFloor(Action<MenuLayer, int> select)
-    {
-        var selector = MenuLayer.Open(this, "NoteFloors");
-        var panel = NoteChoices(selector, "new_floor", 17 * ((_deepest + 4) / 5), out int top);
-        for (int i = 0; i < _deepest; i++)
+        box.TextRequested += () =>
         {
-            int depth = _deepest - i;
-            Btn(panel, "NoteFloor" + depth, depth.ToString(), 6 + i % 5 * 24, top + i / 5 * 17,
-                23, 16, () => select(selector, depth), "red_button");
-        }
-    }
-
-    private void SelectNoteType(DungeonViewSnapshot snap, Action<MenuLayer, IdentificationEntrySnapshot, string> select)
-    {
-        var selector = MenuLayer.Open(this, "NoteTypes");
-        var types = snap.IdentificationCatalog
-            .OrderBy(t => t.Category switch { ItemCategory.Potion => 0, ItemCategory.Scroll => 1, _ => 2 })
-            .ThenBy(t => t.SpriteRect.Y).ThenBy(t => t.SpriteRect.X).ToArray();
-        var panel = NoteChoices(selector, "new_type", 20 * ((types.Length + 5) / 6), out int top);
-        for (int i = 0; i < types.Length; i++)
+            if (Current()) NoteInput(Message("new_text"), Message("new_text_title"), "", false,
+                title => Save(HeroIntent.WriteJournalNote(new(0, null, title, ""))));
+        };
+        box.FloorRequested += () =>
         {
-            var type = types[i];
-            string label = AdventureText.Item(type.IsKnown ? type.KnownNameZh : type.UnidentifiedNameZh);
-            var hero = snap.Hero;
-            bool exists = !hero.ItemNotes.IsDefaultOrEmpty &&
-                hero.ItemNotes.Any(n => n.ItemId == 0 && n.DefinitionId == type.DefinitionId) ||
-                !hero.JournalNotes.IsDefaultOrEmpty && hero.JournalNotes.Any(n => n.DefinitionId == type.DefinitionId);
-            var b = Btn(panel, "NoteType" + i, "", 6 + i % 6 * 20, top + i / 6 * 20, 19, 19,
-                exists ? null : () => select(selector, type, label), "red_button");
-            b.TooltipText = TitleCase(label);
-            JournalIcon(b, SpdUiAtlas.GetItemSprite(type.SpriteRect));
+            if (!Current()) return;
+            var floors = Enumerable.Range(1, _deepest).Reverse().ToArray();
+            Select("NoteFloors", "new_floor", floors.Select(depth =>
+                new NoteChoicesView.Choice("NoteFloor" + depth, depth.ToString())).ToArray(), (selector, index) =>
+            {
+                int depth = floors[index];
+                NoteInput(Message("new_floor"), Message("new_floor_title").Replace("%d", depth.ToString()), "", false,
+                    title => Save(HeroIntent.WriteJournalNote(new(depth, null, title, "")), selector));
+            });
+        };
+        box.InventoryRequested += () =>
+        {
+            if (!Current()) return;
+            PickItem(snap, Message("new_inv_prompt"), item => snap.Hero.NoteFor(item) == null, item =>
+            {
+                if (Current()) NoteInput(Message("new_inv"), Message("new_item_title").Replace("%s", ItemTitle(item)), "", false,
+                    title => Save(HeroIntent.WriteNote(item?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId, title)));
+            }, mainBag: true);
+        };
+        box.TypeRequested += () =>
+        {
+            if (!Current()) return;
+            var types = snap.IdentificationCatalog
+                .OrderBy(t => t.Category switch { ItemCategory.Potion => 0, ItemCategory.Scroll => 1, _ => 2 })
+                .ThenBy(t => t.SpriteRect.Y).ThenBy(t => t.SpriteRect.X).ToArray();
+            var choices = types.Select((type, i) =>
+            {
+                string label = AdventureText.Item(type.IsKnown ? type.KnownNameZh : type.UnidentifiedNameZh);
+                var hero = snap.Hero;
+                bool exists = !hero.ItemNotes.IsDefaultOrEmpty &&
+                    hero.ItemNotes.Any(n => n.ItemId == 0 && n.DefinitionId == type.DefinitionId) ||
+                    !hero.JournalNotes.IsDefaultOrEmpty && hero.JournalNotes.Any(n => n.DefinitionId == type.DefinitionId);
+                return new NoteChoicesView.Choice("NoteType" + i, TitleCase(label), SpdUiAtlas.GetItemSprite(type.SpriteRect), exists);
+            }).ToArray();
+            Select("NoteTypes", "new_type", choices, (selector, index) =>
+                NoteInput(Message("new_type"), Message("new_item_title").Replace("%s", choices[index].Label), "", false,
+                    title => Save(HeroIntent.WriteJournalNote(new(0, types[index].DefinitionId, title, "")), selector)));
+        };
+
+        void Select(string name, string key, NoteChoicesView.Choice[] choices, Action<MenuLayer, int> select)
+        {
+            var selector = MenuLayer.Open(this, name);
+            var panel = InventoryDialog<NoteChoicesView>(selector, "note_choices", centerOnScreen: true);
+            panel.Bind(Message(key), Message(key + "_prompt"), key == "new_floor", choices);
+            panel.ChoiceRequested += index =>
+            {
+                if (CanUseJournal(selector, snap, session) && (uint)index < (uint)choices.Length && !choices[index].Disabled)
+                    select(selector, index);
+            };
         }
     }
 }

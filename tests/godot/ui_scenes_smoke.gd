@@ -68,6 +68,17 @@ func _run() -> void:
 		_check(button.get_theme_stylebox(state) == preload("res://resource/art/chrome/red_button.tres"),
 			"Wrong button skin: " + state)
 	menu.free()
+	# 双实例检查很快，避免退出时托管入口还在异步初始化。
+	if root.has_node("GameEntryPoint"):
+		var probe = load("res://tools/verify/dungeon_view/DungeonViewSessionProbe.cs").new()
+		root.add_child(probe)
+		var deadline := Time.get_ticks_msec() + 15000
+		while not probe.call("StartCapture"):
+			if Time.get_ticks_msec() >= deadline:
+				_check(false, "Timed out waiting for application initialization before shutdown")
+				break
+			await process_frame
+		probe.free()
 	if not _failed:
 		print("UI SCENES PASS: %d scenes, two instances each" % _count)
 	quit(1 if _failed else 0)

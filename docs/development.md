@@ -235,6 +235,15 @@ DungeonPage                           spd/dungeon_page.tscn
 
 [组件测试](../tests/godot/components/NoteAndCellTest.cs)覆盖草稿校验、按钮布局和窗口关闭后的信号。背包笔记用 P5-08 的 `notes` 回放保存和读档，日志笔记用 P5-09 的 `journal-zhs`、`journal-zht` 和 `journal-eng` 回放。图形模式下给 P5-06 的 `jump` 和 P5-07 的 `stack` 加 `--capture`，在 `artifacts/` 查看 `save-jump.png` 和 `save-cell-*.png`。
 
+### 日志笔记列表与新建入口
+
+[日志页面](../scripts/ui/spd/DungeonPage.JournalNotes.cs)合并物品笔记和普通笔记，按创建顺序生成自定义记录，再按楼层倒序提供特殊楼层、地标和钥匙。页面保存本次列表的操作顺序，收到信号后校验会话、快照、顶层窗口和下标。只有确认编辑时才提交笔记指令。
+
+- [JournalNotesView](../scenes/ui/panel/journal/journal_notes.tscn) 挂在日志现有滚动区内，按组换行。点击加号发出 `AddRequested`。[JournalEntryView](../scenes/ui/component/journal/journal_entry.tscn) 显示单个条目，楼层和钥匙数量复用位图数字。列表将点击转发为 `EntryRequested`，下标跨行连续。
+- [NoteSourceView](../scenes/ui/panel/dungeon/note_new.tscn) 用 `VBoxContainer` 排列文字、楼层、背包物品和物品类型四个入口。背包入口沿用原选物流程，楼层和类型入口共用 [NoteChoicesView](../scenes/ui/panel/dungeon/note_choices.tscn)。网格每行五个楼层或六种物品，已记录的类型保留原位置并禁用。所有入口复用 `NoteEditorView`，取消编辑可回到上一级。
+
+[组件测试](../tests/godot/components/JournalNotesTest.cs)检查网格、跨行定位和失效信号。P5-09 的三种语言日志用例覆盖真实选择、保存、重启读档、五条上限及删除确认。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。
