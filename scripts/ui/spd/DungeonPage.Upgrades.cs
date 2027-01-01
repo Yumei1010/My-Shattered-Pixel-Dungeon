@@ -105,7 +105,7 @@ public partial class DungeonPage
         var rows = Rows(viewport);
         Rich(rows, message);
         var icons = Row(rows, 20);
-        var tileColor = InventoryBackground(target, equipped: false);
+        var tileColor = ItemSlotView.InventoryBackground(target, equipped: false);
         for (int i = 0; i < 2; i++)
         {
             int level = i == 0 ? current : next;

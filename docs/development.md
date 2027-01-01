@@ -165,6 +165,18 @@ DungeonPage                           spd/dungeon_page.tscn
 - 在 [theme.tres](../scenes/ui/theme.tres) 调整通用样式。控件通过 `Theme Type Variation` 选择 `red_button`、`window_panel`、`SpdTitle`、`SpdBody` 等样式。按钮的各个状态复用已有九宫格。字体偏好、数字位图、按文本宽度缩小字号及屏幕像素窗口的放大贴图保留运行时处理。
 - 检查静态结构可在编辑器里打开单个场景。空标题、图标、列表和依赖当前局的数据需要从对应页面进入查看。运行 `ui_scenes_smoke.gd` 检查场景能否装载，再用对应交互冒烟验证输入和布局。
 
+### 物品格的显示与信号
+
+在编辑器里打开 [item_slot.tscn](../scenes/ui/component/dungeon/item_slot.tscn)。根节点是挂有 [ItemSlotView](../scripts/ui/spd/ItemSlotView.cs) 的 Button。格子入树后调用 `Render(item)` 就能显示基础图标、数量、力量和等级。实际背包还传入英雄快照与装备光效，按当前装备和识别状态补齐显示。
+
+按下面的顺序可以跟踪一次操作。
+
+1. [DungeonPage.Hud](../scripts/ui/spd/DungeonPage.Hud.cs) 创建常驻格子，[DungeonPage.Inventory](../scripts/ui/spd/DungeonPage.Inventory.cs) 在选物窗口中创建同一场景。创建时绑定一次，翻页时替换格子的显示内容。
+2. [BindInventoryGesture](../scripts/ui/spd/DungeonPage.Input.cs) 监听格子的 `GestureStarted` 和 `GestureEnded`，协调自动行走、顶层窗口和输入打断。点按发出 `ItemSelected(itemId)`，可长按的格子按住 0.5 秒后发出 `ItemHeld(itemId)`。长按松手、按住时换物、移出和退树都不会再触发一次选择。
+3. 常驻背包根据选物状态打开详情或选择物品。弹窗通过 `ChooseItem` 校验快照和目标。格子不提交命令。快捷栏与复活保留位需要处理空格点击，因此保留各自的原生按钮输入。
+
+[格子原生测试](../tests/godot/components/ItemSlotViewTest.cs) 随[组件测试宿主](components.md#验证)运行。[背包回放](#p5-08-背包与炼金复跑)用 `--case select --case window --case hold --case liquid-metal --case cancel --case holster` 检查实际输入与命令次数。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。

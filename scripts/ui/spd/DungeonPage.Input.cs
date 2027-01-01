@@ -20,25 +20,8 @@ public partial class DungeonPage
     private Button? _heldButton;
     private Action? _heldAction, _suppressRelease;
     private PressDelay _holdDelay;
-    private const double HoldSeconds = .5;
     public bool IsExamining { get; private set; }
     public bool IsResting => _resting;
-
-    private struct PressDelay(double seconds)
-    {
-        private double _remaining = seconds;
-        private bool _firstFrame = true;
-
-        public readonly bool Pending => _remaining > 0;
-
-        public bool Advance(double delta)
-        {
-            // 按下当帧的 delta 属于上一帧。按下后的耗时由下一次更新统一结算。
-            if (_firstFrame) _firstFrame = false;
-            else _remaining -= delta;
-            return !Pending;
-        }
-    }
 
     private bool CanAcceptMapInput() =>
         _initialized && _latestSnapshot is { IsGameOver: false, Hero.IsAlive: true }
@@ -308,7 +291,7 @@ public partial class DungeonPage
         if (key is not (Key.Space or Key.Kp5 or Key.E or Key.F or Key.I)) return false;
         GetViewport().SetInputAsHandled();
         _heldKey = key;
-        _holdDelay = new(HoldSeconds);
+        _holdDelay = new(PressDelay.HoldSeconds);
         _heldAction = key switch
         {
             Key.E => SearchNow,
@@ -337,6 +320,40 @@ public partial class DungeonPage
                 if (!CancelSelection() && !TryContextAction(false) && !TryTrample(snap)) WaitOnce();
                 break;
         }
+    }
+
+    // 格子负责分辨点按和长按，页面只协调地图输入、顶层窗口与全局打断。
+    private void BindInventoryGesture(ItemSlotView slot, Action<int> select, Action<int> hold, MenuLayer? owner = null)
+    {
+        bool Enabled() => !slot.Disabled && slot.IsVisibleInTree() && !slot.IsQueuedForDeletion() &&
+            (owner == null ? CanAcceptMapInput() :
+                owner.IsVisibleInTree() && !owner.IsQueuedForDeletion() && !owner.Busy && MenuLayer.IsTop(owner));
+
+        slot.GestureStarted += () =>
+        {
+            CancelAutoWalk();
+            CancelPress();
+            if (!Enabled()) { slot.CancelGesture(); return; }
+            HideItemHint();
+            _holdOwner = owner;
+            _heldButton = slot;
+            _suppressRelease = slot.CancelGesture;
+            slot.HighlightPress(HeldHighlight());
+        };
+        slot.GestureEnded += () =>
+        {
+            if (_heldButton == slot) CancelPress(released: true);
+        };
+        slot.ItemSelected += id =>
+        {
+            if (slot.ItemId == id && Enabled()) select(id);
+        };
+        slot.ItemHeld += id =>
+        {
+            if (slot.ItemId != id || !Enabled()) return;
+            MenuDisplay.HeldFeedback();
+            hold(id);
+        };
     }
 
     private void BindHold(Button button, Action click, Action hold, Func<bool>? canHold = null, MenuLayer? owner = null)
@@ -377,7 +394,7 @@ public partial class DungeonPage
                 original = glyph.Material;
                 glyph.Material = HeldHighlight();
             }
-            _holdDelay = new(HoldSeconds);
+            _holdDelay = new(PressDelay.HoldSeconds);
         };
         button.ButtonUp += () =>
         {
@@ -409,13 +426,16 @@ public partial class DungeonPage
     private void CancelPress(bool released = false)
     {
         var button = _heldButton;
-        if (!released) _suppressRelease?.Invoke();
+        var cancel = _suppressRelease;
         _suppressRelease = null;
         _heldAction = null;
         _heldButton = null;
         _holdOwner = null;
         _heldKey = null;
-        if (!released) ClearPressedState(button);
+        if (released) return;
+        // 先清空所有权，避免格子的 GestureEnded 重入本次取消。
+        cancel?.Invoke();
+        ClearPressedState(button);
     }
 
     private void UpdateToolbarInput(double delta)

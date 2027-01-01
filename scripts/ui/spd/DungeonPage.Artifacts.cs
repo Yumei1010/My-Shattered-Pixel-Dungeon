@@ -29,20 +29,6 @@ public partial class DungeonPage
     private static bool CanMoveArtifact(HeroSnapshot hero, ItemSnapshot item) =>
         !item.Cursed || hero.Buffs.Any(b => b.Kind == BuffKind.MagicImmune);
 
-    private static string ArtifactBadge(ItemSnapshot item)
-    {
-        if (item.Cursed || !item.Identified) return "";
-        if (item.Artifact?.Warning == true) return "!";
-        if (item.DefinitionId == AlchemistsToolkit && item.Artifact is { Timer: > 0 } state)
-            return $"{Math.Max(0, 100 - (int)state.Timer)}%";
-        return item.MaxCharges switch
-        {
-            100 => $"{item.CurCharges}%",
-            > 0 when item.DefinitionId != EtherealChains => $"{item.CurCharges}/{item.MaxCharges}",
-            _ => item.CurCharges > 0 ? item.CurCharges.ToString() : ""
-        };
-    }
-
     // 原版快捷槽直接执行默认动作。无法使用时给出该神器的原因，不自动改选其它动作。
     private void ActivateArtifactShortcut(HeroSnapshot hero, ItemSnapshot item)
     {

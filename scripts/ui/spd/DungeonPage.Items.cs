@@ -30,22 +30,20 @@ public partial class DungeonPage
         EquipmentSlots(hero).FirstOrDefault(item => item?.ItemId == id)
         ?? hero.Backpack.FirstOrDefault(item => item.ItemId == id);
 
-    private void BindSlot(Button slot)
+    private void BindSlot(ItemSlotView slot)
     {
         slot.MouseEntered += () =>
         {
             HideItemHint();
-            if (_itemIds.ContainsKey(slot)) _hoverSlot = slot;
+            if (slot.ItemId.HasValue) _hoverSlot = slot;
         };
         slot.MouseExited += () => { if (_hoverSlot == slot) HideItemHint(); };
-        BindHold(slot, () => OpenItem(slot, MouseButton.Left), () => HoldItem(slot), () =>
-            _picker != null || _itemIds.TryGetValue(slot, out int id) && _latestSnapshot is { } snap &&
-            (id == HeroIntent.WaterskinQuickSlotItemId || OwnedItem(snap.Hero, id) is { QuickSlottable: true }));
+        BindInventoryGesture(slot, id => OpenItem(slot, id, MouseButton.Left), HoldItem);
         slot.GuiInput += input =>
         {
             if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right or MouseButton.Middle, Pressed: true } mouse) return;
             slot.AcceptEvent();
-            OpenItem(slot, mouse.ButtonIndex, slot.GetGlobalTransform() * mouse.Position);
+            if (slot.ItemId is int id) OpenItem(slot, id, mouse.ButtonIndex, slot.GetGlobalTransform() * mouse.Position);
         };
     }
 
@@ -73,8 +71,8 @@ public partial class DungeonPage
     private void UpdateItemHint(double delta)
     {
         if (_hoverSlot is not { } slot || _latestSnapshot is not { } snapshot) return;
-        bool item = _itemIds.TryGetValue(slot, out int id);
-        if (!slot.IsVisibleInTree() || HasModalOpen() || !item && string.IsNullOrEmpty(_hudHints.GetValueOrDefault(slot)))
+        int? itemId = (slot as ItemSlotView)?.ItemId;
+        if (!slot.IsVisibleInTree() || HasModalOpen() || !itemId.HasValue && string.IsNullOrEmpty(_hudHints.GetValueOrDefault(slot)))
         {
             HideItemHint();
             return;
@@ -82,7 +80,7 @@ public partial class DungeonPage
         _hoverTime += delta;
         if (_hoverTime < .3) return;
         var hint = _hud.GetNode<Control>("ItemHint");
-        string text = item ? ItemTitle(OwnedItem(snapshot.Hero, id), includeLevel: false) : _hudHints[slot];
+        string text = itemId is int id ? ItemTitle(OwnedItem(snapshot.Hero, id), includeLevel: false) : _hudHints[slot];
         var caption = hint.GetNode<Label>("Caption");
         if (hint.Visible && caption.Text == text) return;
         SpdTypography.StyleLabel(caption);
@@ -452,11 +450,11 @@ public partial class DungeonPage
 
     // SPD 4.0.3 (0fbf411d), InventoryPane.InventoryPaneSlot. GPL-3.0-or-later.
     // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
-    private void OpenItem(Button slot, MouseButton button, Vector2? pointer = null)
+    private void OpenItem(ItemSlotView slot, int id, MouseButton button, Vector2? pointer = null)
     {
         HideItemHint();
         if (!CanAcceptMapInput() || slot.Disabled || !slot.IsVisibleInTree() ||
-            _latestSnapshot is not { IsGameOver: false } snapshot || !_itemIds.TryGetValue(slot, out int id)) return;
+            _latestSnapshot is not { IsGameOver: false } snapshot || slot.ItemId != id) return;
         var hero = snapshot.Hero;
         var item = OwnedItem(hero, id);
         if (item == null && id != HeroIntent.WaterskinQuickSlotItemId) return;
@@ -468,7 +466,7 @@ public partial class DungeonPage
         if (_aimSlot == null && _aimEnemy != null && _sourceMarker != null)
         {
             if (button == MouseButton.Right) return;
-            if (_aimingItemId == id && _sourceMarker.GetParent() == slot)
+            if (_aimingItemId == id && _sourceMarker == slot)
             {
                 ConfirmAim();
                 return;
@@ -531,7 +529,7 @@ public partial class DungeonPage
             action.Execute();
             if (parentBag != null) AimWithoutSource();
             else if (IsAimingMode && item != null)
-                MarkAimSource(_itemIds.FirstOrDefault(pair => pair.Value == item.ItemId).Key);
+                MarkAimSource(_gear.Concat(_items).FirstOrDefault(slot => slot.ItemId == item.ItemId));
         }
 
         if (quick) actions = actions.OrderByDescending(a => a.Primary);

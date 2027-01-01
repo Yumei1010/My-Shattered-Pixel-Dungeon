@@ -54,9 +54,7 @@ public partial class DungeonPage : Control
     private Label _depthLabel = null!;
     private Label _goldLabel = null!;
     private RichTextLabel _gameLogLabel = null!;
-    private readonly Button[] _quickSlotButtons = new Button[HeroQuickSlotsState.SlotCount];
-    private readonly TextureRect[] _quickSlotIcons = new TextureRect[HeroQuickSlotsState.SlotCount];
-    private readonly Label[] _quickSlotBadges = new Label[HeroQuickSlotsState.SlotCount];
+    private readonly ItemSlotView[] _quickSlotButtons = new ItemSlotView[HeroQuickSlotsState.SlotCount];
     private HBoxContainer _buffBar = null!;
     private PanelContainer _aimBannerPanel = null!;
     private Label _aimBannerLabel = null!;
@@ -733,7 +731,7 @@ public partial class DungeonPage : Control
     }
 
     private Control _throwPrompt = null!;
-    private TextureRect? _sourceMarker;
+    private ItemSlotView? _sourceMarker;
     private MobSnapshot? _aimEnemy;
     private int? _aimSlot;
 
@@ -807,12 +805,12 @@ public partial class DungeonPage : Control
         else CancelAimingMode();
     }
 
-    private void MarkAimSource(Button? source, int? slot = null)
+    private void MarkAimSource(ItemSlotView? source, int? slot = null)
     {
         _aimSlot = slot;
         if (source == null || _aimEnemy == null) return;
-        _sourceMarker = source.GetNode<TextureRect>("AimSource");
-        _sourceMarker.Show();
+        _sourceMarker = source;
+        _sourceMarker.ShowAim(true);
     }
 
     private void ClearAimTarget()
@@ -823,7 +821,7 @@ public partial class DungeonPage : Control
             _throwPrompt.GetNode<Label>("Prompt").Text = MenuWidgets.T("items.item.prompt");
             LayoutMapOverlay();
         }
-        if (IsInstanceValid(_sourceMarker)) _sourceMarker!.Hide();
+        if (IsInstanceValid(_sourceMarker)) _sourceMarker!.ShowAim(false);
         _sourceMarker = null;
         _aimEnemy = null;
         _aimSlot = null;
@@ -1196,18 +1194,11 @@ public partial class DungeonPage : Control
         for (var i = 0; i < HeroQuickSlotsState.SlotCount; i++)
         {
             var btn = _quickSlotButtons[i];
-            var icon = _quickSlotIcons[i];
-            var badge = _quickSlotBadges[i];
             string action = $"quickslot_{i + 1}";
 
             if (slots.IsDefaultOrEmpty || i >= slots.Length || slots[i].Kind == QuickSlotBindingKind.Empty)
             {
-                icon.Material = null;
-                icon.Texture = null;
-                ItemIconEmitter.Bind(icon, null);
-                icon.Visible = false;
-                SetSlotBadges(btn, badge, null, "");
-                badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
+                btn.RenderShortcut(null, null, hero, null);
                 string caption = DesktopBindings.Actions.First(b => b.Id == action).Caption;
                 SetHudHint(btn, MenuWidgets.TitleCase(caption) + DesktopBindings.Hint(action));
                 continue;
@@ -1217,25 +1208,7 @@ public partial class DungeonPage : Control
             var bound = slot.Kind == QuickSlotBindingKind.Item ? OwnedItem(hero, slot.ItemId) : null;
             var name = bound == null ? ItemName(slot.DefinitionId, slot.DisplayNameZh) : ItemTitle(bound, includeLevel: false);
             SetHudHint(btn, MenuWidgets.TitleCase(name) + DesktopBindings.Hint(action));
-            icon.Visible = true;
-            icon.Material = _equipmentGlow.For(bound, hero);
-            icon.Texture = SpdUiAtlas.GetItemSprite(slot.SpriteRect);
-            ItemIconEmitter.Bind(icon, bound);
-            SetSlotBadges(btn, badge, bound, bound != null ? SlotBadgeText(bound) : slot.Kind == QuickSlotBindingKind.Waterskin
-                ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : slot.BadgeText);
-
-            if (slot.Kind == QuickSlotBindingKind.Placeholder)
-            {
-                icon.Modulate = new Color(0.42f, 0.42f, 0.46f, 0.58f);
-                badge.AddThemeColorOverride("font_color", SpdUiAtlas.DimGrey);
-            }
-            else
-            {
-                // QuickSlotButton.enableSlot 看持有状态，空水袋或充能耗尽的装备仍然亮起。
-                bool owned = slot.Kind == QuickSlotBindingKind.Waterskin ? !hero.WaterskinLost : bound is { Quantity: > 0 };
-                icon.Modulate = owned ? Colors.White : new Color(0.45f, 0.45f, 0.45f, 0.72f);
-                badge.AddThemeColorOverride("font_color", owned ? Colors.White : SpdUiAtlas.DimGrey);
-            }
+            btn.RenderShortcut(slot, bound, hero, _equipmentGlow.For(bound, hero));
         }
     }
 

@@ -27,10 +27,10 @@ public partial class DungeonPage
             i => DispatchHeroIntent(HeroIntent.BindQuickSlot(index, i?.ItemId ?? HeroIntent.WaterskinQuickSlotItemId)));
     }
 
-    private void HoldItem(Button slot)
+    private void HoldItem(int id)
     {
         HideItemHint();
-        if (slot.Disabled || !_itemIds.TryGetValue(slot, out var id) || _latestSnapshot is not { } snap) return;
+        if (_latestSnapshot is not { } snap) return;
         var item = OwnedItem(snap.Hero, id);
         if (item == null && id != HeroIntent.WaterskinQuickSlotItemId) return;
         if (_picker != null)
@@ -220,19 +220,16 @@ public partial class DungeonPage
                     items.ElementAtOrDefault(i - (waterIndex >= 0 && i > 5 + waterIndex ? 6 : 5));
                 var display = item != null && i >= 5 && state.Available != null ? item with { Quantity = state.Available(item) } : item;
                 string name = item != null && state.ItemPrefix != null && i >= 5 ? state.ItemPrefix + item.ItemId : "BagSlot" + i;
-                var slot = WindowSlot(grid, name, display, skin, new(i % 5 * 29, i / 5 * 29), new(28, 28), equipped: i < 5);
-                if (i < 5 && item == null)
-                {
-                    string holder = i switch { 0 => "weapon_holder", 1 => "armor_holder", 2 => "artifact_holder", 4 => "ring_holder", _ => "something" };
-                    slot.GetNode<TextureRect>("Glyph").Texture = GD.Load<Texture2D>($"res://resource/art/items/{holder}.tres");
-                }
+                string? holder = i < 5 && item == null ? EquipmentPlaceholders[i] : null;
+                var slot = WindowSlot(grid, name, display, skin, new(i % 5 * 29, i / 5 * 29),
+                    new(28, 28), equipped: i < 5, placeholder: holder);
                 if (slot.Disabled || !state.Allow(item))
                 {
                     slot.Disabled = true;
                     slot.Modulate = new Color(1, 1, 1, .35f);
                     continue;
                 }
-                BindHold(slot, () => ChooseItem(snap, item), () => ShowItemActions(snap, display, infoOnly: true), owner: layer);
+                BindInventoryGesture(slot, _ => ChooseItem(snap, item), _ => ShowItemActions(snap, display, infoOnly: true), layer);
             }
         }
         int width = 150 / pages.Length;
@@ -254,19 +251,17 @@ public partial class DungeonPage
         Select(Math.Max(0, Array.FindIndex(pages, i => i?.ItemId == _windowBag)));
     }
 
-    private Button WindowSlot(Control host, string name, ItemSnapshot? item, bool water, Vector2 at, Vector2 size, bool equipped = false)
+    private ItemSlotView WindowSlot(Control host, string name, ItemSnapshot? item, bool water, Vector2 at, Vector2 size,
+        bool equipped = false, string? placeholder = null)
     {
-        var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<Button>();
+        var slot = ItemScene("res://scenes/ui/component/dungeon/item_slot.tscn").Instantiate<ItemSlotView>();
         slot.Name = name;
         slot.Theme = _inventory.Theme;
-        SpdTypography.ApplySlotBadges(slot);
         slot.CustomMinimumSize = size;
         slot.Size = size;
         slot.Position = at;
         host.AddChild(slot);
-        var hero = _latestSnapshot!.Hero;
-        SetSlot(slot, item, water ? "waterskin" : null, water ? HeroIntent.WaterskinQuickSlotItemId : null,
-            water ? $"{hero.DewCharges}/{hero.MaxDewCharges}" : "", inPane: false, equipped: equipped);
+        SetSlot(slot, item, placeholder, water: water, inPane: false, equipped: equipped);
         return slot;
     }
 
@@ -319,7 +314,7 @@ public partial class DungeonPage
         {
             var slot = WindowSlot(panel, "QuickBagSlot" + index, item, item == null,
                 new(6 + index % cols * 17, 16 + index / cols * (slotHeight + 1)), new(16, slotHeight), equipped: index < equipment.Length);
-            BindHold(slot, () =>
+            BindInventoryGesture(slot, _ =>
             {
                 if (!ReferenceEquals(_latestSnapshot, snap)) return;
                 layer.Close();
@@ -332,7 +327,7 @@ public partial class DungeonPage
                         MarkAimSource(_quickSlotButtons[source.SlotIndex], source.SlotIndex);
                     else AimWithoutSource();
                 }
-            }, () => ShowItemActions(snap, item, parentBag: layer), owner: layer);
+            }, _ => ShowItemActions(snap, item, parentBag: layer), layer);
         }
     }
 }

@@ -16,8 +16,7 @@ public partial class DungeonPage
     private int _bagId;
     private long? _seed;
     private int _deepest;
-    private readonly List<Button> _gear = [], _items = [];
-    private readonly Dictionary<Button, int> _itemIds = [];
+    private readonly List<ItemSlotView> _gear = [], _items = [];
     private readonly List<CanvasItem> _slotForeground = [], _toolIcons = [];
     private bool _dockDimmed;
     private TextureRect _busyIndicator = null!;
@@ -267,10 +266,9 @@ public partial class DungeonPage
         {
             int index = i;
             bool last = i == HeroQuickSlotsState.SlotCount - 1;
-            var button = template.Instantiate<Button>();
+            var button = template.Instantiate<ItemSlotView>();
             button.Name = $"QuickSlotButton_{i+1}";
             button.CustomMinimumSize = new(i == 0 ? 20 : last ? 19 : 18, 24);
-            button.GetNode<ColorRect>("Background").Hide();
             var frame = new StyleBoxTexture
             {
                 Texture = SpdUiAtlas.ToolbarTexture,
@@ -293,17 +291,11 @@ public partial class DungeonPage
             };
             toolbar.GetNode("QuickSlots").AddChild(button);
             _quickSlotButtons[i] = button;
-            _quickSlotIcons[i] = button.GetNode<TextureRect>("Glyph");
-            _quickSlotBadges[i] = button.GetNode<Label>("Badge");
-            // 首格预留左边框，末框由最后一个可见槽占用。
-            _quickSlotBadges[i].Position = new(i == 0 ? 2 : 0, 2);
-            button.GetNode<TextureRect>("TypeIcon").Position += new Vector2(last ? -3 : -2, 2);
-            var upgrade = button.GetNode<Label>("UpgradeBadge");
-            upgrade.Position -= new Vector2(last ? 3 : 2, 2);
+            button.ConfigureShortcut(i == 0, last);
         }
-        void CreateSlot(string parent, List<Button> slots)
+        void CreateSlot(string parent, List<ItemSlotView> slots)
         {
-            var slot = template.Instantiate<Button>();
+            var slot = template.Instantiate<ItemSlotView>();
             slot.Name = parent + slots.Count;
             BindSlot(slot);
             _inventory.GetNode(parent).AddChild(slot);
@@ -311,18 +303,9 @@ public partial class DungeonPage
         }
         for (int i = 0; i < 5; i++) CreateSlot("Equipment", _gear);
         for (int i = 0; i < HeroBelongingsState.BackpackCapacity; i++) CreateSlot("Items", _items);
-        var overflow = _inventory.GetNode<Button>("Overflow");
+        var overflow = _inventory.GetNode<ItemSlotView>("Overflow");
         BindSlot(overflow);
         _items.Add(overflow);
-        foreach (var slot in _gear.Concat(_items).Concat(_quickSlotButtons))
-        {
-            SpdTypography.ApplySlotBadges(slot);
-            _slotForeground.Add(slot.GetNode<TextureRect>("Glyph"));
-            _slotForeground.Add(slot.GetNode<TextureRect>("TypeIcon"));
-            _slotForeground.Add(slot.GetNode<Label>("Badge"));
-            _slotForeground.Add(slot.GetNode<Label>("StrengthBadge"));
-            _slotForeground.Add(slot.GetNode<Label>("UpgradeBadge"));
-        }
         _slotForeground.AddRange([_goldLabel, _inventory.GetNode<TextureRect>("Coin"), _energyCount, _energyIcon,
             _inventory.GetNode<TextureRect>("MainBag/Glyph"), _inventory.GetNode<TextureRect>("SeedPouch/Glyph")]);
         _toolIcons.AddRange([_searchButton.GetNode<TextureRect>("Icon"), wait.GetNode<TextureRect>("Icon"),
@@ -364,6 +347,9 @@ public partial class DungeonPage
         if (_dockDimmed == dimmed) return;
         _dockDimmed = dimmed;
         var faded = new Color(1, 1, 1, .3f);
+        foreach (var slot in _gear) slot.SetDimmed(dimmed);
+        foreach (var slot in _items) slot.SetDimmed(dimmed);
+        foreach (var slot in _quickSlotButtons) slot.SetDimmed(dimmed);
         foreach (var item in _slotForeground)
             item.SelfModulate = dimmed && item.Modulate.A > .3f ? faded : Colors.White;
         foreach (var tool in _toolIcons)
@@ -403,10 +389,12 @@ public partial class DungeonPage
         if (_latestSnapshot != null) RefreshInventory(_latestSnapshot.Hero);
     }
 
+    private static readonly string[] EquipmentPlaceholders =
+        ["weapon_holder", "armor_holder", "artifact_holder", "something", "ring_holder"];
+
     private void RefreshInventory(HeroSnapshot hero)
     {
         HideItemHint();
-        _itemIds.Clear();
         _inventory.GetNode<Control>("Coin").Position = _goldLabel.Position + new Vector2(SpdTypography.BitmapWidth(_goldLabel) + 1, 0);
         UpdatePickerHeader();
         var bags = OrderedBags(hero).ToArray();
@@ -442,9 +430,8 @@ public partial class DungeonPage
             tab.Show();
         }
         var equipped = EquipmentSlots(hero);
-        string[] placeholders = ["weapon_holder", "armor_holder", "artifact_holder", "something", "ring_holder"];
         for (int i = 0; i < _gear.Count; i++)
-            SetSlot(_gear[i], equipped[i], placeholders[i], equipped: true);
+            SetSlot(_gear[i], equipped[i], EquipmentPlaceholders[i], equipped: true);
 
         var contents = hero.Backpack.Where(i => i.ContainerId == _bagId && i.Category != ItemCategory.Bag).ToList();
         // 子袋首格表示容器本身。主包满时沿用顶栏水袋入口，避免遮挡第二十件物品。
@@ -467,7 +454,7 @@ public partial class DungeonPage
             }
             else if (i == waterSlot)
             {
-                SetSlot(slot, null, "waterskin", HeroIntent.WaterskinQuickSlotItemId, $"{hero.DewCharges}/{hero.MaxDewCharges}");
+                SetSlot(slot, null, water: true);
                 priority = DisplayOrder(ItemCategory.Potion);
             }
             else if (i < _items.Count - 1 && i - offset < contents.Count)
@@ -504,90 +491,16 @@ public partial class DungeonPage
         _ => 12
     };
 
-    private string SlotBadgeText(ItemSnapshot item) =>
-        item.Category == ItemCategory.Weapon && !item.IsWand && _latestSnapshot?.Hero is { WeaponChargeCap: > 0 } hero
-            && hero.EquippedWeapon?.ItemId == item.ItemId ? $"{hero.WeaponCharges}/{hero.WeaponChargeCap}"
-        : item.ClassArmor is { } armor ? $"{(int)armor.Charge}%"
-        : item.Category == ItemCategory.Artifact ? ArtifactBadge(item)
-        : item.IsWand ? WandAndRingRules.WandStatus(item.Identified, item.CurChargeKnown, item.CurCharges, item.MaxCharges)
-        : item.Quantity > 1 || item.Category == ItemCategory.MissileWeapon ? item.Quantity.ToString() : "";
-
     private readonly EquipmentGlow _equipmentGlow = new();
 
-    // SPD 4.0.3 (0fbf411d), InventorySlot.item。普通和装备底色取自 4.0.4 实际合成结果，
-    // RGB 偏移按原版背景 0x99 的不透明度换算，避免改变物品图标和角标的颜色。
-    private static Color InventoryBackground(ItemSnapshot? item, bool equipped)
+    private void SetSlot(ItemSlotView slot, ItemSnapshot? item, string? placeholder = null,
+        bool water = false, bool inPane = true, bool equipped = false)
     {
-        if (item?.Category == ItemCategory.Bag) return Colors.Transparent;
-        var color = equipped ? new Color(0x6c6e67ff) : new Color(0x474a41ff);
-        if (item == null) return color;
-        const float opacity = .6f;
-        if (item.Cursed)
-            return color + new Color(.3f, -.15f, -.15f, 0) * opacity;
-
-        bool gear = item.Equippable || item.Category is ItemCategory.Wand or ItemCategory.MissileWeapon or ItemCategory.SpiritBow;
-        if (item.TypeIdentified && (!gear || item.FullyIdentified && item.CursedKnown)) return color;
-        if (gear && item.CursedKnown) return color + new Color(-.1f, 0, .3f, 0) * opacity;
-        return equipped ? color + new Color(.35f, 0, .35f, 0) * opacity : new Color(0x7c4a77ff);
-    }
-
-    private void SetSlot(Button slot, ItemSnapshot? item, string? fallback = null, int? id = null,
-        string badge = "", bool inPane = true, bool equipped = false)
-    {
-        slot.GetNode<ColorRect>("Background").Color = InventoryBackground(item, equipped);
-        var glyph = slot.GetNode<TextureRect>("Glyph");
-        glyph.Material = _equipmentGlow.For(item, _latestSnapshot?.Hero);
-        glyph.Texture = item != null ? SpdUiAtlas.GetItemSprite(item.SpriteRect)
-            : fallback == null ? null : GD.Load<Texture2D>($"res://resource/art/items/{fallback}.tres");
-        ItemIconEmitter.Bind(glyph, item);
-        glyph.Modulate = item == null && fallback is not ("pouch" or "waterskin") ? new Color(1,1,1,.25f) : Colors.White;
-        if (item != null)
-        {
-            id = item.ItemId;
-            badge = SlotBadgeText(item);
-        }
-        if (inPane && id.HasValue) _itemIds.Add(slot, id.Value);
-        bool excluded = inPane && id.HasValue && _picker != null && !_picker.Allow(item);
-        excluded |= id == HeroIntent.WaterskinQuickSlotItemId && _latestSnapshot?.Hero.WaterskinLost == true;
-        slot.Disabled = !id.HasValue || excluded;
-        slot.Modulate = excluded ? new Color(1, 1, 1, .35f) : Colors.White;
-        slot.TooltipText = "";
-        SetSlotBadges(slot, slot.GetNode<Label>("Badge"), item, badge, _latestSnapshot?.Hero.EffectiveStrength);
-    }
-
-    private static void SetSlotBadges(Button slot, Label status, ItemSnapshot? item, string text, int? strength = null)
-    {
-        // ItemSlot 只在已知种类时显示药剂、卷轴和戒指的小图标。换页清空旧图标。
-        string? category = item?.Category switch
-        {
-            ItemCategory.Scroll => "scrolls",
-            ItemCategory.Potion => "potions",
-            ItemCategory.Ring => "rings",
-            _ => null
-        };
-        var icon = slot.GetNode<TextureRect>("TypeIcon");
-        icon.Texture = category != null && item is { TypeIdentified: true } &&
-            MenuLibrary.TypeIcon(category, item.DefinitionId) is { } name
-            ? MenuWidgets.ArtTexture("item_icons/" + name) : null;
-        status.Text = text;
-        status.Modulate = item is { LastThrow: true } ? new Color("ff8800") : Colors.White;
-        float width = SpdTypography.BitmapWidth(status);
-        float available = Math.Max(1, slot.CustomMinimumSize.X - status.Position.X - 1);
-        status.Scale = width > available ? new Vector2(Math.Min(.8f, available / width), 1) : Vector2.One;
-        if (strength.HasValue)
-        {
-            var extra = slot.GetNode<Label>("StrengthBadge");
-            extra.Text = item is not { StrReq: > 0 } ? "" : item.Identified ? $":{item.StrReq}" : $"{item.StrReq}?";
-            extra.Modulate = item is { Identified: false } ? new Color("ff8800")
-                : item?.StrReq > strength.Value ? new Color("ff4444")
-                : item is { Bonuses.Mastered: true } ? new Color("ffff44") : Colors.White;
-            extra.Visible = width * status.Scale.X + SpdTypography.BitmapWidth(extra) <= slot.Size.X;
-        }
-        var upgrade = slot.GetNode<Label>("UpgradeBadge");
-        int level = item is { Identified: true } or { Category: ItemCategory.Trinket } ? item.Level : 0;
-        if (item?.Category == ItemCategory.Artifact && level != 0) level = ArtifactRules.DisplayLevel(item.DefinitionId, level);
-        upgrade.Text = level == 0 ? "" : level.ToString("+0;-0");
-        upgrade.Modulate = level <= 0 ? new Color("ff4444") :
-            item is { Bonuses.CurseInfused: true } ? new Color("8800ff") : new Color("44ff44");
+        var hero = _latestSnapshot?.Hero;
+        bool excluded = inPane && (item != null || water) && _picker != null && !_picker.Allow(item);
+        excluded |= water && hero?.WaterskinLost == true;
+        bool canHold = !inPane || _picker != null || water || item is { QuickSlottable: true };
+        slot.Render(item, hero, _equipmentGlow.For(item, hero), placeholder,
+            water: water, equipped: equipped, excluded: excluded, canHold: canHold);
     }
 }

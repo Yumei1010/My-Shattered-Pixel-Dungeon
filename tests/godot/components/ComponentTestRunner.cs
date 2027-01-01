@@ -21,7 +21,7 @@ public partial class ComponentTestRunner : Node
             await Run("Scoped channel lifetime", CheckScopedChannels);
             INativeTest[] tests =
             [
-                new QueueHostTest(), new BehaviorSceneNativeTest(),
+                new ItemSlotViewTest(), new QueueHostTest(), new BehaviorSceneNativeTest(),
                 new TweenPlaybackNativeTest(), new TweenLifecycleRegressionTest()
             ];
             foreach (var test in tests)

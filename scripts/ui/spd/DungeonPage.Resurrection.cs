@@ -24,7 +24,7 @@ public partial class DungeonPage
         var scroll = panel.GetNode<ScrollContainer>("Scroll");
         var body = BindBody(scroll.GetNode<RichTextLabel>("Body"), ReviveText("message"));
         int[] keep = [hero.EquippedWeapon?.ItemId ?? 0, hero.EquippedArmor?.ItemId ?? 0];
-        var slots = new Button[2];
+        var slots = new ItemSlotView[2];
         var empty = new Label[2];
         for (int i = 0; i < slots.Length; i++)
         {
@@ -32,7 +32,7 @@ public partial class DungeonPage
             var slot = slots[i] = WindowSlot(panel, $"KeepSlot{i + 1}", null, false, new(25 + 46 * i, 70), new(36, 36));
             slot.Flat = false;
             Skin(slot, "red_button");
-            slot.GetNode<ColorRect>("Background").Hide();
+            slot.UseButtonFrame();
             empty[i] = Text(slot, "?", 0, 0, 36, 36, 16);
             slot.Pressed += () => PickItem(snapshot, ReviveText("prompt"),
                 item => item == null ? !hero.WaterskinLost : ConsumableRules.CanKeep(ItemCatalog.Get(item.DefinitionId)),
@@ -51,7 +51,7 @@ public partial class DungeonPage
             for (int i = 0; i < slots.Length; i++)
             {
                 if (keep[i] == HeroIntent.WaterskinQuickSlotItemId)
-                    SetSlot(slots[i], null, "waterskin", keep[i], $"{hero.DewCharges}/{hero.MaxDewCharges}", false);
+                    SetSlot(slots[i], null, water: true, inPane: false);
                 else SetSlot(slots[i], keep[i] == 0 ? null : OwnedItem(hero, keep[i]), inPane: false);
                 slots[i].Disabled = false;
                 empty[i].Visible = keep[i] == 0;
