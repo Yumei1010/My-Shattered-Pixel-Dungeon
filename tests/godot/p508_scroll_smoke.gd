@@ -74,8 +74,8 @@ func _upgrade() -> bool:
 			await process_frame
 			if page.find_child("ConfirmUpgrade", true, false): break
 		await _capture("upgrade" + str(i))
-		var next := page.find_child("NextLevel", true, false) as Label
-		if not _check(next != null and next.text == "+" + str(i + 1), "Next upgrade of the same armor"): return false
+		if not _right_badge(page.find_child("CurrentLevel", true, false), "" if i == 0 else "+1", 11, 0): return false
+		if not _right_badge(page.find_child("NextLevel", true, false), "+" + str(i + 1), 11, 0): return false
 		await _click_control(_btn("ConfirmUpgrade"))
 		if not await _check_state(page, i + 1, 1037): return false
 	if not _check(not page.find_child("UpgradePreview", true, false) and not prompt.visible, "No third upgrade"): return false

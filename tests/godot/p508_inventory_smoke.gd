@@ -19,6 +19,7 @@ func _run() -> void:
 		"select": ok = await _select()
 		"window": ok = await _window()
 		"pages": ok = await _pages()
+		"outfit": ok = await _outfit()
 		"metal-pack", "metal-pack-reload": ok = await _pack_metal(scenario.ends_with("-reload"))
 		"holster": ok = await _holster()
 		"holster-reload": ok = await _reopen_holster()
@@ -69,6 +70,30 @@ func _key(code: int) -> void:
 func _checking_selection() -> bool:
 	return prompt.is_visible_in_tree() and not prompt.text.is_empty() and not pane.get_node("Coin").visible \
 		and not pane.get_node("GoldLabel").visible and not page.find_child("InventoryWindow", true, false)
+
+
+func _right_badge(badge: Label, text: String, top: int, inset: int) -> bool:
+	var bitmap := _btn("Equipment0").get_node("StrengthBadge").get_theme_font("font") as FontFile
+	return _check(badge != null and bitmap != null and bitmap.fixed_size == 8
+			and badge.get_theme_font("font") == bitmap and badge.get_theme_font_size("font_size") == 8
+			and badge.get_theme_constant("outline_size") == 0 and badge.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+			and badge.text == text and badge.position.y == top and badge.position.x >= 0
+			and badge.get_rect().end.x == badge.get_parent_control().size.x - inset,
+			"Right-aligned bitmap badge '%s'" % text)
+
+
+func _outfit() -> bool:
+	await _click_control(_btn("Items3"))
+	await _click_control(_btn("ActionOutfit"))
+	await _capture("outfit")
+	var weapon := _btn("ReclaimWeapon")
+	var armor := _btn("ReclaimArmor")
+	if not _right_badge(weapon.get_node_or_null("StrengthBadge"), ":9", 2, 2): return false
+	if not _right_badge(weapon.get_node_or_null("UpgradeBadge"), "+1", 23, 2): return false
+	if not _right_badge(armor.get_node_or_null("StrengthBadge"), "12?", 2, 2): return false
+	if not _check(not armor.has_node("UpgradeBadge"), "Unknown armor level hidden"): return false
+	await _key(KEY_ESCAPE)
+	return _check(not page.find_child("ArtifactPicker", true, false), "Outfit closed without taking equipment")
 
 
 func _check_badges(slot: Button) -> bool:

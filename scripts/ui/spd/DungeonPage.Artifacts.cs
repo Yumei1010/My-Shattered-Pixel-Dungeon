@@ -451,10 +451,11 @@ public partial class DungeonPage
             {
                 InventoryIcon(button, equipped.SpriteRect, 8, 8);
                 string strength = equipped.Identified ? $":{equipped.StrReq}" : $"{equipped.StrReq}?";
-                Text(button, strength, 9, 0, 22, 8, 7, equipped.Identified ? Colors.White : new Color("ff8800"), HorizontalAlignment.Right);
+                RightItemDigits(button, "StrengthBadge", strength, equipped.Identified ? Colors.White : new Color("ff8800"),
+                    top: 2, inset: 2);
                 if (equipped.Identified && equipped.Level != 0)
-                    Text(button, equipped.Level.ToString("+0;-0"), 1, 23, 30, 8, 7,
-                        new Color(equipped.Level > 0 ? "44ff44" : "ff4444"), HorizontalAlignment.Right);
+                    RightItemDigits(button, "UpgradeBadge", equipped.Level.ToString("+0;-0"),
+                        new Color(equipped.Level > 0 ? "44ff44" : "ff4444"), top: button.Size.Y - 9, inset: 2);
                 BindHold(button, () =>
                 {
                     if (!Current()) return;

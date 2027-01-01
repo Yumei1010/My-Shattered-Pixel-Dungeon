@@ -114,9 +114,8 @@ public partial class DungeonPage
             InventoryIcon(tile, target.SpriteRect, 1, 1);
             var color = !target.FullyIdentified && i == 0 ? Colors.White :
                 new Color(target.Bonuses.CurseInfused ? "8800ff" : "44ff44");
-            var badge = Text(tile, target.FullyIdentified ? (level == 0 ? "" : level.ToString("+0;-0")) : (i == 0 ? "?" : "+1?"),
-                -1, 10, 18, 8, 7, color, HorizontalAlignment.Right);
-            badge.Name = i == 0 ? "CurrentLevel" : "NextLevel";
+            string text = target.FullyIdentified ? (level == 0 ? "" : level.ToString("+0;-0")) : (i == 0 ? "?" : "+1?");
+            RightItemDigits(tile, i == 0 ? "CurrentLevel" : "NextLevel", text, color, top: tile.Size.Y - 7, inset: 0);
         }
 
         void Stat(string label, string before, string after)

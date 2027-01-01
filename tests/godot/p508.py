@@ -24,7 +24,7 @@ AIM = {
 
 
 INVENTORY = {case: ["BindQuickSlot"] for case in ("select", "window", "hold", "filled", "same-bind", "liquid-metal")}
-INVENTORY.update({case: [] for case in ("pages", "quick-bag", "legacy", "edge", "cancel")})
+INVENTORY.update({case: [] for case in ("pages", "quick-bag", "legacy", "edge", "cancel", "outfit")})
 INVENTORY["metal-pack"] = ["BindQuickSlot", "TransferItem"]
 INVENTORY["holster"] = ["BindQuickSlot", "ThrowItem"]
 
@@ -70,6 +70,16 @@ def fixture(case):
         next(m for m in mobs if m["actorId"] == 1)["cell"] = 1039
     if case == "blocked":
         next(m for m in mobs if m["actorId"] == 3)["cell"] = 1042
+    if case == "outfit":
+        hero = data["dungeon"]["hero"]
+        hero["ghostQuestCompleted"] = True
+        rose = add_item(data, "dried_rose", cursedKnown=True, curCharges=100, maxCharges=100, curChargeKnown=True,
+                        artifact=dict(exp=0, timer=0, active=False, warning=False, seed=None, fedSeeds=0))
+        hero.setdefault("artifactIds", {})["dried_rose"] = rose["itemId"]
+        add_item(data, "worn_shortsword", level=1, cursedKnown=True)
+        rose["ghostWeapon"] = hero["backpack"].pop()
+        add_item(data, "armor_leather", identified=False, cursedKnown=True)
+        rose["ghostArmor"] = hero["backpack"].pop()
     if case == "metal-pack":
         add_item(data, "liquid_metal", 10)
         add_item(data, "potion_bandolier")

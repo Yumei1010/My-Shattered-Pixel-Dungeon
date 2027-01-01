@@ -154,6 +154,13 @@ internal static class MenuWidgets
         return Put(host, label, x, y, SpdTypography.BitmapWidth(label), 8);
     }
 
+    // 宽度含最后一个字形的描边。右侧角标按实际字宽定位，保留正负号和问号。
+    public static void RightItemDigits(Control host, string name, string text, Color color, float top, float inset)
+    {
+        var digits = ItemDigits(host, text, 0, top, name, color);
+        digits.Position = new(host.Size.X - inset - digits.Size.X, top);
+    }
+
     internal static ShaderMaterial SelectedIcon()
     {
         // 原版 tint 替换图标颜色，直接乘黄色会保留蓝灰底色的低亮度。
