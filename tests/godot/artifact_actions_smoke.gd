@@ -107,6 +107,18 @@ func _run() -> void:
 		return
 	if id == "holy_tome":
 		await _capture_save("artifact-spells")
+		var spell := _find_button(page, "ChooseGuidingLight")
+		if not spell:
+			return
+		await _click_control(spell, MOUSE_BUTTON_RIGHT)
+		await _wait_frames(6)
+		if not await _press_all(page, ["Spell_info"]):
+			return
+		if not page.find_child("SpellInfo", true, false) or page.find_child("SpellMenu", true, false) or page.get("LiveTurnCount") != 1:
+			_fail("Spell context info must leave the tome open without casting.")
+			return
+		_close_top()
+		await _wait_frames(5)
 		if not await _press_all(page, ["ToggleSpellInfo", "ChooseGuidingLight"]):
 			return
 		if not page.find_child("SpellInfo", true, false):

@@ -1,6 +1,5 @@
 // SPD 4.0.3 (0fbf411d), WndChooseSubclass and WndChooseAbility. GPL-3.0-or-later.
 // Pixel Dungeon © 2012–2015 Oleg Dolya, Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
-using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
 using MyShatteredPixelDungeon.scripts.cqrs.run;
 using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
@@ -77,19 +76,28 @@ public partial class DungeonPage
         bool mask = source.DefinitionId == TengusMask;
         string key = mask ? "windows.wndchoosesubclass." : "windows.wndchooseability.";
         var layer = MenuLayer.Open(this, "QuestChoice");
-        var panel = InventoryDialog(layer, "quest_choice", 142, 100);
-        InventoryIcon(panel, source.SpriteRect, 6, 6);
-        var titleLabel = Caption(panel, "ItemTitle", TitleCase(ItemTitle(source, includeLevel: false)));
-        titleLabel.Size = new(94, 16);
+        var session = ViewSessionToken;
+        var options = choices.ToArray();
+        var randomTitle = random == null ? null : T(key + "random_title");
+        var panel = InventoryDialog<QuestChoiceView>(layer, "quest_choice");
+        panel.Bind(source.SpriteRect, TitleCase(ItemTitle(source, includeLevel: false)),
+            T(key + (random == null ? "message_no_crown" : "message")), randomTitle, T(key + "cancel"),
+            options.Select(choice => new QuestChoiceView.Entry("Quest" + choice.Name,
+                T(choice.Key + (mask ? "_short_desc" : ".short_desc")))).ToArray());
 
+        bool Current() => session == ViewSessionToken && HasActiveViewSession && !HasPendingIntentRequest &&
+            ReferenceEquals(snapshot, _latestSnapshot);
+        bool Available(int index) => (uint)index < (uint)options.Length && Current() && CanUseInventory(layer);
         void Confirm(string title, string icon, HeroIntent intent, bool shuffle = false)
         {
             void Accept()
             {
+                if (!Current() || !CanUseInventory(layer)) return;
                 layer.Close();
+                if (!Current()) return;
                 DispatchHeroIntent(intent);
                 if (shuffle && _inFlightIntentRequestId is { } request)
-                    _randomChoice = (ViewSessionToken, request, mask);
+                    _randomChoice = (session, request, mask);
             }
             ShowItemOptions(snapshot, mask ? "ConfirmSubclass" : "ConfirmArmorAbility", title, null,
                 T(key + (shuffle ? "random_sure" : "are_you_sure")),
@@ -97,50 +105,21 @@ public partial class DungeonPage
                  new("DeclineAbility", T(key + "no"), () => { })], titleIcon: icon);
         }
 
-        if (random != null)
+        panel.RandomRequested += () =>
         {
-            string title = T(key + "random_title");
-            var shuffle = Btn(panel, "QuestRandom", "", 120, 6, 16, 16, () => Confirm(title, "shuffle", random, true), "");
-            shuffle.TooltipText = title;
-            Art(shuffle, "shuffle", 1, 1, 14);
-        }
-        var scroll = panel.GetNode<ScrollContainer>("Choices");
-        var rows = Rows(scroll);
-        rows.AddThemeConstantOverride("separation", 2);
-        Rich(rows, T(key + (random == null ? "message_no_crown" : "message")));
-        foreach (var choice in choices)
+            if (random != null && randomTitle != null && Current() && CanUseInventory(layer))
+                Confirm(randomTitle, "shuffle", random, true);
+        };
+        panel.ChoiceRequested += index =>
         {
-            string title = TitleCase(T(choice.Key + (mask ? "" : ".name")));
-            var row = Row(rows, 20);
-            var button = Btn(row, "Quest" + choice.Name, "", 0, 0, 110, 20,
-                () => Confirm(title, "hero_icons/" + choice.Token, choice.Intent), "red_button");
-            var caption = Rich(button, T(choice.Key + (mask ? "_short_desc" : ".short_desc")));
-            caption.Position = new(3, 2);
-            caption.Size = new(104, 16);
-            var more = Btn(row, "Quest" + choice.Name + "Info", "", 110, 0, 20, 20,
-                () => HeroPreview.ShowAbility(this, snapshot.Hero.HeroClassId, choice.Token, mask), "");
-            var icon = Art(more, "info", 3, 3, 14);
-            void FitRow()
-            {
-                float h = Math.Max(20, caption.GetContentHeight() + 4);
-                row.CustomMinimumSize = new(0, h);
-                button.Size = new(110, h);
-                more.Size = new(20, h);
-                icon.Position = new(3, Mathf.Floor((h - 14) / 2));
-            }
-            caption.MinimumSizeChanged += FitRow;
-            FitRow();
-        }
-        var cancel = Btn(panel, "QuestCancel", T(key + "cancel"), 6, 76, 130, 18, layer.Close, "red_button");
-        void Fit()
+            if (!Available(index)) return;
+            var choice = options[index];
+            Confirm(TitleCase(T(choice.Key + (mask ? "" : ".name"))), "hero_icons/" + choice.Token, choice.Intent);
+        };
+        panel.InfoRequested += index =>
         {
-            float height = Math.Min(rows.GetCombinedMinimumSize().Y, Math.Max(36, layer.Surface.Size.Y - 62));
-            scroll.Size = new(130, height);
-            cancel.Position = new(6, 26 + height);
-            panel.Size = new(142, 50 + height);
-        }
-        rows.MinimumSizeChanged += Fit;
-        layer.Resized += Fit;
-        Fit();
+            if (Available(index)) HeroPreview.ShowAbility(this, snapshot.Hero.HeroClassId, options[index].Token, mask);
+        };
+        panel.CancelRequested += () => { if (CanUseInventory(layer)) layer.Close(); };
     }
 }

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/SpellChoiceView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="Spells" type="Panel"]
@@ -7,12 +8,13 @@ offset_right = 132.0
 offset_bottom = 66.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="SpellList" type="RichTextLabel" parent="."]
 offset_left = 6.0
-offset_top = 24.0
+offset_top = 25.0
 offset_right = 126.0
-offset_bottom = 34.0
+offset_bottom = 26.0
 mouse_filter = 2
 theme_type_variation = &"SpdBody"
 bbcode_enabled = true
@@ -21,6 +23,26 @@ scroll_active = false
 
 [node name="SpellRow" type="Control" parent="."]
 offset_left = 6.0
-offset_top = 40.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -26.0
 offset_right = 126.0
-offset_bottom = 60.0
+offset_bottom = -6.0
+
+[node name="ItemTitle" type="Label" parent="."]
+offset_left = 25.0
+offset_top = 6.0
+offset_right = 107.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_type_variation = &"SpdTitle"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="ToggleSpellInfo" type="Button" parent="."]
+offset_left = 110.0
+offset_top = 6.0
+offset_right = 126.0
+offset_bottom = 22.0
+focus_mode = 0
+theme_type_variation = &"flat"

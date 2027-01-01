@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/QuestChoiceView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="QuestChoice" type="Panel"]
@@ -7,11 +8,12 @@ offset_right = 142.0
 offset_bottom = 100.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="ItemTitle" type="Label" parent="."]
 offset_left = 25.0
 offset_top = 6.0
-offset_right = 136.0
+offset_right = 119.0
 offset_bottom = 22.0
 mouse_filter = 2
 theme_type_variation = &"SpdTitle"
@@ -33,4 +35,23 @@ scroll_deadzone = 2
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
-theme_override_constants/separation = 1
+theme_override_constants/separation = 2
+
+[node name="QuestRandom" type="Button" parent="."]
+visible = false
+offset_left = 120.0
+offset_top = 6.0
+offset_right = 136.0
+offset_bottom = 22.0
+focus_mode = 0
+theme_type_variation = &"flat"
+
+[node name="QuestCancel" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -24.0
+offset_right = 136.0
+offset_bottom = -6.0
+focus_mode = 0
+theme_type_variation = &"red_button"

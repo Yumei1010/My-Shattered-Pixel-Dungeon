@@ -305,82 +305,73 @@ public partial class DungeonPage
     {
         const string key = "windows.wndclericspells.";
         var layer = MenuLayer.Open(this, "ArtifactChoice");
-        var panel = InventoryDialog(layer, "spells", 132, 66);
-        if (info) Art(panel, "info", 6, 6, 16);
-        else InventoryIcon(panel, item.SpriteRect, 6, 6);
-        DialogTitle(panel, TitleCase(T(key + (info ? "info_title" : "cast_title"))), 25, 6, 82, 16,
-            HorizontalAlignment.Left).Name = "ItemTitle";
-        bool Current() => ReferenceEquals(_latestSnapshot, snapshot) && HasActiveViewSession &&
-            !HasPendingIntentRequest && layer.IsVisibleInTree() && MenuLayer.IsTop(layer);
-        var toggle = Btn(panel, "ToggleSpellInfo", "", 110, 6, 16, 16, () =>
+        var panel = InventoryDialog<SpellChoiceView>(layer, "spells");
+        var session = ViewSessionToken;
+        var spells = new[]
         {
-            if (!Current()) return;
-            layer.Close();
-            OpenTome(snapshot, item, !info);
-        }, "");
-        if (info) InventoryIcon(toggle, item.SpriteRect, 0, 0);
-        else Art(toggle, "info", 0, 0, 16);
+            (Action: ArtifactAction.GuidingLight, Name: "ChooseGuidingLight", Icon: "hero_icons/guiding_light"),
+            (Action: ArtifactAction.HolyWeapon, Name: "ChooseHolyWeapon0", Icon: "hero_icons/holy_weapon"),
+            (Action: ArtifactAction.HolyWard, Name: "ChooseHolyWard0", Icon: "hero_icons/holy_ward")
+        };
+        string SpellKey(ArtifactAction spell) => $"actors.hero.spells.{spell.ToString().ToLowerInvariant()}.";
+        string Charge(ArtifactAction spell) => HeroEffectText.Format(T("actors.hero.spells.clericspell.charge_cost"),
+            ArtifactState.SpellCost(spell));
         string help = info ? "info_desc" : OS.HasFeature("android") || OS.HasFeature("ios") ? "cast_desc_mobile" : "cast_desc_desktop";
-        var message = BindBody(panel.GetNode<RichTextLabel>("SpellList"), T(key + help));
-        message.Position = new(6, 25);
-        message.Size = new(120, 1);
-        var row = panel.GetNode<Control>("SpellRow");
-        void Layout()
-        {
-            float y = 28 + message.GetContentHeight();
-            row.Position = new(6, y);
-            panel.Size = new(132, y + 26);
-        }
-        message.MinimumSizeChanged += Layout;
-        Layout();
+        panel.Bind(item.SpriteRect, info, TitleCase(T(key + (info ? "info_title" : "cast_title"))), T(key + help),
+            spells.Select(spell => new SpellChoiceView.Entry(spell.Name, spell.Icon,
+                TitleCase(SpellName(spell.Action)) + "\n" + T(SpellKey(spell.Action) + "short_desc") + " " + Charge(spell.Action),
+                item.CurCharges >= ArtifactState.SpellCost(spell.Action))).ToArray(),
+            (button, click, hold) => BindHold(button, click, hold, owner: layer));
 
-        Spell(ArtifactAction.GuidingLight, "ChooseGuidingLight", "guiding_light", 26);
-        Spell(ArtifactAction.HolyWeapon, "ChooseHolyWeapon0", "holy_weapon", 50);
-        Spell(ArtifactAction.HolyWard, "ChooseHolyWard0", "holy_ward", 74);
-        void Spell(ArtifactAction spell, string name, string icon, int x)
+        bool Current() => session == ViewSessionToken && ReferenceEquals(_latestSnapshot, snapshot) &&
+            HasActiveViewSession && !HasPendingIntentRequest;
+        bool Available(int index) => (uint)index < (uint)spells.Length && Current() && CanUseInventory(layer);
+        void Choose(int index, bool bind)
         {
-            var button = Btn(row, name, "", x, 0, 20, 20, () => { }, "toast");
-            var image = Art(button, "hero_icons/" + icon, 2, 2, 16);
-            int cost = ArtifactState.SpellCost(spell);
-            string spellKey = $"actors.hero.spells.{spell.ToString().ToLowerInvariant()}.";
-            string charge = HeroEffectText.Format(T("actors.hero.spells.clericspell.charge_cost"), cost);
-            button.TooltipText = TitleCase(SpellName(spell)) + "\n" + T(spellKey + "short_desc") + " " + charge;
-            if (item.CurCharges < cost) image.Modulate = new Color(Colors.White, .3f);
-            void Choose(bool bind)
-            {
-                if (!Current()) return;
-                layer.Close();
-                if (bind) DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, ArtifactAction.BindQuickSpell, option: (int)spell));
-                else CastTomeSpell(item, spell);
-            }
-            void Describe()
-            {
-                if (!Current()) return;
-                string desc = T(spellKey + "desc") + "\n\n" + charge;
-                MenuLayer.Open(this, "SpellInfo").Detail(TitleCase(SpellName(spell)), "hero_icons/" + icon, desc);
-            }
-            BindHold(button, () => { if (info) Describe(); else Choose(false); }, () => Choose(true), owner: layer);
-            button.GuiInput += input =>
-            {
-                if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } || !Current()) return;
-                button.AcceptEvent();
-                var menu = MenuLayer.Open(this, "SpellMenu");
-                menu.DismissOnPointerExit = true;
-                var context = InspectPanel(true, TitleCase(SpellName(spell)), image.Texture, null);
-                void Option(string id, Action action)
-                {
-                    var option = ItemActionView.CreateButton(true);
-                    option.Name = "Spell_" + id;
-                    option.Text = T(key + id);
-                    option.Pressed += () => { menu.Close(); action(); };
-                    context.Actions.AddChild(option);
-                }
-                Option("cast", () => Choose(false));
-                Option("info", Describe);
-                Option("quick_cast", () => Choose(true));
-                context.Mount(menu, GetLocalMousePosition(), inspect: true);
-            };
+            if (!Available(index)) return;
+            var spell = spells[index].Action;
+            layer.Close();
+            if (!Current()) return;
+            if (bind) DispatchHeroIntent(HeroIntent.Artifact(item.ItemId, ArtifactAction.BindQuickSpell, option: (int)spell));
+            else CastTomeSpell(item, spell);
         }
+        void Describe(int index)
+        {
+            if (!Available(index)) return;
+            var spell = spells[index];
+            var desc = T(SpellKey(spell.Action) + "desc") + "\n\n" + Charge(spell.Action);
+            MenuLayer.Open(this, "SpellInfo").Detail(TitleCase(SpellName(spell.Action)), spell.Icon, desc);
+        }
+        panel.ToggleRequested += () =>
+        {
+            if (!Current() || !CanUseInventory(layer)) return;
+            layer.Close();
+            if (Current()) OpenTome(snapshot, item, !info);
+        };
+        panel.CastRequested += index => Choose(index, false);
+        panel.BindQuickRequested += index => Choose(index, true);
+        panel.InfoRequested += Describe;
+        panel.ContextRequested += index =>
+        {
+            if (!Available(index)) return;
+            var spell = spells[index];
+            var menu = MenuLayer.Open(this, "SpellMenu");
+            menu.DismissOnPointerExit = true;
+            var context = UiScenes.Create<ItemActionView>("panel/dungeon/item_context");
+            (string Id, Action Invoke)[] options =
+            [
+                ("cast", () => Choose(index, false)), ("info", () => Describe(index)), ("quick_cast", () => Choose(index, true))
+            ];
+            context.BindContext(TitleCase(SpellName(spell.Action)), ArtTexture(spell.Icon),
+                options.Select(o => new ItemActionView.Entry("Spell_" + o.Id, T(key + o.Id))).ToArray());
+            context.ActionRequested += action =>
+            {
+                if (!Current() || !CanUseInventory(menu) || (uint)action >= (uint)options.Length) return;
+                menu.Close();
+                options[action].Invoke();
+            };
+            context.Mount(menu, GetLocalMousePosition(), inspect: true);
+        };
     }
 
     private void OpenArtifactPicker(ItemSnapshot item, ArtifactAction action)

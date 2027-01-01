@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/StoneGuessView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="StoneGuess" type="Panel"]
@@ -7,6 +8,7 @@ offset_right = 132.0
 offset_bottom = 112.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="Description" type="RichTextLabel" parent="."]
 offset_left = 6.0
@@ -18,3 +20,21 @@ theme_type_variation = &"SpdBody"
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
+
+[node name="Candidates" type="Control" parent="."]
+offset_top = 44.0
+offset_right = 132.0
+offset_bottom = 84.0
+mouse_filter = 2
+
+[node name="ConfirmGuess" type="Button" parent="."]
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -26.0
+offset_right = 126.0
+offset_bottom = -6.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+disabled = true

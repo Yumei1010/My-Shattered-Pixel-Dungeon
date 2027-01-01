@@ -47,6 +47,8 @@ func _run() -> void:
 	else:
 		var option := "Questberserker" if id == "tengus_mask" else "QuestHeroicLeap"
 		for key in ["Items3", "ActionQuest", "QuestCancel", "Items3", "ActionQuest", "QuestRandom", "DeclineAbility", option + "Info"]:
+			if key == "QuestCancel":
+				await _capture_save("quest-" + id)
 			if not await _press_choice(page, key):
 				return
 		var talent := "Talent_endless_rage" if id == "tengus_mask" else "Talent_body_slam"

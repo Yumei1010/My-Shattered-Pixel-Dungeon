@@ -217,6 +217,16 @@ DungeonPage                           spd/dungeon_page.tscn
 
 [组件测试](../tests/godot/components/ItemDialogTest.cs)覆盖信号隔离、退树与窗口缩放。[桌面回放](../tests/godot/p508.py)可按 `upgrade`、`outfit`、`ghost`、`ghost-full`、`catalyst` 和 `workbench` 分别检查交互。
 
+### 法术选择、符石猜测和任务选项
+
+三个窗口都继承 `ItemDialogView`。页面在打开时保存选项顺序，把图标和文案交给视图。信号只传本次窗口中的下标，页面核对会话、快照、顶层窗口和下标后再执行操作。
+
+- [法术选择](../scenes/ui/panel/dungeon/spells.tscn)由 [SpellChoiceView](../scripts/ui/spd/SpellChoiceView.cs) 区分点按施法、查看说明、长按绑定和右键菜单。充能不足时图标变暗，仍可查看和绑定。右键菜单复用 `ItemActionView`。消耗、瞄准和快捷绑定归[神器页面逻辑](../scripts/ui/spd/DungeonPage.Artifacts.cs)处理。
+- [直觉符石](../scenes/ui/panel/dungeon/stone_guess.tscn)由 [StoneGuessView](../scripts/ui/spd/StoneGuessView.cs) 保存当前选择。标题和确认按钮显示未鉴定物品的外观，候选只显示类型图标。改选只更新预览，确认才发出 `GuessRequested`。[符石入口](../scripts/ui/spd/DungeonPage.Runestones.cs)负责排除已知类型并提交猜测。
+- [职业和护甲能力](../scenes/ui/panel/dungeon/quest_choice.tscn)由 [QuestChoiceView](../scripts/ui/spd/QuestChoiceView.cs) 显示滚动列表和固定的取消按钮。查看天赋、随机选择和指定选项分别发信号。没有王冠时隐藏随机按钮。[任务入口](../scripts/ui/spd/DungeonPage.Quests.cs)继续用 `ItemOptionsView` 处理二次确认及普通任务选项。
+
+[组件测试](../tests/godot/components/ChoiceDialogTest.cs)检查实例隔离、长按、改选和窄窗口布局。用隔离的 SewerLab 存档分别跑[神圣法典](../tests/godot/artifact_actions_smoke.gd)、[直觉符石](../tests/godot/runestone_actions_smoke.gd)、[天狗面具与王冠](../tests/godot/quest_actions_smoke.gd)回放。图形模式下增加 `--capture` 可留存窗口截图。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。

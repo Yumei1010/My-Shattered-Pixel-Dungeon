@@ -71,6 +71,23 @@ public sealed partial class ItemActionView : ItemInfoView
         }
     }
 
+    internal void BindContext(string title, Texture2D icon, IReadOnlyList<Entry> entries)
+    {
+        BindHeader(title, icon);
+        foreach (var (index, entry) in entries.Index())
+        {
+            var button = CreateButton(context: true);
+            button.Name = entry.Key;
+            button.Text = entry.Caption;
+            button.Disabled = !entry.Enabled;
+            button.Pressed += () =>
+            {
+                if (Active(button)) EmitSignal(SignalName.ActionRequested, index);
+            };
+            Actions.AddChild(button);
+        }
+    }
+
     private bool Active(BaseButton button) => !IsQueuedForDeletion() && !button.Disabled &&
         !button.IsQueuedForDeletion() && button.IsVisibleInTree() && IsAncestorOf(button);
 
