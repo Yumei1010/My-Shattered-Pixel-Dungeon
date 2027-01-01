@@ -1,5 +1,6 @@
 using Godot;
 using System.Text.Json;
+using MyShatteredPixelDungeon.scripts.world.items;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -95,6 +96,14 @@ internal static class MenuWidgets
         var image = UiScenes.Create<TextureRect>("component/common/icon");
         image.Texture = ArtTexture(icon);
         return Put(host, image, x, y, size, size);
+    }
+
+    public static TextureRect InventoryIcon(Control panel, ItemSpriteRect rect, float x, float y)
+    {
+        var icon = Art(panel, "backpack", x, y, 16);
+        icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+        icon.Texture = SpdUiAtlas.GetItemSprite(rect);
+        return icon;
     }
 
     public static Label Caption(Node host, string path, string text, bool dialog = false)

@@ -8,8 +8,6 @@ namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
 public partial class DungeonPage
 {
-    private Button? _hoverSlot;
-    private double _hoverTime;
     private sealed record ItemAction(string Key, string Caption, Action Execute, bool Primary = false, bool Enabled = true,
         ItemSpriteRect? Icon = null);
 
@@ -20,70 +18,27 @@ public partial class DungeonPage
         _inventory.BagRequested += SelectBag;
         _inventory.SlotEntered += slot =>
         {
-            HideItemHint();
-            if (slot.ItemId.HasValue) _hoverSlot = slot;
+            if (slot.ItemId is int id)
+                _itemHint.Begin(slot, () => slot.ItemId == id ? ItemTitle(slot.DisplayItem, includeLevel: false) : "");
+            else HideItemHint();
         };
-        _inventory.SlotExited += slot => { if (_hoverSlot == slot) HideItemHint(); };
+        _inventory.SlotExited += slot => _itemHint.End(slot);
         _inventory.ContextRequested += (slot, id, button, pointer) => OpenItem(slot, id, button, pointer);
         BindInventoryView(_inventory, (slot, id) => OpenItem(slot, id, MouseButton.Left), (_, id) => HoldItem(id));
     }
 
-    private readonly Dictionary<Button, string> _hudHints = new();
-
-    private void SetHudHint(Button button, string text)
-    {
-        if (!_hudHints.ContainsKey(button))
-        {
-            button.MouseEntered += () => { HideItemHint(); _hoverSlot = button; };
-            button.MouseExited += () => { if (_hoverSlot == button) HideItemHint(); };
-            button.TooltipText = "";
-        }
-        _hudHints[button] = text;
-    }
+    private void SetHudHint(Button button, string text) => _itemHint.Watch(button, text, button == _depthButton);
 
     private void HideItemHint()
     {
-        _hoverSlot = null;
-        _hoverTime = 0;
-        if (IsInstanceValid(_itemHint))
-            _itemHint!.Hide();
+        if (IsInstanceValid(_itemHint)) _itemHint.Clear();
     }
 
     private void UpdateItemHint(double delta)
     {
-        if (_hoverSlot is not { } slot || _latestSnapshot is not { } snapshot) return;
-        int? itemId = (slot as ItemSlotView)?.ItemId;
-        if (!slot.IsVisibleInTree() || HasModalOpen() || !itemId.HasValue && string.IsNullOrEmpty(_hudHints.GetValueOrDefault(slot)))
-        {
-            HideItemHint();
-            return;
-        }
-        _hoverTime += delta;
-        if (_hoverTime < .3) return;
-        var hint = _hud.GetNode<Control>("ItemHint");
-        string text = itemId is int id ? ItemTitle(OwnedItem(snapshot.Hero, id), includeLevel: false) : _hudHints[slot];
-        var caption = hint.GetNode<Label>("Caption");
-        if (hint.Visible && caption.Text == text) return;
-        SpdTypography.StyleLabel(caption);
-        bool depth = slot == _depthButton;
-        caption.AutowrapMode = depth ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
-        if (depth)
-        {
-            // 先确定换行宽度，再让 PanelContainer 按新行数计算高度。
-            caption.CustomMinimumSize = caption.Size = new Vector2(75, 0);
-            caption.AddThemeConstantOverride("line_spacing", -2);
-        }
-        else
-        {
-            caption.CustomMinimumSize = Vector2.Zero;
-            caption.RemoveThemeConstantOverride("line_spacing");
-        }
-        caption.Text = text;
-        hint.Show();
-        hint.ResetSize();
-        var above = slot.GlobalPosition / _hud.Scale - new Vector2(0, hint.Size.Y + 1);
-        if (above.Y < 0) above.Y = slot.GetGlobalRect().End.Y / _hud.Scale.Y + (depth ? -1 : 1);
-        hint.Position = above.Clamp(Vector2.Zero, (_hud.Size - hint.Size).Max(Vector2.Zero)).Round();
+        if (!_uiBuilt || !_itemHint.HasTarget) return;
+        if (_latestSnapshot == null || HasModalOpen()) _itemHint.Clear();
+        else _itemHint.Advance(delta);
     }
 
     internal static string ItemKey(string? definition) => definition switch

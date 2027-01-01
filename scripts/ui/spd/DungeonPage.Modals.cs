@@ -2,8 +2,6 @@
 // Pixel Dungeon © 2012–2015 Oleg Dolya. Shattered Pixel Dungeon © 2014–2026 Evan Debenham.
 using Godot;
 using MyShatteredPixelDungeon.scripts.cqrs.dungeon;
-using MyShatteredPixelDungeon.scripts.world.items;
-using static MyShatteredPixelDungeon.scripts.ui.spd.MenuWidgets;
 
 namespace MyShatteredPixelDungeon.scripts.ui.spd;
 
@@ -26,14 +24,6 @@ public partial class DungeonPage
         layer.Resized += Place;
         Place();
         return panel;
-    }
-
-    private static TextureRect InventoryIcon(Control panel, ItemSpriteRect rect, float x, float y)
-    {
-        var icon = Art(panel, "backpack", x, y, 16);
-        icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
-        icon.Texture = SpdUiAtlas.GetItemSprite(rect);
-        return icon;
     }
 
     private void OpenScrollTargetPicker(ItemSnapshot scroll) =>

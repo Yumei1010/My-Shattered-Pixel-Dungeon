@@ -199,6 +199,14 @@ DungeonPage                           spd/dungeon_page.tscn
 
 从 [ShowItemActions](../scripts/ui/spd/DungeonPage.Items.cs) 可以跟踪信号如何变成一次操作。页面保留可执行的动作列表，视图只接收显示信息。收到 `ActionRequested(index)` 或 `JournalRequested` 后，页面核对会话、当前快照、顶层窗口与待处理命令。动作还要校验下标和可用状态，随后关闭窗口并执行对应回调。参见[物品弹窗组件测试](../tests/godot/components/ItemPopupTest.cs)。
 
+### 物品选项和悬浮提示
+
+- [ItemOptionsView](../scripts/ui/spd/ItemOptionsView.cs) 挂在 [item_options.tscn](../scenes/ui/panel/dungeon/item_options.tscn)。标题固定，说明和选项共用隐藏滚动条的滚动区。每个窗口绑定一次，横竖屏切换时重排现有行。
+- [OptionRowView](../scripts/ui/spd/OptionRowView.cs) 挂在 [option_row.tscn](../scenes/ui/component/dungeon/option_row.tscn)。点选和查看说明分开发信号。窗口转发原始选项下标，正文不占下标。需要长按时复用页面的手势处理。
+- [ItemHintView](../scripts/ui/spd/ItemHintView.cs) 挂在 [item_hint.tscn](../scenes/ui/component/dungeon/item_hint.tscn)。背包格和 HUD 按钮共用 0.3 秒悬浮延迟，按 HUD 局部坐标定位，楼层说明单独换行。页面控制弹窗期间的提示取消。
+
+以附魔卷轴为例，点说明图标后，[ShowItemOptions](../scripts/ui/spd/DungeonPage.ItemOptions.cs) 收到 `InfoRequested(index)`，在选择窗口上方打开说明。返回后仍可选择。收到 `OptionRequested(index, held)` 时，页面检查会话、快照、顶层窗口和选项状态，关闭窗口后只执行一次回调。可用[组件测试](../tests/godot/components/ItemOptionsTest.cs)检查布局和信号，用[卷轴回放](../tests/godot/scroll_actions_smoke.gd)检查回合与存档。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。

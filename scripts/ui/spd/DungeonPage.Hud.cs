@@ -9,7 +9,8 @@ public partial class DungeonPage
     private Vector2I _previousSize;
     private Control _hud = null!, _entry = null!;
     private InventoryPaneView _inventory = null!;
-    private Control? _entryStory, _itemHint;
+    private Control? _entryStory;
+    private ItemHintView _itemHint = null!;
     private Label _entryLoading = null!;
     private Tween? _entryFadeTween;
     private Button _restoreStory = null!;
@@ -192,7 +193,7 @@ public partial class DungeonPage
     private void BindHud()
     {
         _hud = GetNode<Control>("DungeonHud");
-        _itemHint = _hud.GetNode<Control>("ItemHint");
+        _itemHint = _hud.GetNode<ItemHintView>("ItemHint");
         _entry = GetNode<Control>("Interlevel");
         MoveChild(_entry, -1);
         // 导出场景中也要覆盖整个视口，只有 Overlay 使用逻辑像素。
