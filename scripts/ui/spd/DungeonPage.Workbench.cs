@@ -16,71 +16,33 @@ public partial class DungeonPage
 
     private void DrawWorkbench(Workbench bench)
     {
-        if (bench.Content is { } old)
-        {
-            bench.Frame.RemoveChild(old);
-            old.QueueFree();
-        }
         bench.Craft = null;
         var size = bench.Layer.Surface.Size;
-        var root = bench.Content = UiScenes.Add<Control>(bench.Frame, "panel/dungeon/workbench");
-        root.Size = size;
-        int cx = (int)size.X / 2, cy = (int)size.Y / 2;
+        var root = bench.Frame.Rebuild(size);
+        int cx = (int)size.X / 2, cy = (int)size.Y / 2, bottom = (int)size.Y;
         bool split = _splitGuide && CanSplitGuide(size);
         bool paid = bench.Snapshot.Hero.Alchemy.Choice != null;
         int center = cx - (split ? 75 : 0);
-        var exit = BindButton(root.GetNode<Button>("CloseToolkit"), bench.Layer.Close);
-        exit.Position = new(size.X - 20, 0);
-        string heading = T(AlchKey + "title");
-        var titleFont = SpdTypography.DialogFont(9);
-        int textWidth = (int)titleFont.GetStringSize(heading, fontSize: 9).X;
-        root.GetNode<TextureRect>("Icon").Position = new(cx - textWidth / 2 - 10, 2);
-        Caption(root, "Title", heading, dialog: true).Position = new(cx - 51, 0);
-        Caption(root, "Help", T(AlchKey + "text")).Position = new(center - 75, cy - 62);
-        root.GetNode<Panel>("Tray").Position = new(center - 69, cy - 50);
-
+        bool Active() => Current(bench) && ReferenceEquals(root, bench.Content) && CanUseModal(bench.Layer);
+        root.DismissRequested += () => { if (Active()) bench.Layer.Close(); };
+        root.ClearRequested += () => { if (Active()) ResetIngredients(bench); };
+        root.RepeatRequested += () => { if (Active()) RepeatRecipe(bench); };
+        root.GuideRequested += () => { if (Active()) ToggleGuide(bench); };
+        root.EnergyRequested += () => { if (Active()) OpenEnergyPicker(bench); };
+        string count = T(AlchKey + "energy") + bench.Snapshot.Hero.AlchemyEnergy;
+        if (bench.Kit != null) count += "+" + bench.Kit.CurCharges;
+        root.Bind(center, bench.Slots.Any(id => id != 0), RepeatIds(bench) != null, count);
         for (int i = 0; i < 3; i++)
         {
             int slot = i;
             var item = bench.At(i);
             bool whole = item != null && (item.Category == ItemCategory.MissileWeapon || item.DefinitionId == ItemDefinitionId.LiquidMetal);
             if (!whole && item != null) item = item with { Quantity = 1 };
-            var input = root.GetNode<Button>("Ingredient" + i);
-            input.Position = new(center - 65, cy - 46 + i * 30);
-            Skin(input, "red_button");
+            var input = root.Ingredient(i, center, cy, item, item != null ? ItemTitle(item) : T(AlchKey + "select"));
             if (paid) input.Disabled = true;
             else BindHold(input, () => SelectMaterial(bench, slot),
                 () => ShowItemActions(bench.Snapshot, item, infoOnly: true), () => item != null, bench.Layer);
-            if (item == null) Art(input, "items/something", 6, 6, 16);
-            else InventoryIcon(input, item.SpriteRect, 6, 6);
-            input.TooltipText = item != null ? ItemTitle(item) : T(AlchKey + "select");
-            if (item is { Quantity: > 1 })
-                ItemDigits(input, item.Quantity.ToString(), 2, 2);
         }
-        var clear = Btn(root, "ClearIngredients", "", center - 67, cy + 47, 16, 16,
-            bench.Slots.Any(id => id != 0) ? () => ResetIngredients(bench) : null, "");
-        Art(clear, "close", 2, 2, 12);
-        clear.TooltipText = T(AlchKey + "cancel");
-        var repeat = Btn(root, "RepeatIngredients", "", center - 51, cy + 47, 16, 16,
-            RepeatIds(bench) != null ? () => RepeatRecipe(bench) : null, "");
-        Art(repeat, "repeat", 2, 2, 12);
-        repeat.TooltipText = T(AlchKey + "repeat");
-
-        int bottom = (int)size.Y;
-        int footer = bottom >= 224 ? cx : center + 32;
-        var guide = Btn(root, "AlchemyGuide", "", footer - 19, bottom - 40, 38, 18, () => ToggleGuide(bench), "toast_tr");
-        Art(guide, "items/alch_page", 2, 2, 13);
-        Text(guide, T(AlchKey + "guide"), 14, 0, 22, 18, 7);
-        string count = T(AlchKey + "energy") + bench.Snapshot.Hero.AlchemyEnergy;
-        if (bench.Kit != null) count += "+" + bench.Kit.CurCharges;
-        int w = (int)titleFont.GetStringSize(count, fontSize: 9).X + 2;
-        int left = footer - w / 2;
-        Art(root, "items/energy", left - 16, bottom - 19, 16);
-        Text(root, count, left, bottom - 19, w, 16, 9, EnergyBlue, font: titleFont).Name = "AlchemyEnergy";
-        var energy = Btn(root, "EnergizeItem", "", left + w, bottom - 19, 16, 16, () => OpenEnergyPicker(bench), "");
-        Art(energy, "plus", 1, 1, 14);
-        energy.TooltipText = T(AlchKey + "energize");
-
         if (split) GuidePanel(bench, root, cx + 16, Math.Max(17, cy - 99), Math.Min(199, bottom - 18));
         var ids = bench.Slots.Where(id => id != 0).ToArray();
         if (paid)
@@ -91,7 +53,7 @@ public partial class DungeonPage
     }
 
     // 一次查询仅能更新发起它的那组材料。更换、清空、关闭及续局都将废弃旧结果。
-    private async void PreviewRecipes(Workbench bench, Control content, int cx, int cy, int[] ids)
+    private async void PreviewRecipes(Workbench bench, WorkbenchView content, int cx, int cy, int[] ids)
     {
         if (_activeRunId is not { } run) return;
         var logger = GameEntryPoint.Architecture.Logger<DungeonPage>();
@@ -116,7 +78,7 @@ public partial class DungeonPage
         }).CallDeferred();
     }
 
-    private void RenderOffers(Workbench bench, Control root, int cx, int cy, int[] ids, IReadOnlyList<RecipeOffer> offers)
+    private void RenderOffers(Workbench bench, WorkbenchView root, int cx, int cy, int[] ids, IReadOnlyList<RecipeOffer> offers)
     {
         bool paid = bench.Snapshot.Hero.Alchemy.Choice != null;
         int enabled = offers.Count(o => o.Energy <= bench.Energy);
@@ -145,22 +107,8 @@ public partial class DungeonPage
                     ids[0], ids.ElementAtOrDefault(1), ids.ElementAtOrDefault(2), bench.Pot), offer);
             }
             if (i == 0 && enabled == 1 && enough) bench.Craft = Craft;
-            var arrow = Btn(root, "Brew_" + (offer?.Recipe ?? "empty"), "", cx - 15, y - 9, 30, 18, enough ? Craft : null, "red_button");
-            var glyph = Art(arrow, "arrow", 7, 1, 16);
-            if (paid) arrow.Modulate = Colors.White;
-            if (enough || paid) glyph.Material = bench.ArrowTint;
-            else glyph.Modulate = Colors.Black;
-            arrow.TooltipText = title;
-            if (offer is { Energy: > 0 })
-                Text(root, T(AlchKey + "energy") + offer.Energy, cx - 30, y - 15, 60, 8, 6, enough || paid ? EnergyBlue : Colors.Red);
-            var output = Btn(root, "Output" + i, "", cx + 37, y - 14, 28, 28, offer == null && result == null ? null :
-                () => ShowProduct(title, product, result), "toast");
-            output.TooltipText = title;
-            if (result != null) InventoryIcon(output, result.SpriteRect, 6, 6);
-            else if (product != null) InventoryIcon(output, product.SpriteRect, 6, 6);
-            else if (offer != null) Art(output, offer.Recipe == "trinket_catalyst" ? "items/trinket_holder" : "items/something", 6, 6, 16);
-            int count = offer?.Quantity ?? result?.Quantity ?? 1;
-            if (count != 1) ItemDigits(output, count == 0 ? "?" : count.ToString(), 2, 2);
+            root.Offer(i, cx, y, offer, result, product, title, paid, enough ? Craft : null,
+                () => ShowProduct(title, product, result), bench.ArrowTint);
         }
     }
 }

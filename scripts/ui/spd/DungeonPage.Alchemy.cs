@@ -20,10 +20,10 @@ public partial class DungeonPage
         public readonly long Session = session;
         public readonly int Pot = pot;
         public readonly MenuLayer Layer = layer;
-        public AlchemyBackdrop Background => Frame.GetNode<AlchemyBackdrop>("AlchemyBubbles");
+        public AlchemyBackdrop Background => Frame.Background;
         public readonly ShaderMaterial ArrowTint = SelectedIcon();
-        public readonly Control Frame = UiScenes.Create<Control>("panel/dungeon/alchemy");
-        public Control? Content;
+        public readonly AlchemyView Frame = UiScenes.Create<AlchemyView>("panel/dungeon/alchemy");
+        public WorkbenchView? Content => Frame.Content;
         public DungeonViewSnapshot Snapshot = snap;
         public readonly int[] Slots = new int[3];
         public ItemSnapshot[] Last = [];
@@ -70,7 +70,7 @@ public partial class DungeonPage
         if (snap.Hero.Alchemy.Choice is { } choice) bench.Slots[0] = choice.Catalyst;
         layer.Mount(bench.Frame);
         layer.HandleKey = key => AlchemyKey(bench, key);
-        layer.Resized += () => { if (Current(bench)) DrawWorkbench(bench); };
+        bench.Frame.LayoutRequested += () => { if (Current(bench)) DrawWorkbench(bench); };
         layer.Dismissed = () =>
         {
             if (_bench != bench) return;
