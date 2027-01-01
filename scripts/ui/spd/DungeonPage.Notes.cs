@@ -66,13 +66,9 @@ public partial class DungeonPage
     private void ShowNoteLimit(bool centered = false)
     {
         var full = MenuLayer.Open(this, "ItemNoteFull");
-        int height = Language == "eng" ? 80 : 66;
-        var box = InventoryDialog(full, "note_limit", 160, height, centered);
-        NoteHeading(box, "info", T(NoteKey + "limit_title"));
-        var limit = BindBody(box.GetNode<RichTextLabel>("Description"), T(NoteKey + "limit_text"));
-        limit.Position = new(6, 21);
-        limit.Size = new(148, height - 44);
-        Btn(box, "NoteDismiss", T(EditKey + "confirm"), 6, height - 22, 148, 16, full.Close, "red_button");
+        var box = InventoryDialog<NotePromptView>(full, "note_limit", centered);
+        box.BindLimit(T(NoteKey + "limit_title"), T(NoteKey + "limit_text"), T(EditKey + "confirm"));
+        box.DismissRequested += () => { if (CanUseModal(full)) full.Close(); };
     }
 
     private MenuLayer NoteEditor(string headingTitle, string content, Action<string?, string> commit,
@@ -80,48 +76,42 @@ public partial class DungeonPage
     {
         var view = MenuLayer.Open(this, "ItemNote");
         bool centered = drawIcon != null;
-        int height = content.Length == 0 ? 72 : 136;
-        var panel = InventoryDialog(view, "note_detail", 160, height, centered);
-        drawIcon?.Invoke(panel.GetNode<Control>("Icon"));
-        int left = centered ? 27 : 6;
-        var heading = Caption(panel, "NoteTitle", headingTitle, dialog: true);
-        heading.Position = new(left, 5);
-        heading.Size = new(154 - left, 22);
-        heading.HorizontalAlignment = centered ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-        heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        heading.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
-        // 自定义标题最多 50 字，额外的行高同时下移正文和编辑按钮。
-        int extra = Math.Max(0, Mathf.CeilToInt(heading.GetMinimumSize().Y) - 22);
-        height += extra;
-        panel.Size = new(160, height);
-        heading.Size = new(154 - left, 22 + extra);
-        if (content.Length > 0)
-        {
-            var body = panel.GetNode<RichTextLabel>("NoteBody");
-            StyleBody(body);
-            body.Show();
-            body.Position = new(6, 29 + extra);
-            body.Size = new(148, 64);
-            body.Text = content;
-        }
+        var session = ViewSessionToken;
+        var snap = _latestSnapshot;
+        bool Current() => IsSessionCallbackValid(session) && ReferenceEquals(snap, _latestSnapshot) &&
+            !HasPendingIntentRequest && CanUseModal(view);
+        var panel = InventoryDialog<NoteDetailView>(view, "note_detail", centered);
         string edit = T(EditKey + "edit_title");
         string write = T(EditKey + (content.Length == 0 ? "add_text" : "edit_text"));
-        Btn(panel, "NoteEdit", edit, 6, height - 39, 73, 16, () =>
-            NoteInput(edit, "", headingTitle, false, title => commit(title, content), centered), "red_button");
-        Btn(panel, "NoteWrite", write, 81, height - 39, 73, 16, () =>
-            NoteInput(write, "", content, true, text => commit(headingTitle, text), centered), "red_button");
-        Btn(panel, "NoteDelete", T(EditKey + "delete"), 6, height - 22, 148, 16, () =>
+        panel.Bind(headingTitle, content, edit, write, T(EditKey + "delete"), drawIcon);
+        panel.EditTitleRequested += () =>
         {
-            var confirm = MenuLayer.Open(this, "DeleteItemNote");
-            var box = InventoryDialog(confirm, "note_delete", 154, 51, centered);
-            Caption(box, "Prompt", T(EditKey + "delete_warn"));
-            BindButton(box.GetNode<Button>("NoteConfirm"), () =>
+            if (Current()) NoteInput(edit, "", headingTitle, false, title =>
             {
+                if (Current()) commit(title, content);
+            }, centered);
+        };
+        panel.EditBodyRequested += () =>
+        {
+            if (Current()) NoteInput(write, "", content, true, text =>
+            {
+                if (Current()) commit(headingTitle, text);
+            }, centered);
+        };
+        panel.DeleteRequested += () =>
+        {
+            if (!Current()) return;
+            var confirm = MenuLayer.Open(this, "DeleteItemNote");
+            var box = InventoryDialog<NotePromptView>(confirm, "note_delete", centered);
+            box.BindDelete(T(EditKey + "delete_warn"), T(EditKey + "confirm"), T(EditKey + "cancel"));
+            box.DismissRequested += () => { if (CanUseModal(confirm)) confirm.Close(); };
+            box.DeleteRequested += () =>
+            {
+                if (!CanUseModal(confirm)) return;
                 confirm.Close();
-                commit(null, "");
-            }, T(EditKey + "confirm"));
-            BindButton(box.GetNode<Button>("NoteCancel"), confirm.Close, T(EditKey + "cancel"));
-        }, "red_button");
+                if (Current()) commit(null, "");
+            };
+        };
         return view;
     }
 
@@ -129,53 +119,19 @@ public partial class DungeonPage
         bool centered = true)
     {
         var layer = MenuLayer.Open(this, "ItemNoteInput");
-        int y = prompt.Length == 0 ? 20 : prompt.Contains('\n') || prompt.Length > 48 ? 40 : 31;
-        int bottom = y + (multiline ? 80 : 18);
-        var box = InventoryDialog(layer, "note_edit", 230, bottom + 24, centered);
-        FitTitle(box.GetNode<Label>("Title"), title);
-        if (prompt.Length != 0)
+        var session = ViewSessionToken;
+        var snap = _latestSnapshot;
+        bool Current() => IsSessionCallbackValid(session) && ReferenceEquals(snap, _latestSnapshot) && !HasPendingIntentRequest;
+        bool Valid(string value) => multiline ? ItemNote.ValidBody(value) : ItemNote.ValidText(value, "");
+        var box = InventoryDialog<NoteEditorView>(layer, "note_edit", centered);
+        box.Bind(title, prompt, initial, multiline, ItemNote.TitleLimit, Valid, T(EditKey + "confirm"), T(EditKey + "cancel"));
+        box.CancelRequested += () => { if (CanUseModal(layer)) layer.Close(); };
+        box.SaveRequested += value =>
         {
-            var intro = BindBody(box.GetNode<RichTextLabel>("Intro"), prompt);
-            intro.Show();
-            intro.Position = new(6, 19);
-            intro.Size = new(218, y - 19);
-        }
-        Control edit = UiScenes.Create<Control>(multiline ? "component/dungeon/note_body" : "component/dungeon/note_title");
-        if (edit is LineEdit titleEdit)
-        {
-            titleEdit.MaxLength = ItemNote.TitleLimit;
-            titleEdit.Text = initial;
-        }
-        else ((TextEdit)edit).Text = initial;
-        edit.AddThemeFontOverride("font", MenuWidgets.Font);
-        edit.Position = new(6, y);
-        edit.Size = new(218, bottom - y);
-        box.AddChild(edit);
-        string Value() => edit is LineEdit line ? line.Text.Trim() : ((TextEdit)edit).Text;
-        bool Valid() => multiline ? ItemNote.ValidBody(Value()) : ItemNote.ValidText(Value(), "");
-        void Confirm()
-        {
-            if (layer.IsQueuedForDeletion() || !Valid()) return;
-            string value = Value();
+            if (!CanUseModal(layer) || !Current() || !Valid(value)) return;
             layer.Close();
-            save(value);
-        }
-        var ok = Btn(box, "NoteConfirm", T(EditKey + "confirm"), 6, bottom + 2, 108, 16, Confirm, "red_button");
-        Btn(box, "NoteCancel", T(EditKey + "cancel"), 116, bottom + 2, 108, 16, layer.Close, "red_button");
-        void Update() => ok.Disabled = !Valid();
-        if (edit is LineEdit input)
-        {
-            input.TextSubmitted += _ => Confirm();
-            input.TextChanged += _ => Update();
-            input.CaretColumn = input.Text.Length;
-        }
-        else if (edit is TextEdit area)
-        {
-            area.TextSet += Update;
-            area.TextChanged += Update;
-        }
-        Update();
-        edit.GrabFocus();
+            if (Current()) save(value);
+        };
     }
 
     private void ResumeNote(DungeonViewSnapshot snap)

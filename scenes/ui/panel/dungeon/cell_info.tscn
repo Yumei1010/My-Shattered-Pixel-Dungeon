@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/panel/dungeon/item_detail.tscn" id="base"]
+[ext_resource type="Script" path="res://scripts/ui/spd/CellMenuView.cs" id="script"]
+
+[node name="ItemDetail" instance=ExtResource("base")]
+script = ExtResource("script")

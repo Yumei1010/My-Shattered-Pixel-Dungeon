@@ -20,6 +20,12 @@ public abstract partial class ItemDialogView : Panel
 
     protected abstract void Fit();
 
+    protected void BindRequest(string path, string caption, StringName signal)
+    {
+        var button = GetNode<Button>(path);
+        MenuWidgets.BindButton(button, () => { if (Active(button)) EmitSignal(signal); }, caption);
+    }
+
     protected bool Active(BaseButton button) => !IsQueuedForDeletion() && !button.Disabled &&
         !button.IsQueuedForDeletion() && button.IsVisibleInTree() && IsAncestorOf(button);
 }

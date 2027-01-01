@@ -115,24 +115,18 @@ public partial class DungeonPage
         _resumeTag.Show();
         const string key = "levels.features.chasm.";
         var layer = MenuLayer.Open(this, "JumpConfirm");
-        var panel = InventoryDialog(layer, "jump", 152, 86, centerOnScreen: true);
-        panel.GetNode<TextureRect>("Icon").Texture = SpdUiAtlas.CreateAtlas(
-            GD.Load<Texture2D>(SpdUiAtlas.EnvironmentRoot + "tiles_sewers.png"), 176, 16, 16, 16);
-        FitTitle(panel.GetNode<Label>("Title"), T(key + "chasm"));
-        var body = BindBody(panel.GetNode<RichTextLabel>("Description"), T(key + "jump"));
-        body.Position = new(6, 24);
-        body.Size = new(140, 10);
-        int y = 27 + body.GetContentHeight();
-        panel.Size = new(152, y + 45);
-        Btn(panel, "JumpYes", T(key + "yes"), 6, y, 140, 18, () =>
+        var session = ViewSessionToken;
+        var panel = InventoryDialog<JumpConfirmView>(layer, "jump", centerOnScreen: true);
+        panel.Bind(T(key + "chasm"), T(key + "jump"), T(key + "yes"), T(key + "no"));
+        panel.CancelRequested += () => { if (CanUseModal(layer)) layer.Close(); };
+        panel.JumpRequested += () =>
         {
-            if (layer.Busy || layer.IsQueuedForDeletion() || !MenuLayer.IsTop(layer)) return;
+            if (!CanUseModal(layer) || !IsSessionCallbackValid(session)) return;
             layer.Close();
             if (!ReferenceEquals(snap, _latestSnapshot) || !CanAcceptMapInput()) return;
             ClearResume();
             DispatchHeroIntent(HeroIntent.Jump(snap.Depth, snap.Hero.Cell, target));
-        }, "red_button");
-        Btn(panel, "JumpNo", T(key + "no"), 6, y + 20, 140, 18, layer.Close, "red_button");
+        };
         // 防止触发窗口的重复点击或松键立即确认。
         layer.Busy = true;
         layer.GetTree().CreateTimer(.2).Timeout += () =>

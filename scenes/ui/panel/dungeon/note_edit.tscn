@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/NoteEditorView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="NoteEditor" type="Panel"]
@@ -7,6 +8,7 @@ offset_right = 230.0
 offset_bottom = 100.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="Title" type="Label" parent="."]
 offset_left = 5.0
@@ -31,3 +33,23 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 visible = false
+
+[node name="NoteConfirm" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -22.0
+offset_right = 114.0
+offset_bottom = -6.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+
+[node name="NoteCancel" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 116.0
+offset_top = -22.0
+offset_right = 224.0
+offset_bottom = -6.0
+focus_mode = 0
+theme_type_variation = &"red_button"

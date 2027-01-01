@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/NotePromptView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="DeleteNote" type="Panel"]
@@ -7,6 +8,7 @@ offset_right = 154.0
 offset_bottom = 51.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="Prompt" type="Label" parent="."]
 offset_left = 6.0

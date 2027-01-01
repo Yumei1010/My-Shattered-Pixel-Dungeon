@@ -197,6 +197,25 @@ func _run() -> void:
 			if not page.find_child("CellExamine1", true, false):
 				_fail("Plant and item should both be inspectable")
 				return
+			await _capture_save("cell-context")
+			await _sewer_key(KEY_ESCAPE)
+			if not await _check_state(page, 0, 1037): return
+			await _click_control(_find_button(page, "SearchToolButton"))
+			await _tap(canvas.CellCenter(1038))
+			await _wait_frames(8)
+			var second := _find_button(page, "CellExamine1")
+			if not second or page.find_child("CellPrimary", true, false) or not _check_in_bounds(second, "Second subject"):
+				_fail("Examine mode needs both subjects and no primary action")
+				return
+			await _capture_save("cell-choices")
+			var expected := second.text
+			await _click_control(second)
+			await _wait_frames(8)
+			var details := page.find_child("ItemDetail", true, false)
+			if not details or details.get_node("Body/Header/Title").text != expected or page.find_child("CellExamine0", true, false):
+				_fail("Examining the second subject did not replace the choice window")
+				return
+			await _capture_save("cell-detail")
 			await _sewer_key(KEY_ESCAPE)
 			if not await _check_state(page, 0, 1037): return
 		"mimic", "ebony":

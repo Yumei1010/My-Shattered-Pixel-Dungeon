@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/spd/NoteDetailView.cs" id="script"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
 [node name="NoteDetail" type="Panel"]
@@ -7,6 +8,7 @@ offset_right = 160.0
 offset_bottom = 136.0
 theme_type_variation = &"window_panel"
 theme = ExtResource("theme")
+script = ExtResource("script")
 
 [node name="Icon" type="Control" parent="."]
 offset_left = 6.0
@@ -34,3 +36,33 @@ offset_right = 154.0
 offset_bottom = 93.0
 theme_type_variation = &"SpdBody"
 visible = false
+
+[node name="NoteEdit" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -39.0
+offset_right = 79.0
+offset_bottom = -23.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+
+[node name="NoteWrite" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 81.0
+offset_top = -39.0
+offset_right = 154.0
+offset_bottom = -23.0
+focus_mode = 0
+theme_type_variation = &"red_button"
+
+[node name="NoteDelete" type="Button" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -22.0
+offset_right = 154.0
+offset_bottom = -6.0
+focus_mode = 0
+theme_type_variation = &"red_button"

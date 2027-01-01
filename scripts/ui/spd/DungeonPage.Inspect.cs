@@ -46,70 +46,31 @@ public partial class DungeonPage
         var layer = MenuLayer.Open(this, context ? "CellMenu" : "CellInfo");
         layer.DismissOnPointerExit = context;
         var title = !context ? SceneText("choose_examine") : multiple ? SceneText("multiple") : first.Title;
-        var panel = InspectPanel(context, title, multiple ? SpdUiAtlas.GetIcon(SpdIconType.Info) : first.Icon,
-            multiple ? null : first.Mob);
-        if (context)
-        {
-            var verb = SceneText(first.ActionKey);
-            AddChoice("CellPrimary", multiple ? $"{verb} {first.Title}" : verb, () =>
-            {
-                if (first.ActionKey != "cancel") OnCanvasCellClicked(cell);
-            });
-        }
-        else
-        {
-            // 横屏按实际字体给短提示留出一行，长译文和窄屏仍可换行。
-            var prompt = panel.Description!;
-            prompt.Text = SceneText("multiple_examine");
-            void SizeChoices()
-            {
-                var space = layer.Surface.Size;
-                var width = 120f;
-                if (space.X > space.Y)
-                {
-                    var font = prompt.GetThemeFont("normal_font");
-                    var size = prompt.GetThemeFontSize("normal_font_size");
-                    width = Math.Clamp(MathF.Ceiling(font.GetStringSize(prompt.Text, fontSize: size).X) + 2, 144, 200);
-                }
-                panel.CustomMinimumSize = new(Math.Min(width + 12, space.X - 12), 0);
-            }
-            layer.Resized += SizeChoices;
-            prompt.ThemeChanged += SizeChoices;
-            SizeChoices();
-            panel.GetNode<VBoxContainer>("Body").AddThemeConstantOverride("separation", 4);
-            panel.Actions.AddThemeConstantOverride("separation", 2);
-        }
+        var panel = UiScenes.Create<CellMenuView>(context ? "panel/dungeon/cell_menu" : "panel/dungeon/cell_info");
+        var header = new CellMenuView.Header(title, multiple ? SpdUiAtlas.GetIcon(SpdIconType.Info) : first.Icon,
+            ActorArt.Opacity(multiple ? null : first.Mob));
+        var primary = context ? SceneText(first.ActionKey) + (multiple ? $" {first.Title}" : "") : null;
+        panel.BindChoices(header, context ? "" : SceneText("multiple_examine"), primary,
+            subjects.Select(subject => context ? SceneText("examine") + (multiple ? $" {subject.Title}" : "") : subject.Title).ToArray());
 
-        int index = 0;
-        foreach (var subject in subjects)
+        bool CloseMenu()
         {
-            string label = context ? SceneText("examine") + (multiple ? $" {subject.Title}" : "") : subject.Title;
-            AddChoice($"CellExamine{index++}", label, () => Examine(subject));
+            if (!CanUseModal(layer)) return false;
+            layer.Close();
+            // 旧菜单退出输入链后才能检查地图输入权限。
+            if (!Current()) return false;
+            SpdUiAudio.PlayClick(this);
+            return true;
         }
+        panel.PrimaryRequested += () =>
+        {
+            if (context && CloseMenu() && first.ActionKey != "cancel") OnCanvasCellClicked(cell);
+        };
+        panel.ExamineRequested += index =>
+        {
+            if ((uint)index < (uint)subjects.Length && CloseMenu()) Examine(subjects[index]);
+        };
         panel.Mount(layer, context ? GetLocalMousePosition() : null, inspect: true, fitText: false);
-
-        void AddChoice(string name, string caption, Action select)
-        {
-            var button = ItemActionView.CreateButton(context);
-            button.Name = name;
-            button.Text = caption;
-            button.CustomMinimumSize = new(0, context ? 12 : 18);
-            if (context)
-            {
-                foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color" })
-                    button.AddThemeColorOverride(color, SpdUiAtlas.TitleGold);
-            }
-            button.Pressed += () =>
-            {
-                if (!IsInstanceValid(layer) || !layer.IsVisibleInTree() || layer.IsQueuedForDeletion()) return;
-                layer.Close();
-                // 先让旧菜单退出输入链，再核对会话、投影和上层弹窗。
-                if (!Current()) return;
-                SpdUiAudio.PlayClick(this);
-                select();
-            };
-            panel.Actions.AddChild(button);
-        }
 
         void Examine(CellSubject subject)
         {
@@ -118,30 +79,13 @@ public partial class DungeonPage
                 OpenHudHero();
                 return;
             }
-            var details = InspectPanel(false, subject.Title, subject.Icon, subject.Mob);
-            details.TintTitle(subject.ItemLevel);
-            var text = details.Description!;
-            if (subject.Item != null)
-                details.Icon.StretchMode = TextureRect.StretchModeEnum.KeepCentered;
+            var details = UiScenes.Create<CellMenuView>("panel/dungeon/cell_info");
             string note = subject.Item == null ? "" : NotePrefix(snap.Hero.NoteFor(subject.Item));
-            text.Text = note + SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description);
-            if (subject.Mob is { } mob)
-            {
-                var header = details.GetNode<Control>("Body/Header");
-                var track = UiScenes.Add<ColorRect>(header.GetNode<Label>("Title"), "component/dungeon/mob_health");
-                var hp = track.GetNode<ColorRect>("Health");
-                hp.AnchorRight = Math.Clamp((float)mob.Hp / Math.Max(1, mob.MaxHp), 0, 1);
-            }
+            details.BindDetail(new(subject.Title, subject.Icon, ActorArt.Opacity(subject.Mob)),
+                note + SpdUiAtlas.FormatSpdMarkupToBbcode(subject.Description), subject.ItemLevel, subject.Item != null,
+                subject.Mob is { } mob ? (float)mob.Hp / Math.Max(1, mob.MaxHp) : null);
             details.Mount(MenuLayer.Open(this, "CellInfo"), inspect: true);
         }
-    }
-
-    private static ItemInfoView InspectPanel(bool context, string title, Texture2D icon, MobSnapshot? mob)
-    {
-        var panel = UiScenes.Create<ItemInfoView>(context ? "panel/dungeon/item_context" : "panel/dungeon/item_detail");
-        panel.BindHeader(title, icon);
-        panel.Icon.Modulate = new Color(Colors.White, ActorArt.Opacity(mob));
-        return panel;
     }
 
     private IEnumerable<CellSubject> CellSubjects(DungeonViewSnapshot snap, int cell)

@@ -227,6 +227,14 @@ DungeonPage                           spd/dungeon_page.tscn
 
 [组件测试](../tests/godot/components/ChoiceDialogTest.cs)检查实例隔离、长按、改选和窄窗口布局。用隔离的 SewerLab 存档分别跑[神圣法典](../tests/godot/artifact_actions_smoke.gd)、[直觉符石](../tests/godot/runestone_actions_smoke.gd)、[天狗面具与王冠](../tests/godot/quest_actions_smoke.gd)回放。图形模式下增加 `--capture` 可留存窗口截图。
 
+### 笔记编辑、跳跃确认与地格查看
+
+- 背包和日志共用[笔记编辑窗口](../scenes/ui/panel/dungeon/note_edit.tscn)。`NoteEditorView` 处理焦点、按钮状态和草稿，标题去掉首尾空白，正文保留换行和空白。`NoteDetailView` 将玩家输入按纯文本显示，`NotePromptView` 负责删除确认和条数上限提示。[页面](../scripts/ui/spd/DungeonPage.Notes.cs)校验输入并处理保存、删除和返回原入口。
+- [跳跃确认](../scenes/ui/panel/dungeon/jump.tscn)由 `JumpConfirmView` 根据警告文字高度排版，发出确认或取消信号。[页面](../scripts/ui/spd/DungeonPage.Movement.cs)保留 0.2 秒防误触保护，确认时核对会话和快照后才发出跳跃指令。
+- [右键菜单](../scenes/ui/panel/dungeon/cell_menu.tscn)和[地格详情](../scenes/ui/panel/dungeon/cell_info.tscn)分别继承物品菜单和详情场景。[CellMenuView](../scripts/ui/spd/CellMenuView.cs) 分开发出主操作请求和查看请求。查看时只传当前列表下标，[页面](../scripts/ui/spd/DungeonPage.Inspect.cs)按打开时的顺序定位目标。同格多目标选择和单目标详情都不消耗回合。
+
+[组件测试](../tests/godot/components/NoteAndCellTest.cs)覆盖草稿校验、按钮布局和窗口关闭后的信号。背包笔记用 P5-08 的 `notes` 回放保存和读档，日志笔记用 P5-09 的 `journal-zhs`、`journal-zht` 和 `journal-eng` 回放。图形模式下给 P5-06 的 `jump` 和 P5-07 的 `stack` 加 `--capture`，在 `artifacts/` 查看 `save-jump.png` 和 `save-cell-*.png`。
+
 ## 在 Godot 中调整标题页
 
 沿用 Bladesmith-2048 的 Page、Menu、Panel 拆分。固定布局保存在场景中，打开场景即可检查。标题页保留已有入口路径。

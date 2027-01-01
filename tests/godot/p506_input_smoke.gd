@@ -96,6 +96,7 @@ func _run() -> void:
 			if not page.has_node("JumpConfirm") or page.get("LiveHeaderRevision") != revision:
 				_fail("Clicking the chasm must ask before changing the run")
 				return
+			await _capture_save("jump")
 			await _sewer_key(KEY_ESCAPE)
 			await _wait_frames(3)
 			if page.has_node("JumpConfirm"):

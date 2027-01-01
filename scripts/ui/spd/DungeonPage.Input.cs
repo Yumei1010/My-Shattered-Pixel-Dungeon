@@ -323,8 +323,10 @@ public partial class DungeonPage
     }
 
     // 格子负责分辨点按和长按，页面只协调地图输入、顶层窗口与全局打断。
-    private bool CanUseInventory(MenuLayer? owner) => owner == null ? CanAcceptMapInput() :
-        HasActiveViewSession && owner.IsVisibleInTree() && !owner.IsQueuedForDeletion() && !owner.Busy && MenuLayer.IsTop(owner);
+    private bool CanUseInventory(MenuLayer? owner) => owner == null ? CanAcceptMapInput() : CanUseModal(owner);
+
+    private bool CanUseModal(MenuLayer owner) =>
+        HasActiveViewSession && IsInstanceValid(owner) && owner.IsVisibleInTree() && !owner.IsQueuedForDeletion() && !owner.Busy && MenuLayer.IsTop(owner);
 
     private void BeginSlotGesture(ItemSlotView slot, MenuLayer? owner)
     {

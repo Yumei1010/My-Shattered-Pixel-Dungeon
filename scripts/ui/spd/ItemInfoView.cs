@@ -63,6 +63,12 @@ public partial class ItemInfoView : PanelContainer
         }
         Resized += Place;
         layer.Resized += Place;
+        TreeExiting += () =>
+        {
+            Resized -= Place;
+            layer.Resized -= Place;
+            MinimumSizeChanged -= ResetSize;
+        };
         Place();
     }
 
